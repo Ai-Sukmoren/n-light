@@ -34,14 +34,14 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         <ActionForm action={receiveAction} submit="บันทึกรับเข้า" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-forest/10">
           <h2 className="font-bold">รับสินค้าเข้า</h2>
           {skuSelect}
-          <label className="block text-sm">จำนวน<input name="qty" type="number" min={1} required className={input} /></label>
+          <label className="block text-sm">จำนวน (ทศนิยม 2 ตำแหน่งได้สำหรับกรัม)<input name="qty" type="number" min={0.01} step={0.01} required className={input} /></label>
           <label className="block text-sm">หมายเหตุ (เช่น เลขใบส่งของ)<input name="note" className={input} /></label>
         </ActionForm>
         {user.role === "manager" ? (
           <ActionForm action={countAction} submit="บันทึกยอดที่นับได้" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-forest/10">
             <h2 className="font-bold">ปรับยอดจากการนับสต็อก (ผู้จัดการ)</h2>
             {skuSelect}
-            <label className="block text-sm">จำนวนที่นับได้จริง<input name="counted" type="number" min={0} required className={input} /></label>
+            <label className="block text-sm">จำนวนที่นับได้จริง<input name="counted" type="number" min={0} step={0.01} required className={input} /></label>
             <label className="block text-sm">เหตุผล<input name="note" required className={input} placeholder="เช่น นับสต็อกสิ้นเดือน / สินค้าเสียหาย" /></label>
           </ActionForm>
         ) : (
@@ -72,7 +72,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
                 <tr key={i} className="border-t border-forest/10">
                   <td className="py-1.5">{thaiDateTime(m.created_at)}</td>
                   <td>{REASON[m.reason] ?? m.reason}</td>
-                  <td className={m.delta < 0 ? "text-red-700" : "text-forest-700"}>{m.delta > 0 ? `+${m.delta}` : m.delta}</td>
+                  <td className={m.delta < 0 ? "text-red-700" : "text-forest-700"}>{m.delta > 0 ? `+${m.delta / 100}` : m.delta / 100}</td>
                   <td>
                     {m.receipt_no && <Link className="underline" href={`/receipt/${m.receipt_no}`}>{m.receipt_no}</Link>}
                     {m.return_no && <Link className="underline" href={`/returns/${m.return_no}`}>{m.return_no}</Link>}
