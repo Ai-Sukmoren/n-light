@@ -181,6 +181,84 @@ CREATE INDEX returns_created_at ON returns(created_at);
 CREATE INDEX member_credits_member ON member_credits(member_id);
 `,
   },
+  {
+    id: "002_bv_tier_discounts_simulation",
+    sql: `
+-- Member discount tier (app fail-closed → NONE when missing/unknown).
+ALTER TABLE members ADD COLUMN tier TEXT NOT NULL DEFAULT 'MEMBER';
+
+-- Quantities become centi-units (×100) so gram SKUs keep 2 decimal places.
+CREATE TABLE stock_v2 (
+  sku TEXT PRIMARY KEY,
+  qty INTEGER NOT NULL CHECK (qty >= 0)
+) STRICT;
+INSERT INTO stock_v2 (sku, qty) SELECT sku, qty * 100 FROM stock;
+DROP TABLE stock;
+ALTER TABLE stock_v2 RENAME TO stock;
+
+-- Sale lines: list vs paid unit, BV/PV snapshot, simulation flag; qty in centi-units.
+-- Legacy bill-level discount shares are kept as discount_satang; new sales use tier %.
+CREATE TABLE sale_lines_v2 (
+  id INTEGER PRIMARY KEY,
+  sale_id INTEGER NOT NULL REFERENCES sales(id),
+  line_no INTEGER NOT NULL,
+  sku TEXT NOT NULL,
+  name TEXT NOT NULL,
+  size TEXT NOT NULL,
+  list_price_satang INTEGER NOT NULL CHECK (list_price_satang >= 0),
+  unit_price_satang INTEGER NOT NULL CHECK (unit_price_satang >= 0),
+  qty INTEGER NOT NULL CHECK (qty > 0),
+  discount_pct INTEGER NOT NULL DEFAULT 0 CHECK (discount_pct BETWEEN 0 AND 15),
+  discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (discount_satang >= 0),
+  line_total_satang INTEGER NOT NULL CHECK (line_total_satang >= 0),
+  bv INTEGER NOT NULL DEFAULT 0 CHECK (bv >= 0),
+  pv_deci INTEGER NOT NULL DEFAULT 0 CHECK (pv_deci >= 0),
+  points INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0),
+  simulation INTEGER NOT NULL DEFAULT 0 CHECK (simulation IN (0, 1)),
+  UNIQUE (sale_id, line_no)
+) STRICT;
+INSERT INTO sale_lines_v2 (
+  id, sale_id, line_no, sku, name, size, list_price_satang, unit_price_satang, qty,
+  discount_pct, discount_satang, line_total_satang, bv, pv_deci, points, simulation
+)
+SELECT id, sale_id, line_no, sku, name, size,
+       unit_price_satang, unit_price_satang, qty * 100,
+       0, discount_satang, line_total_satang, 0, 0, 0, 0
+FROM sale_lines;
+DROP TABLE sale_lines;
+ALTER TABLE sale_lines_v2 RENAME TO sale_lines;
+
+CREATE TABLE return_lines_v2 (
+  id INTEGER PRIMARY KEY,
+  return_id INTEGER NOT NULL REFERENCES returns(id),
+  sale_line_id INTEGER NOT NULL REFERENCES sale_lines(id),
+  qty INTEGER NOT NULL CHECK (qty > 0),
+  restock INTEGER NOT NULL CHECK (restock IN (0, 1)),
+  refund_satang INTEGER NOT NULL CHECK (refund_satang >= 0),
+  points_reversed INTEGER NOT NULL DEFAULT 0
+) STRICT;
+INSERT INTO return_lines_v2 (id, return_id, sale_line_id, qty, restock, refund_satang, points_reversed)
+SELECT id, return_id, sale_line_id, qty * 100, restock, refund_satang, 0 FROM return_lines;
+DROP TABLE return_lines;
+ALTER TABLE return_lines_v2 RENAME TO return_lines;
+
+CREATE TABLE stock_movements_v2 (
+  id INTEGER PRIMARY KEY,
+  sku TEXT NOT NULL,
+  delta INTEGER NOT NULL CHECK (delta <> 0),
+  reason TEXT NOT NULL CHECK (reason IN ('sale', 'return', 'receive', 'count')),
+  sale_line_id INTEGER REFERENCES sale_lines(id),
+  return_line_id INTEGER REFERENCES return_lines(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  note TEXT,
+  created_at TEXT NOT NULL
+) STRICT;
+INSERT INTO stock_movements_v2 (id, sku, delta, reason, sale_line_id, return_line_id, user_id, note, created_at)
+SELECT id, sku, delta * 100, reason, sale_line_id, return_line_id, user_id, note, created_at FROM stock_movements;
+DROP TABLE stock_movements;
+ALTER TABLE stock_movements_v2 RENAME TO stock_movements;
+`,
+  },
 ];
 
 function ensureTable(db: DatabaseSync) {
@@ -198,6 +276,8 @@ export function migrate(db: DatabaseSync) {
   const pending = pendingMigrations(db);
   for (const id of pending) {
     const m = migrations.find((x) => x.id === id)!;
+    // Table rebuilds may drop parents that children still reference; FK checks resume after commit.
+    db.exec("PRAGMA foreign_keys = OFF");
     db.exec("BEGIN IMMEDIATE");
     try {
       db.exec(m.sql);
@@ -205,8 +285,10 @@ export function migrate(db: DatabaseSync) {
       db.exec("COMMIT");
     } catch (e) {
       db.exec("ROLLBACK");
+      db.exec("PRAGMA foreign_keys = ON");
       throw new Error(`Migration ${id} failed and was rolled back: ${(e as Error).message}`);
     }
+    db.exec("PRAGMA foreign_keys = ON");
   }
   return pending;
 }

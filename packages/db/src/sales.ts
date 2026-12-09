@@ -1,10 +1,30 @@
+import {
+  appliedDiscountPct,
+  discountedUnitSatang,
+  normalizeTier,
+  profitFloorOk,
+  type MemberTier,
+} from "@nlight/catalog/discounts";
+import { fromCenti, parseQtyUnits, QTY_SCALE } from "@nlight/catalog/qty";
 import { type Db, nowIso, tx } from "./connection.ts";
+import { loadCosts } from "./costs.ts";
 import { accrueForSale } from "./credits.ts";
-import { findMember } from "./members.ts";
+import { findMember, memberTier } from "./members.ts";
 import type { Role } from "./staff.ts";
 
 /** What the POS knows about a SKU from the product list at checkout time. */
-export type PricedItem = { name: string; size: string; priceSatang: number };
+export type PricedItem = {
+  name: string;
+  size: string;
+  priceSatang: number;
+  bv: number;
+  pvDeci: number;
+  memberCapPct: number;
+  boCapPct: number;
+  simulationOnly: boolean;
+  /** When true, qty may have up to 2 decimal places (grams). */
+  allowFractionalQty: boolean;
+};
 
 export type CheckoutInput = {
   idempotencyKey: string;
@@ -12,10 +32,11 @@ export type CheckoutInput = {
   lines: { sku: string; qty: number }[];
   /** Authoritative price lookup (the shared product list). Client-sent prices are never used. */
   priceOf: (sku: string) => PricedItem | undefined;
-  discountSatang?: number;
   payment: { method: "cash" | "transfer"; cashReceivedSatang?: number | null };
   customerMemberCode?: string | null;
   sellingMemberCode?: string | null;
+  /** Optional cost map for profit floor; defaults to gitignored costs.local.csv when present. */
+  costs?: Map<string, number>;
 };
 
 export class SaleError extends Error {
@@ -27,23 +48,20 @@ export class SaleError extends Error {
 }
 
 const KEY_RE = /^[0-9a-f-]{16,64}$/i;
-const MAX_QTY = 999;
 
 export const receiptNo = (id: number) => `NL${String(id).padStart(6, "0")}`;
 
-/** Splits a sale-level discount across lines in proportion to their gross; remainder goes to the last line. */
-export function allocateDiscount(gross: number[], discount: number) {
-  const subtotal = gross.reduce((a, b) => a + b, 0);
-  if (discount === 0 || subtotal === 0) return gross.map(() => 0);
-  const shares = gross.map((g) => Math.floor((discount * g) / subtotal));
-  shares[shares.length - 1] += discount - shares.reduce((a, b) => a + b, 0);
-  return shares;
-}
+/** Line total in satang from unit satang × centi-qty. */
+export const lineTotalSatang = (unitSatang: number, qtyCenti: number) =>
+  Math.trunc((unitSatang * qtyCenti) / QTY_SCALE);
+
+/** Points = qty_units × BV (integer when qty has ≤2 decimals and BV is int). */
+export const linePoints = (bv: number, qtyCenti: number) => Math.trunc((bv * qtyCenti) / QTY_SCALE);
 
 /**
  * Records a sale: validates, then in ONE transaction checks the idempotency key, deducts stock
  * (only if enough remains), writes the sale, its lines and stock movements, and credits the selling member.
- * Any failure rolls everything back, so the cart can simply be submitted again.
+ * Tier discounts are computed on the server from the buyer's member.tier; the client never sends discount %.
  * Re-submitting the same key returns the original sale instead of creating another.
  */
 export function checkout(db: Db, input: CheckoutInput): { saleId: number; receiptNo: string; duplicate: boolean } {
@@ -54,22 +72,55 @@ export function checkout(db: Db, input: CheckoutInput): { saleId: number; receip
     | undefined;
   if (existing) return { saleId: existing.id, receiptNo: existing.receipt_no, duplicate: true };
 
+  const costs = input.costs ?? loadCosts();
+
+  // Resolve buyer tier before pricing (fail closed → NONE).
+  let tier: MemberTier = "NONE";
+  if (input.customerMemberCode?.trim()) {
+    const m = findMember(db, input.customerMemberCode);
+    if (!m || m.status !== "active") throw new SaleError("ไม่พบสมาชิกผู้ซื้อ หรือสมาชิกไม่อยู่ในสถานะใช้งาน", "bad_member");
+    tier = memberTier(db, m.id);
+  }
+
   // Merge repeated SKUs and validate quantities.
   const qtyBySku = new Map<string, number>();
   for (const l of input.lines) {
-    if (!Number.isInteger(l.qty) || l.qty < 1 || l.qty > MAX_QTY) throw new SaleError("จำนวนสินค้าไม่ถูกต้อง", "bad_qty");
     qtyBySku.set(l.sku, (qtyBySku.get(l.sku) ?? 0) + l.qty);
   }
   if (qtyBySku.size === 0) throw new SaleError("ยังไม่มีสินค้าในตะกร้า", "empty");
-  const priced = [...qtyBySku].map(([sku, qty]) => {
+
+  const priced = [...qtyBySku].map(([sku, qtyUnits]) => {
     const item = input.priceOf(sku);
     if (!item) throw new SaleError(`ไม่พบสินค้า ${sku} ในรายการขาย`, "unknown_sku");
-    return { sku, qty, ...item, gross: item.priceSatang * qty };
+    const qtyCenti = parseQtyUnits(qtyUnits, { allowFractional: item.allowFractionalQty || item.simulationOnly });
+    if (qtyCenti === null) throw new SaleError(`จำนวนสินค้า ${sku} ไม่ถูกต้อง`, "bad_qty");
+    const discountPct = appliedDiscountPct(tier, item.memberCapPct, item.boCapPct);
+    if (costs.has(sku)) {
+      const listBaht = item.priceSatang / 100;
+      if (!profitFloorOk(listBaht, discountPct, costs.get(sku)!, item.bv)) {
+        throw new SaleError(`ส่วนลดสำหรับ ${item.name} ทำให้กำไรต่ำกว่าเกณฑ์`, "profit_floor");
+      }
+    }
+    const unitSatang = discountedUnitSatang(item.priceSatang, discountPct);
+    const listLine = lineTotalSatang(item.priceSatang, qtyCenti);
+    const lineTotal = lineTotalSatang(unitSatang, qtyCenti);
+    const discountSatang = listLine - lineTotal;
+    const points = linePoints(item.bv, qtyCenti);
+    return {
+      sku,
+      qtyCenti,
+      ...item,
+      discountPct,
+      unitSatang,
+      listLine,
+      lineTotal,
+      discountSatang,
+      points,
+    };
   });
-  const subtotal = priced.reduce((a, l) => a + l.gross, 0);
-  const discount = input.discountSatang ?? 0;
-  if (!Number.isInteger(discount) || discount < 0 || discount > subtotal) throw new SaleError("ส่วนลดไม่ถูกต้อง", "bad_discount");
-  if (discount > 0 && input.cashier.role !== "manager") throw new SaleError("ส่วนลดต้องให้ผู้จัดการเป็นผู้บันทึก", "discount_forbidden");
+
+  const subtotal = priced.reduce((a, l) => a + l.listLine, 0);
+  const discount = priced.reduce((a, l) => a + l.discountSatang, 0);
   const total = subtotal - discount;
 
   const { method } = input.payment;
@@ -80,11 +131,11 @@ export function checkout(db: Db, input: CheckoutInput): { saleId: number; receip
     if (!Number.isInteger(cashReceived) || cashReceived < total) throw new SaleError("รับเงินสดไม่พอกับยอดชำระ", "short_cash");
   }
 
-  const shares = allocateDiscount(priced.map((l) => l.gross), discount);
+  // Manager role still required for elevated POS actions; tier discounts apply for any cashier.
+  void input.cashier.role;
 
   try {
     return tx(db, () => {
-      // Checked again inside the lock: two identical submissions racing each other.
       const again = db.prepare("SELECT id, receipt_no FROM sales WHERE idempotency_key = ?").get(input.idempotencyKey) as
         | { id: number; receipt_no: string }
         | undefined;
@@ -114,27 +165,33 @@ export function checkout(db: Db, input: CheckoutInput): { saleId: number; receip
 
       const takeStock = db.prepare("UPDATE stock SET qty = qty - ? WHERE sku = ? AND qty >= ?");
       const insLine = db.prepare(
-        `INSERT INTO sale_lines (sale_id, line_no, sku, name, size, unit_price_satang, qty, discount_satang, line_total_satang)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO sale_lines (
+           sale_id, line_no, sku, name, size, list_price_satang, unit_price_satang, qty,
+           discount_pct, discount_satang, line_total_satang, bv, pv_deci, points, simulation
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       );
       const insMove = db.prepare(
         "INSERT INTO stock_movements (sku, delta, reason, sale_line_id, user_id, created_at) VALUES (?, ?, 'sale', ?, ?, ?)",
       );
       priced.forEach((l, i) => {
-        // Conditional update: the last unit can only be taken once, even with two tills.
-        if (takeStock.run(l.qty, l.sku, l.qty).changes === 0) {
-          const left = (db.prepare("SELECT qty FROM stock WHERE sku = ?").get(l.sku) as { qty: number } | undefined)?.qty ?? 0;
-          throw new SaleError(`สินค้า "${l.name}" เหลือในสต็อก ${left} ชิ้น ไม่พอสำหรับ ${l.qty} ชิ้น`, "out_of_stock");
+        if (takeStock.run(l.qtyCenti, l.sku, l.qtyCenti).changes === 0) {
+          const leftCenti = (db.prepare("SELECT qty FROM stock WHERE sku = ?").get(l.sku) as { qty: number } | undefined)?.qty ?? 0;
+          throw new SaleError(
+            `สินค้า "${l.name}" เหลือในสต็อก ${fromCenti(leftCenti)} ไม่พอสำหรับ ${fromCenti(l.qtyCenti)}`,
+            "out_of_stock",
+          );
         }
-        const line = insLine.run(saleId, i + 1, l.sku, l.name, l.size, l.priceSatang, l.qty, shares[i], l.gross - shares[i]);
-        insMove.run(l.sku, -l.qty, Number(line.lastInsertRowid), input.cashier.id, at);
+        const line = insLine.run(
+          saleId, i + 1, l.sku, l.name, l.size, l.priceSatang, l.unitSatang, l.qtyCenti,
+          l.discountPct, l.discountSatang, l.lineTotal, l.bv, l.pvDeci, l.points, l.simulationOnly ? 1 : 0,
+        );
+        insMove.run(l.sku, -l.qtyCenti, Number(line.lastInsertRowid), input.cashier.id, at);
       });
 
       if (sellerId !== null) accrueForSale(db, saleId, sellerId, at);
       return { saleId, receiptNo: no, duplicate: false };
     });
   } catch (e) {
-    // Lost a race on the UNIQUE key to an identical submission: return that sale.
     if (String((e as Error).message).includes("UNIQUE constraint failed: sales.idempotency_key")) {
       const row = db.prepare("SELECT id, receipt_no FROM sales WHERE idempotency_key = ?").get(input.idempotencyKey) as {
         id: number; receipt_no: string;
@@ -149,8 +206,12 @@ export type SaleDetail = {
   id: number; receipt_no: string; created_at: string; subtotal_satang: number; discount_satang: number; total_satang: number;
   payment_method: "cash" | "transfer"; cash_received_satang: number | null; change_satang: number | null;
   cashier_name: string; customer_code: string | null; seller_code: string | null; seller_name: string | null;
-  lines: { id: number; line_no: number; sku: string; name: string; size: string; unit_price_satang: number; qty: number;
-    discount_satang: number; line_total_satang: number; returned_qty: number }[];
+  lines: {
+    id: number; line_no: number; sku: string; name: string; size: string;
+    list_price_satang: number; unit_price_satang: number; qty: number;
+    discount_pct: number; discount_satang: number; line_total_satang: number;
+    bv: number; pv_deci: number; points: number; simulation: number; returned_qty: number;
+  }[];
   returns: { id: number; return_no: string; created_at: string; refund_total_satang: number; handled_by: string; reason: string }[];
 };
 

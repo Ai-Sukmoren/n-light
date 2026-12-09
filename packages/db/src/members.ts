@@ -1,3 +1,4 @@
+import { normalizeTier, type MemberTier } from "@nlight/catalog/discounts";
 import { type Db, nowIso, tx } from "./connection.ts";
 import { hashPassword, MIN_PASSWORD } from "./auth.ts";
 
@@ -6,6 +7,7 @@ export type Member = {
   member_code: string;
   display_name: string;
   status: "active" | "inactive";
+  tier: MemberTier;
   sponsor_code: string | null;
   joined_at: string;
 };
@@ -16,13 +18,21 @@ export const normalizeCode = (code: string) => code.replace(/\s+/g, "").toUpperC
 /**
  * Registers a member. Joining (and naming a sponsor) records the relationship only:
  * no credit or commission is created here — credit comes solely from confirmed sales.
+ * Default tier is MEMBER (registered). Unknown tiers fail closed to NONE at discount time.
  */
 export function createMember(
   db: Db,
-  m: { displayName: string; phone?: string | null; sponsorCode?: string | null; createdByUserId: number },
+  m: {
+    displayName: string;
+    phone?: string | null;
+    sponsorCode?: string | null;
+    createdByUserId: number;
+    tier?: MemberTier;
+  },
 ) {
   const name = m.displayName.trim();
   if (!name) throw new Error("กรุณาระบุชื่อสมาชิก");
+  const tier = normalizeTier(m.tier ?? "MEMBER");
   return tx(db, () => {
     let sponsorId: number | null = null;
     if (m.sponsorCode?.trim()) {
@@ -31,8 +41,10 @@ export function createMember(
       sponsorId = s.id;
     }
     const { lastInsertRowid } = db
-      .prepare("INSERT INTO members (display_name, phone, sponsor_member_id, joined_at, created_by_user_id) VALUES (?, ?, ?, ?, ?)")
-      .run(name, m.phone?.trim() || null, sponsorId, nowIso(), m.createdByUserId);
+      .prepare(
+        "INSERT INTO members (display_name, phone, sponsor_member_id, joined_at, created_by_user_id, tier) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(name, m.phone?.trim() || null, sponsorId, nowIso(), m.createdByUserId, tier);
     const code = `M${String(lastInsertRowid).padStart(4, "0")}`;
     db.prepare("UPDATE members SET member_code = ? WHERE id = ?").run(code, lastInsertRowid);
     return { id: Number(lastInsertRowid), code };
@@ -42,16 +54,28 @@ export function createMember(
 export function findMember(db: Db, code: string): Member | null {
   return (
     (db.prepare(
-      `SELECT m.id, m.member_code, m.display_name, m.status, m.joined_at, s.member_code AS sponsor_code
+      `SELECT m.id, m.member_code, m.display_name, m.status, m.tier, m.joined_at, s.member_code AS sponsor_code
        FROM members m LEFT JOIN members s ON s.id = m.sponsor_member_id WHERE m.member_code = ?`,
     ).get(normalizeCode(code)) as Member | undefined) ?? null
   );
 }
 
+/** Fail-closed tier lookup for discounts. */
+export function memberTier(db: Db, memberId: number): MemberTier {
+  const row = db.prepare("SELECT tier FROM members WHERE id = ?").get(memberId) as { tier: string } | undefined;
+  return normalizeTier(row?.tier);
+}
+
+export function setMemberTier(db: Db, code: string, tier: MemberTier) {
+  const m = findMember(db, code);
+  if (!m) throw new Error("ไม่พบสมาชิก");
+  db.prepare("UPDATE members SET tier = ? WHERE id = ?").run(normalizeTier(tier), m.id);
+}
+
 export function listMembers(db: Db) {
   return db
     .prepare(
-      `SELECT m.id, m.member_code, m.display_name, m.status, m.joined_at, s.member_code AS sponsor_code,
+      `SELECT m.id, m.member_code, m.display_name, m.status, m.tier, m.joined_at, s.member_code AS sponsor_code,
               (m.password_hash IS NOT NULL) AS has_login
        FROM members m LEFT JOIN members s ON s.id = m.sponsor_member_id ORDER BY m.id`,
     )
