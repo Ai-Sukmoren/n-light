@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 import { Suspense } from "react";
 import { categoriesIn } from "@nlight/catalog/categories";
 import { nav } from "@/lib/nav";
@@ -13,8 +14,8 @@ export function SiteHeader({ entries }: { entries: SearchEntry[] }) {
   return (
     <header className="sticky top-0 z-40 border-b border-forest/10 bg-ivory/85 backdrop-blur-md backdrop-saturate-150">
       <div className="mx-auto grid max-w-7xl grid-cols-[auto_1fr] items-center gap-x-8 gap-y-2 px-5 py-3 sm:px-8 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <Link href="/" className="font-display text-[1.65rem] font-bold leading-none tracking-wide text-forest transition-opacity hover:opacity-80" aria-label="N-light หน้าแรก">
-          N<span className="text-champagne">·</span>light
+        <Link href="/" className="-my-1 block transition-opacity hover:opacity-80" aria-label="N-Light หน้าแรก">
+          <Logo decorative priority className="h-10 sm:h-11" />
         </Link>
         <nav aria-label="เมนูหลัก" className="justify-self-end md:order-3">
           <ul className="flex gap-0.5 sm:gap-1">

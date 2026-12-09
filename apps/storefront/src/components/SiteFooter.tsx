@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "./Logo";
 import { categoriesIn } from "@nlight/catalog/categories";
 import { getPublicCatalog } from "@/lib/catalog";
 import { store, orPending, hasValue, telHref, validTaxId } from "@/lib/store";
@@ -13,7 +14,7 @@ export async function SiteFooter() {
       <div className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 lg:pt-20">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
-            <p className="font-display text-3xl font-bold">N<span className="text-champagne">·</span>light</p>
+            <Logo tone="ivory" className="h-16" />
             <p lang="en" className="mt-2 font-latin text-xl italic text-champagne">A Brighter Everyday.</p>
             <p className="mt-4 max-w-xs text-sm text-ivory/65">ร้านของใช้และไลฟ์สไตล์ในกรุงเทพมหานคร · เตรียมเปิดให้บริการ {store.opening}</p>
           </div>
@@ -54,9 +55,9 @@ export async function SiteFooter() {
           </dl>
         </div>
         {/* Oversized wordmark, cropped by the page edge. */}
-        <p aria-hidden className="pointer-events-none mt-16 select-none font-display text-[26vw] font-bold leading-[0.8] text-ivory/[0.06] lg:text-[17rem]">
-          N·light
-        </p>
+        <div aria-hidden className="pointer-events-none mt-12 opacity-[0.07]">
+          <Logo tone="ivory" decorative className="h-auto w-full max-w-none" />
+        </div>
       </div>
       <div className="border-t border-ivory/10">
         <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-2 px-5 py-6 text-xs text-ivory/50 sm:px-8">

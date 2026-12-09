@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { Logo } from "./Logo";
 
 /**
  * The N-light membership card in CSS 3D: it tilts toward the pointer with a soft gloss that follows
@@ -44,9 +45,7 @@ export function MemberCard({ name, code, tier, className = "" }: { name?: string
 
           <div className="relative flex h-full flex-col justify-between p-[7%]">
             <div className="flex items-start justify-between">
-              <p className="font-display text-[clamp(1.2rem,5cqw,2rem)] font-bold leading-none">
-                N<span className="text-champagne">·</span>light
-              </p>
+              <Logo tone="ivory" className="-ml-1 h-[clamp(2.2rem,9vw,3.2rem)]" />
               <p className="eyebrow !text-[0.6rem] text-champagne">{tier ?? "Member"}</p>
             </div>
             <span aria-hidden className="h-[14%] w-[13%] rounded-md bg-gradient-to-br from-champagne via-champagne-100 to-champagne/70 opacity-90" />

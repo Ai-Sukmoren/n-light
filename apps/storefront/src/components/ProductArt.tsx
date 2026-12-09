@@ -1,4 +1,5 @@
 import type { CategorySlug } from "@nlight/catalog/categories";
+import { Logo } from "./Logo";
 
 /**
  * Shown where a product has no photograph yet. It is deliberately typographic (the product's real
@@ -21,8 +22,8 @@ export function ProductArt({ name, size, category, large }: { name: string; size
     <div className={`@container absolute inset-0 overflow-hidden ${l.bg} ${l.ink}`} role="img" aria-label={`${name} ${size} (ยังไม่มีรูปถ่ายสินค้า)`}>
       <span aria-hidden className={`absolute left-[52%] top-[14%] aspect-square w-[46%] opacity-80 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-[3%] group-hover:rotate-3 ${l.shape}`} />
       <span aria-hidden className="absolute left-[44%] top-[48%] aspect-square w-[14%] rounded-full bg-current opacity-[0.07]" />
-      <span aria-hidden className="absolute left-[7%] top-[7%] font-display text-[7cqw] font-bold tracking-wide opacity-70">
-        N<span className="text-champagne">·</span>light
+      <span aria-hidden className="absolute left-[5%] top-[5%] w-[34%] opacity-70">
+        <Logo tone={category === "merch" ? "ivory" : "forest"} decorative className="h-auto w-full" />
       </span>
       <span aria-hidden className="absolute inset-x-[7%] bottom-[7%] block">
         <span className="block h-px w-[18%] bg-champagne" />
