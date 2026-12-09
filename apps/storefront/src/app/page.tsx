@@ -23,7 +23,7 @@ import herbal from "@/assets/category-herbal.jpg";
 import skincare from "@/assets/category-skincare.jpg";
 import essentials from "@/assets/category-essentials.jpg";
 
-/** Studio still lifes rendered for N-light (art/render.py). Unbranded props, never a real product. */
+/** Hero wallpapers are N-light brand artwork supplied by the owner. Studio still lifes rendered for N-light (art/render.py). Unbranded props, never a real product. */
 const categoryArt: Record<CategorySlug, StaticImageData> = {
   fnb: catFnb,
   accessories: catAccessories,
@@ -70,19 +70,19 @@ export default async function Home() {
   return (
     <>
       {/* ---------- 1. Cinematic hero ---------- */}
-      <section aria-labelledby="hero-title" className="relative isolate -mt-px overflow-hidden bg-[#efe9dc]">
+      <section aria-labelledby="hero-title" className="relative isolate -mt-px overflow-hidden bg-[#f2e6d2]">
         <Parallax className="relative min-h-[100svh] sm:min-h-[88svh] lg:min-h-[calc(100svh-6.5rem)]">
           <div aria-hidden className="hero-away absolute inset-0 -z-10">
             <picture className="drift-layer block h-full w-full scale-[1.04] [--depth:-14px]">
               <source media="(min-aspect-ratio: 4/5)" srcSet={wideSet} />
               {/* eslint-disable-next-line @next/next/no-img-element -- art-directed <picture> from getImageProps */}
-              <img {...tallProps} alt="" className="h-full w-full object-cover object-[50%_100%] lg:object-[70%_50%]" />
+              <img {...tallProps} alt="" className="h-full w-full object-cover object-[50%_100%] [@media(min-aspect-ratio:4/5)]:object-[80%_60%]" />
             </picture>
           </div>
           {/* Readability wash: from the top on phones, from the left on wide screens. */}
-          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-[#efe9dc] via-[#efe9dc]/70 via-40% to-transparent to-65% [@media(min-aspect-ratio:4/5)]:bg-gradient-to-r [@media(min-aspect-ratio:4/5)]:via-[#efe9dc]/60 [@media(min-aspect-ratio:4/5)]:to-55%" />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-[#f2e6d2]/70 via-[#f2e6d2]/25 via-40% to-transparent to-60% [@media(min-aspect-ratio:4/5)]:bg-gradient-to-r [@media(min-aspect-ratio:4/5)]:from-[#f2e6d2]/60 [@media(min-aspect-ratio:4/5)]:via-[#f2e6d2]/20 [@media(min-aspect-ratio:4/5)]:to-50%" />
 
-          <div className="mx-auto flex min-h-[inherit] max-w-7xl flex-col px-5 pb-10 pt-10 sm:px-8 lg:justify-center lg:pt-0">
+          <div className="mx-auto flex min-h-[inherit] max-w-7xl flex-col px-5 pb-10 pt-10 sm:px-8 lg:pt-[12vh]">
             <div className="max-w-xl">
               <p className="eyebrow line-in flex items-center gap-3 text-forest-500">
                 N·light <span aria-hidden className="h-px w-8 bg-champagne" /> <span className="normal-case tracking-normal">กรุงเทพฯ · เปิด {store.opening}</span>
