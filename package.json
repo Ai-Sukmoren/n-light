@@ -24,5 +24,8 @@
     "test": "node scripts/check-boundaries.mts && npm test -w @nlight/catalog && npm test -w @nlight/db",
     "products:import-bcl": "npm run import-bcl -w @nlight/catalog",
     "db:seed-bcl-stock": "npm run seed-bcl-stock -w @nlight/db --"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }
