@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   ).all(from, to) as Record<string, string | number | null>[]) {
     sales.addRow({
       receipt: r.receipt_no, time: new Date(String(r.created_at)).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }),
-      sku: r.sku, name: r.name, qty: r.qty, unit: Number(r.unit_price_satang) / 100, disc: Number(r.discount_satang) / 100,
+      sku: r.sku, name: r.name, qty: Number(r.qty) / 100, unit: Number(r.unit_price_satang) / 100, disc: Number(r.discount_satang) / 100,
       total: Number(r.line_total_satang) / 100, pay: r.payment_method === "cash" ? "เงินสด" : "โอน", cashier: r.cashier, seller: r.seller ?? "",
     });
   }
@@ -48,7 +48,7 @@ export async function GET(req: Request) {
   ).all(from, to) as Record<string, string | number>[]) {
     rets.addRow({
       no: r.return_no, receipt: r.receipt_no, time: new Date(String(r.created_at)).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }),
-      sku: r.sku, qty: r.qty, refund: Number(r.refund_satang) / 100, restock: r.restock ? "ใช่" : "ไม่", by: r.by_name, reason: r.reason,
+      sku: r.sku, qty: Number(r.qty) / 100, refund: Number(r.refund_satang) / 100, restock: r.restock ? "ใช่" : "ไม่", by: r.by_name, reason: r.reason,
     });
   }
   for (const ws of [sales, rets]) ws.getRow(1).font = { bold: true };
