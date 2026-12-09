@@ -47,16 +47,25 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
             <tr className="text-left"><th className="py-1 font-medium">รายการ</th><th className="py-1 text-right font-medium">จำนวนเงิน</th></tr>
           </thead>
           <tbody>
-            {sale.lines.map((l) => (
+            {sale.lines.map((l) => {
+              const qty = l.qty / 100;
+              const qtyLabel = Number.isInteger(qty) ? String(qty) : qty.toFixed(2);
+              return (
               <tr key={l.id} className="align-top">
                 <td className="py-1">
                   {l.name} <span className="text-ink/60">({l.size})</span>
+                  {l.simulation ? <span className="text-ink/50"> · จำลอง</span> : null}
                   <br />
-                  <span className="text-ink/70">{l.qty} × {formatBaht(l.unit_price_satang)} · {l.sku}</span>
+                  <span className="text-ink/70">
+                    {qtyLabel} × {formatBaht(l.unit_price_satang)}
+                    {l.discount_pct > 0 ? ` (ลด ${l.discount_pct}%)` : ""} · {l.sku}
+                    {l.bv > 0 ? ` · BV ${l.points}` : ""}
+                  </span>
                 </td>
-                <td className="py-1 text-right">{formatBaht(l.unit_price_satang * l.qty)}</td>
+                <td className="py-1 text-right">{formatBaht(l.line_total_satang)}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3">
