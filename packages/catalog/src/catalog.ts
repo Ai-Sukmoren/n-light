@@ -21,10 +21,15 @@ export const COLUMNS = {
   sample: "ข้อมูลตัวอย่าง",
   staffPick: "ทีมงานแนะนำ",
   staffNote: "เหตุผลที่ทีมงานแนะนำ",
+  bv: "BV",
+  pv: "PV",
+  memberCap: "เพดานส่วนลดสมาชิก (%)",
+  boCap: "เพดานส่วนลด BO (%)",
+  simulationOnly: "จำลองเท่านั้น",
 } as const;
 type Column = keyof typeof COLUMNS;
 /** Added after the first workbook was made; a sheet without them still loads. */
-const OPTIONAL: Column[] = ["staffPick", "staffNote"];
+const OPTIONAL: Column[] = ["staffPick", "staffNote", "bv", "pv", "memberCap", "boCap", "simulationOnly"];
 
 export type Product = {
   sku: string;
@@ -40,6 +45,14 @@ export type Product = {
   sample: boolean;
   staffPick: boolean;
   staffNote: string;
+  /** D10 business volume per unit (gram or piece). */
+  bv: number;
+  /** D10 point value ×10 (1.5 → 15). */
+  pvDeci: number;
+  memberCapPct: number;
+  boCapPct: number;
+  /** Simulation SKUs (flowers): POS-sellable, never public, excluded from member credits. */
+  simulationOnly: boolean;
 };
 
 export function productsFile() {
@@ -57,6 +70,22 @@ export function parsePrice(text: string): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
   const [whole, frac = ""] = s.split(".");
   return Number(whole) * 100 + Number(frac.padEnd(2, "0"));
+}
+
+function parseNonNegInt(text: string, fallback = 0): number | null {
+  const s = text.trim();
+  if (!s) return fallback;
+  if (!/^\d+$/.test(s)) return null;
+  return Number(s);
+}
+
+/** PV may be "1.5" or "51.7" → deci (×10). */
+function parsePvDeci(text: string): number | null {
+  const s = text.trim().replace(/,/g, "");
+  if (!s) return 0;
+  if (!/^\d+(\.\d)?$/.test(s)) return null;
+  const [w, f = "0"] = s.split(".");
+  return Number(w) * 10 + Number(f.padEnd(1, "0").slice(0, 1));
 }
 
 type ReadResult = { products: Product[]; errors: string[] };
@@ -86,6 +115,10 @@ async function parseWorkbook(file: string): Promise<ReadResult> {
     const at = `แถว ${n}${sku ? ` (${sku})` : ""}`;
     const category = categories.find((c) => c.name === get("category") || c.slug === get("category"));
     const priceSatang = parsePrice(get("price"));
+    const bv = parseNonNegInt(get("bv"), 0);
+    const pvDeci = parsePvDeci(get("pv"));
+    const memberCapPct = parseNonNegInt(get("memberCap"), 0);
+    const boCapPct = parseNonNegInt(get("boCap"), 0);
     const problems = [
       !sku && "ไม่มีรหัสสินค้า",
       sku && seen.has(sku) && "รหัสสินค้าซ้ำ",
@@ -94,9 +127,16 @@ async function parseWorkbook(file: string): Promise<ReadResult> {
       !get("size") && "ไม่มีขนาด/ปริมาณ",
       !category && `หมวดต้องเป็น ${categories.map((c) => c.name).join(" / ")}`,
       priceSatang === null && "ราคาไม่ถูกต้อง",
+      bv === null && "BV ไม่ถูกต้อง",
+      pvDeci === null && "PV ไม่ถูกต้อง",
+      memberCapPct === null && "เพดานส่วนลดสมาชิกไม่ถูกต้อง",
+      boCapPct === null && "เพดานส่วนลด BO ไม่ถูกต้อง",
+      memberCapPct !== null && memberCapPct > 10 && "เพดานสมาชิกสูงสุด 10",
+      boCapPct !== null && boCapPct > 15 && "เพดาน BO สูงสุด 15",
     ].filter(Boolean);
     seen.add(sku);
     if (problems.length) return void errors.push(`${at}: ${problems.join(", ")}`);
+    const simulationOnly = isYes(get("simulationOnly"));
     products.push({
       sku,
       name: get("name"),
@@ -109,11 +149,16 @@ async function parseWorkbook(file: string): Promise<ReadResult> {
         .split(/[,\n]/)
         .map((s) => path.basename(s.trim()))
         .filter(Boolean),
-      public: isYes(get("public")),
+      public: isYes(get("public")) && !simulationOnly,
       cannabisFlower: isYes(get("cannabisFlower")),
       sample: isYes(get("sample")),
       staffPick: isYes(get("staffPick")),
       staffNote: get("staffNote"),
+      bv: bv!,
+      pvDeci: pvDeci!,
+      memberCapPct: memberCapPct!,
+      boCapPct: boCapPct!,
+      simulationOnly,
     });
   });
   return { products, errors };
@@ -141,17 +186,19 @@ export async function readProducts(file = productsFile()): Promise<ReadResult> {
 
 /**
  * What the public website may list: rows the owner marked "แสดงบนเว็บ = ใช่",
- * never cannabis flowers, and sample rows only outside production.
+ * never cannabis flowers or simulation-only SKUs, and sample rows only outside production.
  */
 export function publicProducts(products: Product[], { includeSamples }: { includeSamples: boolean }) {
-  return products.filter((p) => p.public && !p.cannabisFlower && (includeSamples || !p.sample));
+  return products.filter((p) => p.public && !p.cannabisFlower && !p.simulationOnly && (includeSamples || !p.sample));
 }
 
 /**
  * What the staff POS may sell: every valid row, whether or not it is shown on the website,
  * so an in-store item can be sold without being published. Sample rows only outside production.
- * Cannabis flowers are not sold through the POS until the owner confirms the licence and rules for them.
+ * Cannabis flowers stay blocked unless marked simulation-only (staff training inventory).
  */
 export function sellableProducts(products: Product[], { includeSamples }: { includeSamples: boolean }) {
-  return products.filter((p) => !p.cannabisFlower && (includeSamples || !p.sample));
+  return products.filter(
+    (p) => (p.simulationOnly || !p.cannabisFlower) && (includeSamples || !p.sample),
+  );
 }
