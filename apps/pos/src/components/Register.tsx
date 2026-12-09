@@ -6,7 +6,17 @@ import { formatBaht } from "@nlight/catalog/money";
 import { normalize } from "@nlight/catalog/search";
 import { checkoutAction, lookupMemberAction } from "@/app/actions";
 
-type Item = { sku: string; name: string; size: string; priceSatang: number; stock: number; public: boolean };
+type Item = {
+  sku: string;
+  name: string;
+  size: string;
+  priceSatang: number;
+  stock: number;
+  public: boolean;
+  simulationOnly: boolean;
+  memberCapPct: number;
+  boCapPct: number;
+};
 type Line = { sku: string; qty: number };
 
 const newKey = () => crypto.randomUUID();
@@ -27,7 +37,6 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const [customer, setCustomer] = useState("");
   const [seller, setSeller] = useState("");
   const [names, setNames] = useState<{ customer?: string | null; seller?: string | null }>({});
-  const [discount, setDiscount] = useState("");
   const [method, setMethod] = useState<"cash" | "transfer">("cash");
   const [cash, setCash] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +60,12 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   function add(sku: string) {
     const item = bySku.get(sku.toUpperCase());
     if (!item) return;
+    const step = item.simulationOnly ? 0.01 : 1;
     setLines((ls) => {
       const found = ls.find((l) => l.sku === item.sku);
-      return found ? ls.map((l) => (l.sku === item.sku ? { ...l, qty: l.qty + 1 } : l)) : [...ls, { sku: item.sku, qty: 1 }];
+      return found
+        ? ls.map((l) => (l.sku === item.sku ? { ...l, qty: Math.min(Number((l.qty + step).toFixed(2)), 999) } : l))
+        : [...ls, { sku: item.sku, qty: item.simulationOnly ? 0.01 : 1 }];
     });
     setQuery("");
     setNotice(null);
@@ -75,8 +87,8 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   }
 
   const subtotal = lines.reduce((a, l) => a + (bySku.get(l.sku.toUpperCase())?.priceSatang ?? 0) * l.qty, 0);
-  const discountSatang = isManager ? toSatang(discount) ?? 0 : 0;
-  const total = subtotal - (Number.isNaN(discountSatang) ? 0 : discountSatang);
+  // Display estimate only — server applies tier caps. Managers still see the same list prices until checkout.
+  const total = Math.round(subtotal);
   const cashSatang = toSatang(cash);
   const change = method === "cash" && cashSatang !== null && !Number.isNaN(cashSatang) ? cashSatang - total : null;
 
@@ -88,7 +100,6 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   function submit() {
     setError(null);
     if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
-    if (Number.isNaN(discountSatang) || discountSatang > subtotal) return setError("ส่วนลดไม่ถูกต้อง");
     if (method === "cash" && (cashSatang === null || Number.isNaN(cashSatang) || cashSatang < total))
       return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
     start(async () => {
@@ -96,7 +107,6 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         const r = await checkoutAction({
           idempotencyKey: key,
           lines,
-          discountSatang,
           payment: { method, cashReceivedSatang: method === "cash" ? cashSatang : null },
           customerMemberCode: customer,
           sellingMemberCode: seller,
@@ -150,6 +160,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
                   <span className="block text-xs text-ink/60">
                     {i.sku} · {i.size}
                     {!i.public && " · ขายเฉพาะหน้าร้าน"}
+                    {i.simulationOnly && " · จำลอง"}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">
@@ -166,28 +177,35 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
 
       <section aria-label="ตะกร้า" className="rounded-2xl bg-white p-4 ring-1 ring-forest/10 lg:sticky lg:top-4 lg:self-start">
         <h2 className="font-bold text-forest">ตะกร้า</h2>
+        {isManager && (
+          <p className="mt-1 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
+        )}
         {lines.length === 0 ? (
           <p className="mt-2 text-sm text-ink/60">ยังไม่มีสินค้า</p>
         ) : (
           <ul className="mt-2 divide-y divide-forest/10" data-testid="cart">
             {lines.map((l) => {
               const i = bySku.get(l.sku.toUpperCase())!;
+              const step = i.simulationOnly ? 0.01 : 1;
               return (
                 <li key={l.sku} className="py-2">
                   <div className="flex justify-between gap-2 text-sm">
                     <span>{i.name}</span>
-                    <span className="font-medium">{formatBaht(i.priceSatang * l.qty)}</span>
+                    <span className="font-medium">{formatBaht(Math.round(i.priceSatang * l.qty))}</span>
                   </div>
                   <div className="mt-1 flex items-center gap-2 text-sm">
-                    <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, l.qty - 1)} className="size-8 rounded-full ring-1 ring-forest/30">−</button>
+                    <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty - step).toFixed(2)))} className="size-8 rounded-full ring-1 ring-forest/30">−</button>
                     <input
                       aria-label={`จำนวน ${i.name}`}
-                      inputMode="numeric"
+                      inputMode="decimal"
                       value={l.qty}
-                      onChange={(e) => setQty(l.sku, Number(e.target.value.replace(/\D/g, "")) || 0)}
-                      className="w-12 rounded border border-forest/25 py-1 text-center"
+                      onChange={(e) => {
+                        const v = Number(e.target.value);
+                        setQty(l.sku, Number.isFinite(v) ? v : 0);
+                      }}
+                      className="w-16 rounded border border-forest/25 py-1 text-center"
                     />
-                    <button aria-label={`เพิ่ม ${i.name}`} onClick={() => setQty(l.sku, l.qty + 1)} className="size-8 rounded-full ring-1 ring-forest/30">+</button>
+                    <button aria-label={`เพิ่ม ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty + step).toFixed(2)))} className="size-8 rounded-full ring-1 ring-forest/30">+</button>
                     <span className="text-xs text-ink/60">× {formatBaht(i.priceSatang)}</span>
                     {l.qty > i.stock && <span className="text-xs text-red-700">เกินสต็อก ({i.stock})</span>}
                   </div>
@@ -212,12 +230,6 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
               <span className={`text-xs ${names.seller ? "text-forest-700" : "text-red-700"}`}>{names.seller ?? "ไม่พบรหัสสมาชิกนี้"}</span>
             )}
           </label>
-          {isManager && (
-            <label className="block">
-              ส่วนลดท้ายบิล (บาท)
-              <input value={discount} onChange={(e) => { setDiscount(e.target.value); changed(); }} inputMode="decimal" className={input} placeholder="0" />
-            </label>
-          )}
           <fieldset>
             <legend>ชำระเงิน</legend>
             <div className="mt-1 flex gap-2">
@@ -238,10 +250,9 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         </div>
 
         <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
-          <div className="flex justify-between"><dt>รวม</dt><dd>{formatBaht(subtotal)}</dd></div>
-          {discountSatang > 0 && <div className="flex justify-between"><dt>ส่วนลด</dt><dd>−{formatBaht(discountSatang)}</dd></div>}
-          <div className="flex justify-between text-lg font-bold text-forest"><dt>ยอดชำระ</dt><dd data-testid="total">{formatBaht(Math.max(total, 0))}</dd></div>
-          {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน</dt><dd>{formatBaht(change)}</dd></div>}
+          <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(total)}</dd></div>
+          <div className="flex justify-between text-lg font-bold text-forest"><dt>ประมาณการยอด</dt><dd data-testid="total">{formatBaht(Math.max(total, 0))}</dd></div>
+          {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน (โดยประมาณ)</dt><dd>{formatBaht(change)}</dd></div>}
         </dl>
 
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
