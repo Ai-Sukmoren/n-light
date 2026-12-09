@@ -32,7 +32,7 @@ export default async function ReturnSlip({ params }: { params: Promise<{ no: str
           <tbody>
             {r.lines.map((l) => (
               <tr key={l.line_no} className="align-top">
-                <td className="py-1">{l.name} ({l.size}) × {l.qty}<br /><span className="text-ink/60">{l.restock ? "นำกลับเข้าสต็อก" : "ไม่นำกลับเข้าสต็อก"}</span></td>
+                <td className="py-1">{l.name} ({l.size}) × {l.qty / 100}<br /><span className="text-ink/60">{l.restock ? "นำกลับเข้าสต็อก" : "ไม่นำกลับเข้าสต็อก"}</span></td>
                 <td className="py-1 text-right">{formatBaht(l.refund_satang)}</td>
               </tr>
             ))}
