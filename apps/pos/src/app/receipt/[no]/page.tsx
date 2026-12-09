@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { store } from "@nlight/catalog/store";
+import { orPending, store, validTaxId } from "@nlight/catalog/store";
 import { db, getSale } from "@nlight/db";
 import { PrintButton } from "@/components/PrintButton";
 import { formatBaht, thaiDateTime } from "@/lib/format";
@@ -29,10 +29,11 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
 
       <article className="bg-white p-5 text-[13px] leading-relaxed shadow-sm ring-1 ring-forest/10 print:p-0 print:shadow-none print:ring-0" data-testid="receipt">
         <header className="text-center">
-          <p className="text-lg font-bold">{store.legalName ?? store.name}</p>
-          {store.address && <p>{store.address}</p>}
-          {store.phone && <p>โทร {store.phone}</p>}
-          {store.taxId && <p>เลขประจำตัวผู้เสียภาษี {store.taxId}</p>}
+          <p className="text-lg font-bold">{store.name}</p>
+          <p>{orPending(store.legalName)}</p>
+          <p>ที่อยู่ {orPending(store.address)}</p>
+          <p>โทร {orPending(store.phone)}</p>
+          <p>เลขประจำตัวผู้เสียภาษี {orPending(validTaxId(store.taxId))}</p>
           <p className="mt-2 font-bold">ใบเสร็จรับเงิน</p>
         </header>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3">
@@ -88,7 +89,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
         )}
         <footer className="mt-4 text-center text-ink/70">
           <p>ขอบคุณที่อุดหนุน {store.name}</p>
-          {!store.taxId && <p className="text-[11px]">เอกสารนี้ไม่ใช่ใบกำกับภาษี</p>}
+          {!validTaxId(store.taxId) && <p className="text-[11px]">เอกสารนี้ไม่ใช่ใบกำกับภาษี</p>}
         </footer>
       </article>
     </div>
