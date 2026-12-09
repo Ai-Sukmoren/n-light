@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
+import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
 import { normalize } from "@nlight/catalog/search";
 import { checkoutAction, lookupMemberAction } from "@/app/actions";
 
@@ -11,6 +12,9 @@ type Item = {
   name: string;
   size: string;
   priceSatang: number;
+  /** Purchase points per unit (per gram for flowers), same snapshot the sale stores. PV is in tenths. */
+  bv: number;
+  pvDeci: number;
   stock: number;
   public: boolean;
   simulationOnly: boolean;
@@ -89,6 +93,13 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const subtotal = lines.reduce((a, l) => a + (bySku.get(l.sku.toUpperCase())?.priceSatang ?? 0) * l.qty, 0);
   // Display estimate only — server applies tier caps. Managers still see the same list prices until checkout.
   const total = Math.round(subtotal);
+  // Points use the same functions as checkout, so the cart preview equals the receipt. Discounts never reduce them.
+  const pointLines = lines.flatMap((l) => {
+    const i = bySku.get(l.sku.toUpperCase());
+    return i ? [{ bv: i.bv, pvDeci: i.pvDeci, qtyUnits: l.qty }] : [];
+  });
+  const pointTotals = cartPointsTotals(pointLines);
+  const hasSimulation = lines.some((l) => bySku.get(l.sku.toUpperCase())?.simulationOnly);
   const cashSatang = toSatang(cash);
   const change = method === "cash" && cashSatang !== null && !Number.isNaN(cashSatang) ? cashSatang - total : null;
 
@@ -165,6 +176,10 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
                 </span>
                 <span className="shrink-0 text-right">
                   <span className="block font-bold">{formatBaht(i.priceSatang)}</span>
+                  <span className="block text-xs text-forest-700" data-testid="pick-points">
+                    PV {formatPv(i.pvDeci)} · BV {formatBv(i.bv)}
+                    {i.size.includes("กรัม") || i.simulationOnly ? " /กรัม" : ""}
+                  </span>
                   <span className={`block text-xs ${i.stock > 0 ? "text-ink/60" : "text-red-700"}`}>
                     {i.stock > 0 ? `คงเหลือ ${i.stock}` : "หมดสต็อก"}
                   </span>
@@ -187,6 +202,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
             {lines.map((l) => {
               const i = bySku.get(l.sku.toUpperCase())!;
               const step = i.simulationOnly ? 0.01 : 1;
+              const pts = cartLinePoints({ bv: i.bv, pvDeci: i.pvDeci, qtyUnits: l.qty });
               return (
                 <li key={l.sku} className="py-2">
                   <div className="flex justify-between gap-2 text-sm">
@@ -209,6 +225,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
                     <span className="text-xs text-ink/60">× {formatBaht(i.priceSatang)}</span>
                     {l.qty > i.stock && <span className="text-xs text-red-700">เกินสต็อก ({i.stock})</span>}
                   </div>
+                  <p className="mt-1 text-xs text-forest-700" data-testid="line-points">PV {formatPv(pts.pvDeci)} · BV {formatBv(pts.bv)}</p>
                 </li>
               );
             })}
@@ -252,6 +269,9 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
           <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(total)}</dd></div>
           <div className="flex justify-between text-lg font-bold text-forest"><dt>ประมาณการยอด</dt><dd data-testid="total">{formatBaht(Math.max(total, 0))}</dd></div>
+          <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(pointTotals.pvDeci)}</dd></div>
+          <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(pointTotals.bv)}</dd></div>
+          <p className="text-xs text-ink/60">PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
           {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน (โดยประมาณ)</dt><dd>{formatBaht(change)}</dd></div>}
         </dl>
 
