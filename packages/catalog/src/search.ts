@@ -1,5 +1,5 @@
 import { categories, type CategorySlug } from "./categories.ts";
-import type { Product } from "./catalog.ts";
+import type { Product, PublicProduct } from "./catalog.ts";
 
 export const SORTS = {
   recommended: "แนะนำ",
@@ -89,7 +89,7 @@ export function matchScore(p: Pick<Product, "name" | "sku" | "category">, q: str
   return 0;
 }
 
-export function applyFilters(products: Product[], f: Filters) {
+export function applyFilters<P extends PublicProduct>(products: P[], f: Filters): P[] {
   const scored = products
     .map((p) => ({ p, score: matchScore(p, f.q) }))
     .filter(({ p, score }) => {
