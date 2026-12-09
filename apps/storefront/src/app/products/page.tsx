@@ -13,6 +13,7 @@ import {
   type Sort,
 } from "@nlight/catalog/search";
 import { GRID, ProductCard } from "@/components/ProductCard";
+import { FilterDrawer } from "@/components/FilterDrawer";
 import { ResultsRegion } from "@/components/ResultsRegion";
 import { ScrollMemory } from "@/components/ScrollMemory";
 import { getPublicCatalog } from "@/lib/catalog";
@@ -32,8 +33,8 @@ function Chip({ href, active, children }: { href: string; active: boolean; child
       href={href}
       aria-current={active ? "true" : undefined}
       scroll={false}
-      className={`shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
-        active ? "border-forest bg-forest text-ivory" : "border-ivory-300 bg-white text-ink hover:border-forest-500"
+      className={`inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-medium transition-colors ${
+        active ? "border-forest bg-forest text-ivory" : "border-forest/15 bg-white/70 text-ink hover:border-forest/60"
       }`}
     >
       {children}
@@ -52,105 +53,142 @@ export default async function ProductsPage({ searchParams }: Props) {
   const cat = visible.find((c) => c.slug === f.cat);
   const title = f.q ? `ผลการค้นหา “${f.q}”` : (cat?.name ?? "สินค้าทั้งหมด");
 
+  const activeExtras = (f.min != null || f.max != null ? 1 : 0) + (f.sort !== "recommended" ? 1 : 0);
+
+  const priceAndSort = (
+    <div className="space-y-7">
+      <fieldset>
+        <legend className="eyebrow mb-3 text-forest-500">ช่วงราคา</legend>
+        <div className="flex flex-wrap gap-2">
+          {PRICE_BANDS.map((b) => {
+            const active = f.min === b.min && f.max === b.max;
+            return (
+              <Chip key={b.label} href={url(active ? { ...f, min: null, max: null } : { ...f, min: b.min, max: b.max })} active={active}>
+                {b.label}
+              </Chip>
+            );
+          })}
+        </div>
+        <Form action="/products" className="mt-4 flex flex-wrap items-end gap-2" aria-label="กำหนดช่วงราคาเอง">
+          {f.q && <input type="hidden" name="q" value={f.q} />}
+          {f.cat && <input type="hidden" name="cat" value={f.cat} />}
+          {f.sort !== "recommended" && <input type="hidden" name="sort" value={f.sort} />}
+          <label className="text-sm">
+            <span className="block text-ink/65">ต่ำสุด (บาท)</span>
+            <input name="min" inputMode="numeric" pattern="\d*" defaultValue={f.min ?? ""} key={`min-${f.min}`} className="h-11 w-24 rounded-sm border border-forest/20 bg-white px-3" />
+          </label>
+          <label className="text-sm">
+            <span className="block text-ink/65">สูงสุด (บาท)</span>
+            <input name="max" inputMode="numeric" pattern="\d*" defaultValue={f.max ?? ""} key={`max-${f.max}`} className="h-11 w-24 rounded-sm border border-forest/20 bg-white px-3" />
+          </label>
+          <button type="submit" className="h-11 rounded-full bg-forest px-5 text-sm font-bold text-ivory transition hover:bg-forest-700 active:scale-95">
+            ใช้ช่วงราคา
+          </button>
+        </Form>
+      </fieldset>
+      <fieldset>
+        <legend className="eyebrow mb-3 text-forest-500">เรียงตาม</legend>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="เรียงตาม">
+          {(Object.keys(SORTS) as Sort[]).map((s) => (
+            <Chip key={s} href={url({ ...f, sort: s })} active={f.sort === s}>
+              {SORTS[s]}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+  );
+
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-      <nav aria-label="ตำแหน่งหน้า" className="text-sm text-ink/60">
+    <div className="mx-auto max-w-7xl px-5 pb-20 pt-6 sm:px-8 sm:pt-10">
+      <nav aria-label="ตำแหน่งหน้า" className="text-sm text-ink/55">
         <Link href="/" className="hover:underline">หน้าแรก</Link> <span aria-hidden>›</span> สินค้า
       </nav>
-      <h1 className="mt-2 font-display text-3xl font-bold text-forest sm:text-4xl">{title}</h1>
-      {all.length > 0 && (
-        <p className="mt-1 text-ink/70" aria-live="polite">
-          {results.length > 0 ? `พบ ${results.length} รายการ` : "ไม่พบสินค้า"} · ราคาขายปลีกเป็นเงินบาท
-        </p>
-      )}
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-3 border-b border-forest/10 pb-6">
+        <div>
+          <h1 className="font-display text-4xl font-bold text-forest sm:text-5xl">{title}</h1>
+          {all.length > 0 && (
+            <p className="mt-2 text-ink/65" aria-live="polite">
+              {results.length > 0 ? `พบ ${results.length} รายการ` : "ไม่พบสินค้า"} · ราคาขายปลีกเป็นเงินบาท
+            </p>
+          )}
+        </div>
+        {hasFilters(f) && results.length > 0 && (
+          <Link href="/products" className="text-sm font-bold text-forest underline decoration-champagne underline-offset-4">ล้างตัวกรอง</Link>
+        )}
+      </div>
 
       {all.length === 0 ? (
-        <div className="mt-10 rounded-3xl bg-white p-8 text-center ring-1 ring-ivory-300">
-          <p className="font-display text-xl font-bold text-forest">กำลังเตรียมรายการสินค้า</p>
+        <div className="mt-10 border border-forest/10 bg-white/70 p-10 text-center">
+          <p className="font-display text-2xl font-bold text-forest">กำลังเตรียมรายการสินค้า</p>
           <p className="mt-2 text-ink/75">ร้านจะแสดงสินค้าและราคาที่นี่ก่อนเปิดให้บริการ</p>
           <Link href="/contact" className="mt-4 inline-block font-medium text-forest-700 underline underline-offset-4">
             ดูวิธีเดินทางมาที่ร้าน
           </Link>
         </div>
       ) : (
-        <>
-          <section aria-label="ตัวกรอง" className="mt-6 space-y-3">
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-              <Chip href={url({ ...f, cat: "" })} active={!f.cat}>ทุกหมวด</Chip>
-              {visible.map((c) => (
-                <Chip key={c.slug} href={url({ ...f, cat: c.slug })} active={f.cat === c.slug}>
-                  {c.name}
-                </Chip>
-              ))}
+        <div className="mt-6 lg:grid lg:grid-cols-[15rem_1fr] lg:gap-12">
+          {/* Desktop: sticky sidebar. */}
+          <aside aria-label="ตัวกรอง" className="hidden lg:block">
+            <div className="sticky top-32 space-y-7">
+              <nav aria-label="หมวดสินค้า">
+                <p className="eyebrow mb-3 text-forest-500">หมวด</p>
+                <ul className="space-y-1">
+                  {[{ slug: "", name: "ทุกหมวด" }, ...visible].map((c) => {
+                    const active = f.cat === c.slug;
+                    return (
+                      <li key={c.slug || "all"}>
+                        <Link href={url({ ...f, cat: c.slug as Filters["cat"] })} scroll={false} aria-current={active ? "true" : undefined} className={`flex items-center justify-between border-l-2 py-1.5 pl-3 transition-colors ${active ? "border-forest font-bold text-forest" : "border-transparent text-ink/75 hover:border-forest/30 hover:text-forest"}`}>
+                          {c.name}
+                          <span className="text-xs text-ink/45">{c.slug ? all.filter((p) => p.category === c.slug).length : all.length}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+              {priceAndSort}
             </div>
-            <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-              {PRICE_BANDS.map((b) => {
-                const active = f.min === b.min && f.max === b.max;
-                return (
-                  <Chip key={b.label} href={url(active ? { ...f, min: null, max: null } : { ...f, min: b.min, max: b.max })} active={active}>
-                    {b.label}
-                  </Chip>
-                );
-              })}
-            </div>
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <Form action="/products" className="flex flex-wrap items-end gap-2" aria-label="กำหนดช่วงราคาเอง">
-                {f.q && <input type="hidden" name="q" value={f.q} />}
-                {f.cat && <input type="hidden" name="cat" value={f.cat} />}
-                {f.sort !== "recommended" && <input type="hidden" name="sort" value={f.sort} />}
-                <label className="text-sm">
-                  <span className="block text-ink/65">ราคาต่ำสุด (บาท)</span>
-                  <input name="min" inputMode="numeric" pattern="\d*" defaultValue={f.min ?? ""} key={`min-${f.min}`} className="h-10 w-28 rounded-xl border border-ivory-300 bg-white px-3" />
-                </label>
-                <label className="text-sm">
-                  <span className="block text-ink/65">ราคาสูงสุด (บาท)</span>
-                  <input name="max" inputMode="numeric" pattern="\d*" defaultValue={f.max ?? ""} key={`max-${f.max}`} className="h-10 w-28 rounded-xl border border-ivory-300 bg-white px-3" />
-                </label>
-                <button type="submit" className="h-10 rounded-xl bg-forest px-4 text-sm font-bold text-ivory hover:bg-forest-700">
-                  ใช้ช่วงราคา
-                </button>
-              </Form>
-              <div className="flex items-center gap-2 text-sm" role="group" aria-label="เรียงตาม">
-                <span className="text-ink/65">เรียงตาม</span>
-                {(Object.keys(SORTS) as Sort[]).map((s) => (
-                  <Chip key={s} href={url({ ...f, sort: s })} active={f.sort === s}>
-                    {SORTS[s]}
+          </aside>
+
+          <div>
+            {/* Mobile: category chips plus a sheet for price and sort. */}
+            <section aria-label="ตัวกรอง" className="mb-6 space-y-3 lg:hidden">
+              <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+                <Chip href={url({ ...f, cat: "" })} active={!f.cat}>ทุกหมวด</Chip>
+                {visible.map((c) => (
+                  <Chip key={c.slug} href={url({ ...f, cat: c.slug })} active={f.cat === c.slug}>
+                    {c.name}
                   </Chip>
                 ))}
               </div>
-            </div>
-          </section>
+              <FilterDrawer active={activeExtras}>{priceAndSort}</FilterDrawer>
+            </section>
 
-          <ScrollMemory />
-          <ResultsRegion count={results.length}>
-          {results.length === 0 ? (
-            <div className="mt-8 rounded-3xl bg-white p-8 text-center ring-1 ring-ivory-300">
-              <p className="font-display text-xl font-bold text-forest">
-                {f.q ? `ไม่พบสินค้าสำหรับ “${f.q}”` : "ไม่พบสินค้าตามตัวกรองที่เลือก"}
-              </p>
-              <p className="mt-2 text-ink/70">ลองใช้คำที่สั้นลง ค้นด้วยรหัสสินค้า หรือล้างตัวกรองเพื่อดูสินค้าทั้งหมด</p>
-              <Link href="/products" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-forest px-6 font-bold text-ivory hover:bg-forest-700">
-                ล้างตัวกรอง
-              </Link>
-            </div>
-          ) : (
-            <>
-              {hasFilters(f) && (
-                <p className="mt-6 text-sm">
-                  <Link href="/products" className="font-medium text-forest-700 underline underline-offset-4">ล้างตัวกรอง</Link>
-                </p>
+            <ScrollMemory />
+            <ResultsRegion count={results.length}>
+              {results.length === 0 ? (
+                <div className="border border-forest/10 bg-white/70 p-10 text-center">
+                  <p className="font-display text-2xl font-bold text-forest">
+                    {f.q ? `ไม่พบสินค้าสำหรับ “${f.q}”` : "ไม่พบสินค้าตามตัวกรองที่เลือก"}
+                  </p>
+                  <p className="mt-2 text-ink/70">ลองใช้คำที่สั้นลง ค้นด้วยรหัสสินค้า หรือล้างตัวกรองเพื่อดูสินค้าทั้งหมด</p>
+                  <Link href="/products" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-forest px-6 font-bold text-ivory hover:bg-forest-700">
+                    ล้างตัวกรอง
+                  </Link>
+                </div>
+              ) : (
+                <ul className={GRID.replace("lg:grid-cols-4", "lg:grid-cols-3 xl:grid-cols-4")}>
+                  {results.map((p, i) => (
+                    <li key={p.sku} className="flex">
+                      <ProductCard product={p} back={query} priority={i < 2} />
+                    </li>
+                  ))}
+                </ul>
               )}
-              <ul className={`${GRID} mt-4`}>
-                {results.map((p, i) => (
-                  <li key={p.sku} className="flex">
-                    <ProductCard product={p} back={query} priority={i < 2} />
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-          </ResultsRegion>
-        </>
+            </ResultsRegion>
+          </div>
+        </div>
       )}
     </div>
   );

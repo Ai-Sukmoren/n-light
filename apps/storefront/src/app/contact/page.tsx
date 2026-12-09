@@ -18,11 +18,11 @@ export default async function ContactPage({ searchParams }: Props) {
   const hasChannel = Boolean(hasValue(store.phone) || store.line);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
       <h1 className="font-display text-3xl font-bold text-forest sm:text-4xl">เยี่ยมชมร้านและติดต่อ</h1>
 
       {product && (
-        <section aria-labelledby="ask" className="mt-6 rounded-3xl bg-white p-5 ring-1 ring-ivory-300">
+        <section aria-labelledby="ask" className="mt-6 rounded-sm bg-white p-5 ring-1 ring-ivory-300">
           <h2 id="ask" className="text-sm font-bold text-forest-700">สอบถามสินค้า</h2>
           <p className="mt-1 text-lg font-bold">
             {product.name} <span className="font-normal text-ink/65">({product.size} · รหัส {product.sku})</span>

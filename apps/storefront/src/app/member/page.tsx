@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatBaht } from "@nlight/catalog/money";
 import { formatBv, formatPv } from "@nlight/catalog/points";
 import { db, memberStatement, myCollections } from "@nlight/db/public";
+import { MemberCard } from "@/components/MemberCard";
 import { POINTS_NOTE } from "@/components/PointsBadge";
 import { requireMember } from "@/lib/member";
 import { memberLogoutAction } from "./actions";
@@ -16,23 +17,24 @@ export default async function MemberHome() {
   const st = memberStatement(db(), m.id);
   const collections = myCollections(db(), m.id);
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
+      <div className="grid items-center gap-8 sm:grid-cols-[1fr_minmax(0,20rem)]">
         <div>
-          <p className="text-sm text-forest-500">สมาชิก {m.member_code}</p>
-          <h1 className="font-display text-3xl font-bold text-forest">สวัสดีค่ะ คุณ{m.display_name}</h1>
+          <p className="eyebrow text-forest-500">สมาชิก {m.member_code}</p>
+          <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-forest">สวัสดีค่ะ<br />คุณ{m.display_name}</h1>
+          <form action={memberLogoutAction} className="mt-5">
+            <button className="min-h-11 rounded-full border border-forest/40 px-5 text-sm font-medium text-forest transition hover:bg-forest/5">ออกจากระบบ</button>
+          </form>
         </div>
-        <form action={memberLogoutAction}>
-          <button className="min-h-11 rounded-full border border-forest/40 px-5 text-sm font-medium text-forest">ออกจากระบบ</button>
-        </form>
+        <MemberCard name={m.display_name} code={m.member_code} />
       </div>
 
       <section className="mt-8 grid gap-4 sm:grid-cols-3" aria-label="สรุป">
-        <div className="rounded-2xl bg-white p-5 ring-1 ring-ivory-300">
+        <div className="border border-forest/10 bg-white/80 p-5">
           <p className="text-sm text-ink/65">ยอดขายสุทธิที่บันทึกให้คุณ (หลังหักการคืน)</p>
           <p className="mt-1 text-2xl font-bold text-forest" data-testid="member-net">{formatBaht(st.netSalesSatang)}</p>
         </div>
-        <div className="rounded-2xl bg-white p-5 ring-1 ring-ivory-300">
+        <div className="border border-forest/10 bg-white/80 p-5">
           <p className="text-sm text-ink/65">สถานะเครดิต</p>
           {st.rulesActive || st.rows.some((r) => r.status === "calculated") ? (
             <p className="mt-1 text-2xl font-bold text-forest">{formatBaht(st.creditSatang)}</p>
@@ -40,7 +42,7 @@ export default async function MemberHome() {
             <p className="mt-1 font-medium text-ink/80" data-testid="credit-status">รอร้านประกาศกติกาสมาชิก ยอดขายของคุณบันทึกไว้ครบแล้ว</p>
           )}
         </div>
-        <div className="rounded-2xl bg-white p-5 ring-1 ring-ivory-300">
+        <div className="border border-forest/10 bg-white/80 p-5">
           <p className="text-sm text-ink/65">{POINTS_NOTE} (หลังหักการคืน)</p>
           <p className="mt-1 text-2xl font-bold text-forest" data-testid="member-points">PV {formatPv(st.pvDeciTotal)} · BV {formatBv(st.bvTotal)}</p>
         </div>
@@ -49,7 +51,7 @@ export default async function MemberHome() {
       <section className="mt-8">
         <h2 className="text-xl font-bold text-forest">รายการที่บันทึกให้คุณ</h2>
         <p className="text-sm text-ink/65">อ้างอิงเลขที่ใบเสร็จและบรรทัดสินค้า ข้อมูลผู้ซื้อไม่แสดงในหน้านี้ PV / BV คือ{POINTS_NOTE} ตามค่าที่บันทึกในใบเสร็จตอนซื้อ ส่วนลดไม่ทำให้ PV / BV ลดลง</p>
-        <div className="mt-3 overflow-x-auto rounded-2xl bg-white ring-1 ring-ivory-300">
+        <div className="mt-3 overflow-x-auto border border-forest/10 bg-white/80">
           <table className="w-full min-w-[680px] text-sm" data-testid="statement">
             <thead>
               <tr className="text-left text-ink/65">

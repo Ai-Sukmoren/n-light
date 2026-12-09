@@ -60,7 +60,7 @@ export function CollectionEditor({ collection: c, products, shareUrl }: Props) {
         {message && <p role="status" className="text-forest-700">{message}</p>}
       </div>
       {c.status === "published" && (
-        <div className="rounded-2xl bg-sage p-4">
+        <div className="rounded-sm bg-sage p-4">
           <p className="font-medium text-forest">ลิงก์สำหรับแชร์</p>
           <p className="mt-1 break-all text-sm" data-testid="share-url">{shareUrl}</p>
           <div className="mt-2"><CopyButton text={shareUrl} label="คัดลอกลิงก์" /></div>

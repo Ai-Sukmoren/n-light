@@ -3,26 +3,33 @@
 @theme {
   --font-sans: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-thai-serif), var(--font-thai), serif;
+  --font-latin: var(--font-latin-serif), Georgia, serif;
 
-  /* N-light identity: ivory paper, deep forest green, warm late-afternoon light. */
-  --color-ivory: #f7f2e8;
-  --color-ivory-200: #efe6d4;
-  --color-ivory-300: #e4d7bf;
-  --color-forest: #1d3a2b;
-  --color-forest-700: #2b5540;
-  --color-forest-500: #4d7a60;
-  --color-sage: #dfe8dc;
-  --color-glow: #c8913f;
-  --color-glow-100: #f6e7cc;
-  --color-ink: #1f271f;
+  /* N-light identity: warm ivory paper, deep forest green, sage, charcoal ink, muted champagne. */
+  --color-ivory: #f7f4ec;
+  --color-ivory-200: #efeadf;
+  --color-ivory-300: #e2dacb;
+  --color-forest: #193d2d;
+  --color-forest-900: #10291e;
+  --color-forest-700: #24513c;
+  --color-forest-500: #4f7360;
+  --color-sage: #a8b5a2;
+  --color-sage-100: #e4e9e0;
+  --color-champagne: #c5ae80;
+  --color-champagne-100: #efe6d3;
+  --color-ink: #202420;
 
-  /* Kept for components written before the identity refresh. */
+  /* Older names, kept so every page shares one palette. */
+  --color-glow: var(--color-champagne);
+  --color-glow-100: var(--color-champagne-100);
   --color-cream: var(--color-ivory);
-  --color-leaf-50: #f1f4ee;
-  --color-leaf-100: var(--color-sage);
+  --color-leaf-50: var(--color-sage-100);
+  --color-leaf-100: var(--color-sage-100);
   --color-leaf-600: var(--color-forest-500);
   --color-leaf-700: var(--color-forest-700);
   --color-leaf-900: var(--color-forest);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html {
@@ -34,6 +41,7 @@ body {
   color: var(--color-ink);
   /* Thai script needs taller lines than Latin to keep tone marks legible. */
   line-height: 1.75;
+  font-feature-settings: "kern";
 }
 
 :focus-visible {
@@ -48,6 +56,32 @@ body {
   display: none;
 }
 
+/* Small caps-style label above headings. */
+.eyebrow {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+@layer components {
+/* Paper grain: a tiny inline SVG noise, so surfaces are not flat digital colour. */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.35;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55 0 0 0 0 .5 0 0 0 0 .42 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+}
+
 @keyframes skeleton-pulse {
   50% {
     opacity: 0.55;
@@ -56,6 +90,99 @@ body {
 .skeleton {
   background: var(--color-ivory-200);
   animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+/* ---------- Motion ----------
+ * Reveals use CSS scroll-driven animations: no JavaScript, and in browsers without support the
+ * content is simply shown. Everything here is switched off for prefers-reduced-motion. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes unmask {
+  from {
+    clip-path: inset(12% 8% 12% 8% round 4px);
+    transform: scale(1.08);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateY(var(--drift, -60px));
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-10px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+/* Starts faintly visible (not opacity 0), so the text still counts as painted for FCP/LCP. */
+@keyframes line-in {
+  from {
+    opacity: 0.15;
+    transform: translateY(0.5em);
+    filter: blur(6px);
+  }
+}
+
+/* Headline lines on first paint: CSS only, short, and never delays the content being readable. */
+.line-in {
+  animation: line-in 0.9s var(--ease-out-soft) both;
+}
+
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+  }
+  .reveal-img {
+    animation: unmask linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 35%;
+  }
+  .parallax {
+    animation: drift linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+}
+
+/* ---------- Page transitions (React <ViewTransition>) ---------- */
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  30% {
+    filter: blur(3px);
+  }
+}
+::view-transition-old(.page) {
+  animation: 160ms ease-out both fade-out;
+}
+::view-transition-new(.page) {
+  animation: 320ms var(--ease-out-soft) 80ms both page-in;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -69,4 +196,65 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+  .reveal,
+  .reveal-img,
+  .parallax {
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* Glass shimmer on the N while something real is loading (3D scene). */
+@keyframes sheen {
+  to {
+    background-position: -200% 0;
+  }
+}
+.loader-n {
+  background: linear-gradient(110deg, #a8b5a2 20%, #f7f4ec 40%, #c5ae80 55%, #a8b5a2 75%) 0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sheen 1.6s linear infinite;
+}
+
+/* Hero: the photograph eases back and dims slightly as the page scrolls away (scroll-driven, no JS). */
+@keyframes hero-away {
+  to {
+    transform: scale(1.06) translateY(4%);
+    opacity: 0.85;
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .hero-away {
+    animation: hero-away linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 100vh;
+  }
+}
+.drift-layer {
+  transform: translate3d(calc(var(--px, 0) * var(--depth, -10px)), calc(var(--py, 0) * var(--depth, -10px)), 0);
+  transition: transform 0.6s var(--ease-out-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-away {
+    animation: none !important;
+  }
+  .drift-layer {
+    transform: none !important;
+  }
+}
+
+/* Bottom sheet (mobile filters): slides up on open. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+dialog.sheet[open] {
+  animation: sheet-up 0.35s var(--ease-out-soft);
 }

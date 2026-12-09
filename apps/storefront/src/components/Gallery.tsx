@@ -12,7 +12,7 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
  * Tapping a photo opens a full-screen view; tapping there toggles 2.5× zoom at the tapped point,
  * and the zoomed photo pans by dragging or scrolling.
  */
-export function Gallery({ images, note }: { images: GalleryImage[]; note?: string }) {
+export function Gallery({ images, note, fallback }: { images: GalleryImage[]; note?: string; fallback?: React.ReactNode }) {
   const track = useRef<HTMLDivElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const zoomBox = useRef<HTMLDivElement>(null);
@@ -61,8 +61,11 @@ export function Gallery({ images, note }: { images: GalleryImage[]; note?: strin
 
   if (images.length === 0) {
     return (
-      <div className="flex aspect-square w-full items-center justify-center rounded-3xl bg-ivory-200 text-ink/55">
-        ยังไม่มีรูปสินค้า
+      <div>
+        <div className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-sm bg-ivory-200 text-ink/55">
+          {fallback ?? "ยังไม่มีรูปสินค้า"}
+        </div>
+        {fallback && <p className="mt-2 text-xs text-ink/55">ยังไม่มีรูปถ่ายสินค้า รูปจริงจะอัปเดตเร็ว ๆ นี้</p>}
       </div>
     );
   }
@@ -74,7 +77,7 @@ export function Gallery({ images, note }: { images: GalleryImage[]; note?: strin
       <div className="relative">
         <div
           ref={track}
-          className="no-scrollbar flex aspect-square w-full snap-x snap-mandatory overflow-x-auto rounded-3xl bg-ivory-200"
+          className="no-scrollbar flex aspect-square w-full snap-x snap-mandatory overflow-x-auto rounded-sm bg-ivory-200"
           aria-roledescription="แกลเลอรีรูปภาพ"
           aria-label={`รูปสินค้า ${images.length} รูป ปัดซ้าย–ขวาเพื่อดูรูปถัดไป`}
           tabIndex={0}

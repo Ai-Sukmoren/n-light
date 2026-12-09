@@ -35,18 +35,32 @@ export function ScrollMemory() {
       }
     } catch {}
     let frame = 0;
+    // Once the visitor follows a link, freeze the saved position: during the page transition the
+    // outgoing list is still mounted while the router scrolls the new page to the top.
+    let leaving = false;
+    const write = () => {
+      try {
+        sessionStorage.setItem(key(search), String(Math.round(window.scrollY)));
+      } catch {}
+    };
     const save = () => {
+      if (leaving) return;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        try {
-          sessionStorage.setItem(key(search), String(Math.round(window.scrollY)));
-        } catch {}
-      });
+      frame = requestAnimationFrame(write);
+    };
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest?.("a[href]")) {
+        cancelAnimationFrame(frame);
+        write();
+        leaving = true;
+      }
     };
     window.addEventListener("scroll", save, { passive: true });
+    document.addEventListener("click", onClick, true);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", save);
+      document.removeEventListener("click", onClick, true);
     };
   }, [params]);
   return null;

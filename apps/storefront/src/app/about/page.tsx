@@ -35,7 +35,7 @@ function Section({ id, title, children }: { id?: string; title: string; children
 
 export default function AboutPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
+    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
       <h1 className="text-3xl font-bold text-leaf-900">เกี่ยวกับ N-light</h1>
       <p className="mt-4 text-lg text-ink/85">
         N-light เป็นร้านค้าในกรุงเทพฯ ที่ตั้งใจให้ลูกค้าเลือกซื้อของใช้และผลิตภัณฑ์ดูแลสุขภาพได้อย่างสบายใจ
@@ -45,7 +45,7 @@ export default function AboutPage() {
       <Section title="ทีมงาน">
         <ul className="grid gap-4 sm:grid-cols-2">
           {team.map((m) => (
-            <li key={m.latin} className="rounded-2xl border border-leaf-100 bg-white p-5">
+            <li key={m.latin} className="rounded-sm border border-leaf-100 bg-white p-5">
               <p className="text-xl font-bold text-leaf-700">{m.name}</p>
               <p className="text-sm text-ink/60">{m.latin}</p>
             </li>

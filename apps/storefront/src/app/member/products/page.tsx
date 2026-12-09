@@ -19,7 +19,7 @@ export default async function MemberProducts({ searchParams }: { searchParams: P
       a.name.localeCompare(b.name, "th"),
   );
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-4xl px-4 py-10 sm:px-8">
       <Link href="/member" className="text-forest-700 underline">← หน้าสมาชิก</Link>
       <h1 className="mt-3 font-display text-3xl font-bold text-forest">ราคาและ PV / BV</h1>
       <p className="mt-1 text-sm text-ink/70">
@@ -30,7 +30,7 @@ export default async function MemberProducts({ searchParams }: { searchParams: P
         <input name="q" defaultValue={q} placeholder="ค้นหาชื่อสินค้าหรือรหัส" className="min-h-11 flex-1 rounded-xl border border-ivory-300 bg-white px-4" aria-label="ค้นหาสินค้า" />
         <button className="min-h-11 rounded-full bg-forest px-5 font-bold text-ivory">ค้นหา</button>
       </form>
-      <div className="mt-4 overflow-x-auto rounded-2xl bg-white ring-1 ring-ivory-300">
+      <div className="mt-4 overflow-x-auto border border-forest/10 bg-white/80">
         <table className="w-full min-w-[520px] text-sm" data-testid="member-products">
           <thead>
             <tr className="text-left text-ink/65">
