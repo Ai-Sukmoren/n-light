@@ -3,7 +3,7 @@ import Link from "next/link";
 import { VisitInfo } from "@/components/VisitInfo";
 import { getPublicCatalog } from "@/lib/catalog";
 import { CopyButton } from "@/components/CopyButton";
-import { inquiryMessage, parseRef, store } from "@/lib/store";
+import { PENDING, hasValue, inquiryMessage, parseRef, store } from "@/lib/store";
 
 export const metadata: Metadata = { title: "เยี่ยมชมร้านและติดต่อ" };
 
@@ -15,7 +15,7 @@ export default async function ContactPage({ searchParams }: Props) {
   const sku = sp.product;
   const ref = parseRef(sp.ref);
   const product = typeof sku === "string" ? (await getPublicCatalog()).find((p) => p.sku === sku) : undefined;
-  const hasChannel = Boolean(store.phone || store.line);
+  const hasChannel = Boolean(hasValue(store.phone) || store.line);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
@@ -44,8 +44,8 @@ export default async function ContactPage({ searchParams }: Props) {
       )}
 
       <p className="mb-8 mt-6 text-ink/80">
-        ร้าน N-light ตั้งอยู่ในกรุงเทพมหานคร ข้อมูลที่ยังไม่ได้ยืนยันจะแสดงว่า &ldquo;รอยืนยันข้อมูลจากร้าน&rdquo;
-        และจะอัปเดตเมื่อร้านยืนยันแล้วค่ะ
+        ร้าน N-light ตั้งอยู่ในกรุงเทพมหานคร ข้อมูลที่ร้านยังไม่ได้ให้จะแสดงว่า &ldquo;{PENDING}&rdquo;
+        และจะอัปเดตเมื่อได้รับข้อมูลแล้วค่ะ
       </p>
       <VisitInfo />
     </div>
