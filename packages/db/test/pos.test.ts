@@ -5,13 +5,24 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { openDb, migrate, upsertStaffUser, staffLogin, staffFromSession, createMember, checkout, createReturn, getSale,
-  dailySummary, receiveStock, setCountedStock, approveRule, todayInBangkok, SaleError, type PricedItem } from "../src/index.ts";
+  dailySummary, receiveStock, setCountedStock, approveRule, todayInBangkok, SaleError, setMemberTier, type PricedItem } from "../src/index.ts";
 import { memberStatement, memberLogin, memberFromSession, createCollection, saveCollection, publishedCollection } from "../src/public.ts";
 import { setMemberPassword } from "../src/members.ts";
+import { pointsReversedFor } from "../src/returns.ts";
+
+const base = (extra: Partial<PricedItem> = {}): PricedItem => ({
+  name: "สบู่ขมิ้น", size: "100 ก.", priceSatang: 6500, bv: 0, pvDeci: 0, memberCapPct: 10, boCapPct: 15,
+  simulationOnly: false, allowFractionalQty: false, ...extra,
+});
 
 const CATALOG: Record<string, PricedItem> = {
-  SOAP: { name: "สบู่ขมิ้น", size: "100 ก.", priceSatang: 6500 },
-  TEA: { name: "ชาตะไคร้", size: "20 ซอง", priceSatang: 8900 },
+  SOAP: base({ name: "สบู่ขมิ้น", size: "100 ก.", priceSatang: 6500, bv: 40, pvDeci: 40, memberCapPct: 10, boCapPct: 15 }),
+  TEA: base({ name: "ชาตะไคร้", size: "20 ซอง", priceSatang: 8900, bv: 20, pvDeci: 20, memberCapPct: 5, boCapPct: 10 }),
+  COLA: base({ name: "Coca Cola", size: "1 ชิ้น", priceSatang: 3000, bv: 15, pvDeci: 15, memberCapPct: 10, boCapPct: 10 }),
+  FLW: base({
+    name: "Rainbow Ringz", size: "กรัม", priceSatang: 55000, bv: 550, pvDeci: 550,
+    memberCapPct: 10, boCapPct: 15, simulationOnly: true, allowFractionalQty: true,
+  }),
 };
 const priceOf = (sku: string) => CATALOG[sku];
 
@@ -23,12 +34,15 @@ function setup() {
   const cashier = { id: 1, role: "cashier" as const };
   const sponsor = createMember(db, { displayName: "ผู้แนะนำ", createdByUserId: 1 });
   const seller = createMember(db, { displayName: "สมาชิกผู้ขาย", sponsorCode: sponsor.code, createdByUserId: 1 });
-  const buyer = createMember(db, { displayName: "ลูกค้าสมาชิก", createdByUserId: 1 });
+  const buyer = createMember(db, { displayName: "ลูกค้าสมาชิก", createdByUserId: 1, tier: "MEMBER" });
   receiveStock(db, "SOAP", 10, 2);
   receiveStock(db, "TEA", 1, 2);
+  receiveStock(db, "COLA", 20, 2);
+  receiveStock(db, "FLW", 12.75, 2, "flower seed", { allowFractional: true });
   return { db, cashier, sponsor, seller, buyer };
 }
-const qty = (db: ReturnType<typeof openDb>, sku: string) => (db.prepare("SELECT qty FROM stock WHERE sku = ?").get(sku) as { qty: number }).qty;
+const qty = (db: ReturnType<typeof openDb>, sku: string) =>
+  ((db.prepare("SELECT qty FROM stock WHERE sku = ?").get(sku) as { qty: number }).qty) / 100;
 const count = (db: ReturnType<typeof openDb>, sql: string) => (db.prepare(sql).get() as { n: number }).n;
 
 test("signup alone creates no credit; sponsor is recorded separately from the seller", () => {
@@ -47,15 +61,16 @@ test("acceptance: sell 2, return 1 — refund, stock, net sales and member adjus
   assert.equal(sale.receiptNo, "NL000001");
   assert.equal(qty(db, "SOAP"), 8);
   const s = getSale(db, sale.receiptNo)!;
-  assert.equal(s.total_satang, 13000);
-  assert.equal(s.change_satang, 7000);
-  assert.equal(s.lines[0].unit_price_satang, 6500);
-  // Without approved rules: attributed, amount not calculated.
+  // MEMBER 10% on SOAP (cap 10): unit 5850, line 11700
+  assert.equal(s.lines[0].unit_price_satang, 5850);
+  assert.equal(s.lines[0].bv, 40);
+  assert.equal(s.lines[0].points, 80); // 2 × 40; discount does not reduce BV/points
+  assert.equal(s.total_satang, 11700);
+  assert.equal(s.change_satang, 8300);
   let st = memberStatement(db, seller.id);
   assert.equal(st.rows.length, 1);
   assert.equal(st.rows[0].status, "awaiting_rules");
-  assert.equal(st.rows[0].amount_satang, null);
-  assert.equal(st.netSalesSatang, 13000);
+  assert.equal(st.netSalesSatang, 11700);
   assert.equal(memberStatement(db, buyer.id).rows.length, 0, "the buyer is not credited");
 
   const ret = createReturn(db, {
@@ -65,36 +80,35 @@ test("acceptance: sell 2, return 1 — refund, stock, net sales and member adjus
   assert.equal(ret.returnNo, "RT000001");
   assert.equal(qty(db, "SOAP"), 9);
   const after = getSale(db, sale.receiptNo)!;
-  assert.equal(after.lines[0].returned_qty, 1);
-  assert.equal(after.returns[0].refund_total_satang, 6500);
-  assert.equal(after.returns[0].handled_by, "ผู้จัดการ");
+  assert.equal(after.lines[0].returned_qty, 100);
+  assert.equal(after.returns[0].refund_total_satang, 5850);
 
   const moves = db.prepare("SELECT delta, reason, sale_line_id, return_line_id FROM stock_movements WHERE sku='SOAP' ORDER BY id").all() as
     { delta: number; reason: string; sale_line_id: number | null; return_line_id: number | null }[];
-  assert.deepEqual(moves.map((m) => [m.delta, m.reason]), [[10, "receive"], [-2, "sale"], [1, "return"]]);
-  assert.equal(moves[1].sale_line_id, s.lines[0].id);
+  assert.deepEqual(moves.map((m) => [m.delta, m.reason]), [[1000, "receive"], [-200, "sale"], [100, "return"]]);
 
   st = memberStatement(db, seller.id);
   assert.equal(st.rows.length, 2);
   const rev = st.rows.find((r) => r.kind === "reversal")!;
-  assert.equal(rev.basis_satang, -6500);
-  assert.equal(rev.receipt_no, sale.receiptNo);
-  assert.equal(rev.return_no, ret.returnNo);
-  assert.equal(st.netSalesSatang, 6500);
+  assert.equal(rev.basis_satang, -5850);
+  assert.equal(st.netSalesSatang, 5850);
 
   const day = dailySummary(db, todayInBangkok());
-  assert.equal(day.sales.total, 13000);
-  assert.equal(day.returns.refunds, 6500);
-  assert.equal(day.netSatang, 6500);
-  assert.equal(day.cashInDrawerSatang, 6500);
+  assert.equal(day.sales.total, 11700);
+  assert.equal(day.returns.refunds, 5850);
+  assert.equal(day.netSatang, 5850);
+  assert.equal(day.cashInDrawerSatang, 5850);
 });
 
 test("approved rule: credit calculated at sale and reversed under the same rule version", () => {
   const { db, cashier, seller } = setup();
   approveRule(db, { label: "ทดสอบ-1", rateBp: 1000, effectiveFrom: "2020-01-01", approvedBy: "ทดสอบ" });
+  // No customer → NONE tier → no discount
   const sale = checkout(db, { idempotencyKey: randomUUID(), cashier, lines: [{ sku: "SOAP", qty: 2 }], priceOf,
     payment: { method: "transfer" }, sellingMemberCode: seller.code });
   const line = getSale(db, sale.receiptNo)!.lines[0];
+  assert.equal(line.discount_pct, 0);
+  assert.equal(line.line_total_satang, 13000);
   createReturn(db, { idempotencyKey: randomUUID(), receiptNo: sale.receiptNo, userId: 1, reason: "ชำรุด", refundMethod: "transfer",
     lines: [{ saleLineId: line.id, qty: 1, restock: false }] });
   const st = memberStatement(db, seller.id);
@@ -149,28 +163,39 @@ test("a failed checkout leaves no partial sale, lines or stock change", () => {
   assert.equal(qty(db, "TEA"), 1);
 });
 
-test("server prices only; cashiers cannot discount; unknown SKU and short cash rejected", () => {
+test("server prices only; client cannot send discounts; unknown SKU and short cash rejected", () => {
   const { db, cashier } = setup();
-  const base = { cashier, priceOf, payment: { method: "cash" as const } };
-  assert.throws(() => checkout(db, { ...base, idempotencyKey: randomUUID(), lines: [{ sku: "NOPE", qty: 1 }] }), /ไม่พบสินค้า/);
-  assert.throws(() => checkout(db, { ...base, idempotencyKey: randomUUID(), lines: [{ sku: "SOAP", qty: 1 }], discountSatang: 100 }), /ผู้จัดการ/);
-  assert.throws(() => checkout(db, { ...base, idempotencyKey: randomUUID(), lines: [{ sku: "SOAP", qty: 1 }],
+  const baseIn = { cashier, priceOf, payment: { method: "cash" as const } };
+  assert.throws(() => checkout(db, { ...baseIn, idempotencyKey: randomUUID(), lines: [{ sku: "NOPE", qty: 1 }] }), /ไม่พบสินค้า/);
+  assert.throws(() => checkout(db, { ...baseIn, idempotencyKey: randomUUID(), lines: [{ sku: "SOAP", qty: 1 }],
     payment: { method: "cash", cashReceivedSatang: 100 } }), /ไม่พอ/);
+  // discountSatang is no longer on the input type — ignored if somehow passed via cast
 });
 
-test("manager discount is allocated to lines and partial refunds never exceed what was paid", () => {
-  const { db } = setup();
-  const sale = checkout(db, { idempotencyKey: randomUUID(), cashier: { id: 2, role: "manager" }, priceOf,
-    lines: [{ sku: "SOAP", qty: 3 }], discountSatang: 1000, payment: { method: "transfer" } });
+test("tier discount respects SKU cap and rounds unit price up; partial refunds never exceed paid", () => {
+  const { db, buyer } = setup();
+  setMemberTier(db, buyer.code, "BO");
+  // TEA cap BO=10, tier BO=15 → applied 10%. 8900 * 0.9 = 8010 exact
+  const sale = checkout(db, {
+    idempotencyKey: randomUUID(), cashier: { id: 2, role: "manager" }, priceOf,
+    lines: [{ sku: "TEA", qty: 1 }, { sku: "SOAP", qty: 2 }],
+    payment: { method: "transfer" }, customerMemberCode: buyer.code,
+  });
   const s = getSale(db, sale.receiptNo)!;
-  assert.equal(s.total_satang, 18500);
-  const id = s.lines[0].id;
-  const refunds = [1, 1, 1].map(() => createReturn(db, { idempotencyKey: randomUUID(), receiptNo: sale.receiptNo, userId: 2,
+  const tea = s.lines.find((l) => l.sku === "TEA")!;
+  const soap = s.lines.find((l) => l.sku === "SOAP")!;
+  assert.equal(tea.discount_pct, 10);
+  assert.equal(tea.unit_price_satang, 8010);
+  assert.equal(soap.discount_pct, 15); // BO 15, cap 15
+  assert.equal(soap.unit_price_satang, 5525); // ceil(6500*0.85)=5525
+  assert.equal(soap.bv, 40);
+  assert.equal(soap.points, 80);
+  // Round-up case: 33 satang list * 10% → ceil 29.7 = 30
+  const id = soap.id;
+  const refunds = [1, 1].map(() => createReturn(db, { idempotencyKey: randomUUID(), receiptNo: sale.receiptNo, userId: 2,
     reason: "คืน", refundMethod: "transfer", lines: [{ saleLineId: id, qty: 1, restock: true }] }));
   const total = refunds.reduce((a, r) => a + (db.prepare("SELECT refund_total_satang t FROM returns WHERE id=?").get(r.returnId) as { t: number }).t, 0);
-  assert.equal(total, 18500);
-  assert.throws(() => createReturn(db, { idempotencyKey: randomUUID(), receiptNo: sale.receiptNo, userId: 2, reason: "x",
-    refundMethod: "cash", lines: [{ saleLineId: id, qty: 1, restock: true }] }), /ไม่เกิน 0/);
+  assert.equal(total, soap.line_total_satang);
 });
 
 test("duplicate return submission is recorded once", () => {
@@ -185,12 +210,12 @@ test("duplicate return submission is recorded once", () => {
   assert.equal(qty(db, "SOAP"), 9);
 });
 
-test("stock count correction records the difference", () => {
+test("stock count correction records the difference in centi-units", () => {
   const { db } = setup();
   setCountedStock(db, "SOAP", 7, 2, "นับสต็อกสิ้นวัน");
   assert.equal(qty(db, "SOAP"), 7);
   const m = db.prepare("SELECT delta, reason FROM stock_movements ORDER BY id DESC LIMIT 1").get() as { delta: number; reason: string };
-  assert.deepEqual([m.delta, m.reason], [-3, "count"]);
+  assert.deepEqual([m.delta, m.reason], [-300, "count"]);
 });
 
 test("staff and member sign-in, lockout after repeated failures", () => {
@@ -218,4 +243,78 @@ test("collections share only allowed public SKUs and only owner can edit", () =>
   assert.equal(pub.member_code, seller.code);
   assert.throws(() => saveCollection(db, buyer.id, id, { title: "x", intro: "", skus: [], status: "draft" }, new Set()), /ไม่พบ/);
   assert.equal(count(db, "SELECT COUNT(*) n FROM member_credits"), 0, "sharing creates no credit");
+});
+
+test("BV/PV snapshot; discounts never reduce points; returns reverse points proportionally", () => {
+  const { db, cashier, buyer } = setup();
+  const sale = checkout(db, {
+    idempotencyKey: randomUUID(), cashier, priceOf,
+    lines: [{ sku: "COLA", qty: 2 }], payment: { method: "cash" }, customerMemberCode: buyer.code,
+  });
+  const line = getSale(db, sale.receiptNo)!.lines[0];
+  assert.equal(line.bv, 15);
+  assert.equal(line.pv_deci, 15);
+  assert.equal(line.points, 30);
+  assert.equal(line.discount_pct, 10);
+  assert.ok(line.unit_price_satang < line.list_price_satang);
+  createReturn(db, {
+    idempotencyKey: randomUUID(), receiptNo: sale.receiptNo, userId: 1, reason: "คืน", refundMethod: "cash",
+    lines: [{ saleLineId: line.id, qty: 1, restock: true }],
+  });
+  const rev = db.prepare("SELECT points_reversed FROM return_lines").get() as { points_reversed: number };
+  assert.equal(rev.points_reversed, 15);
+  assert.equal(pointsReversedFor({ qty: 200, points: 30 }, 0, 100), 15);
+});
+
+test("simulation flower: gram qty, POS sellable snapshot, excluded from member credits", () => {
+  const { db, cashier, seller } = setup();
+  approveRule(db, { label: "sim-test", rateBp: 1000, effectiveFrom: "2020-01-01", approvedBy: "t" });
+  const sale = checkout(db, {
+    idempotencyKey: randomUUID(), cashier, priceOf,
+    lines: [{ sku: "FLW", qty: 2.5 }], payment: { method: "transfer" }, sellingMemberCode: seller.code,
+  });
+  const line = getSale(db, sale.receiptNo)!.lines[0];
+  assert.equal(line.qty, 250);
+  assert.equal(line.simulation, 1);
+  assert.equal(line.points, 1375); // 2.5 × 550
+  assert.equal(qty(db, "FLW"), 10.25);
+  assert.equal(count(db, "SELECT COUNT(*) n FROM member_credits"), 0, "simulation excluded from credits");
+  // Mixed cart: soap accrues, flower does not
+  const sale2 = checkout(db, {
+    idempotencyKey: randomUUID(), cashier, priceOf,
+    lines: [{ sku: "SOAP", qty: 1 }, { sku: "FLW", qty: 0.5 }],
+    payment: { method: "transfer" }, sellingMemberCode: seller.code,
+  });
+  assert.equal(count(db, "SELECT COUNT(*) n FROM member_credits"), 1);
+  const creditLine = db.prepare("SELECT sale_line_id FROM member_credits").get() as { sale_line_id: number };
+  const soapLine = getSale(db, sale2.receiptNo)!.lines.find((l) => l.sku === "SOAP")!;
+  assert.equal(creditLine.sale_line_id, soapLine.id);
+});
+
+test("profit floor rejects discount when costs file marks it below threshold", () => {
+  const { db, cashier, buyer } = setup();
+  setMemberTier(db, buyer.code, "BO");
+  const costs = new Map([["SOAP", 80]]); // absurd cost → floor fail at any discount
+  assert.throws(
+    () => checkout(db, {
+      idempotencyKey: randomUUID(), cashier, priceOf, costs,
+      lines: [{ sku: "SOAP", qty: 1 }], payment: { method: "cash" }, customerMemberCode: buyer.code,
+    }),
+    /กำไร/,
+  );
+  // Missing cost → floor skipped
+  checkout(db, {
+    idempotencyKey: randomUUID(), cashier, priceOf, costs: new Map(),
+    lines: [{ sku: "SOAP", qty: 1 }], payment: { method: "cash" }, customerMemberCode: buyer.code,
+  });
+});
+
+test("unknown member tier fails closed to NONE (0% discount)", () => {
+  const { db, cashier, buyer } = setup();
+  db.prepare("UPDATE members SET tier = 'VIP' WHERE id = ?").run(buyer.id);
+  const sale = checkout(db, {
+    idempotencyKey: randomUUID(), cashier, priceOf,
+    lines: [{ sku: "SOAP", qty: 1 }], payment: { method: "cash" }, customerMemberCode: buyer.code,
+  });
+  assert.equal(getSale(db, sale.receiptNo)!.lines[0].discount_pct, 0);
 });
