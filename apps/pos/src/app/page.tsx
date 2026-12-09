@@ -10,7 +10,17 @@ export default async function SellPage({ searchParams }: { searchParams: Promise
   const { denied } = await searchParams;
   const { products, errors } = await getSellable();
   const stock = stockLevels(db());
-  const items = products.map((p) => ({ sku: p.sku, name: p.name, size: p.size, priceSatang: p.priceSatang, stock: stock.get(p.sku) ?? 0, public: p.public }));
+  const items = products.map((p) => ({
+    sku: p.sku,
+    name: p.name,
+    size: p.size,
+    priceSatang: p.priceSatang,
+    stock: stock.get(p.sku) ?? 0,
+    public: p.public,
+    simulationOnly: p.simulationOnly,
+    memberCapPct: p.memberCapPct,
+    boCapPct: p.boCapPct,
+  }));
   return (
     <>
       {denied && <p role="alert" className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">หน้านั้นสำหรับผู้จัดการเท่านั้น</p>}
