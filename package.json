@@ -21,6 +21,11 @@
     "db:restore": "npm run restore -w @nlight/db --",
     "user:add": "npm run add-user -w @nlight/db --",
     "rules": "npm run rules -w @nlight/db --",
-    "test": "node scripts/check-boundaries.mts && npm test -w @nlight/catalog && npm test -w @nlight/db"
+    "test": "node scripts/check-boundaries.mts && npm test -w @nlight/catalog && npm test -w @nlight/db",
+    "products:import-bcl": "npm run import-bcl -w @nlight/catalog",
+    "db:seed-bcl-stock": "npm run seed-bcl-stock -w @nlight/db --"
+  },
+  "overrides": {
+    "unzipper": "^0.12.5"
   }
 }

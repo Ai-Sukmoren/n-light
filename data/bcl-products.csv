@@ -1,0 +1,102 @@
+sku,name,category,unit,price,bv,pv,member_cap_pct,bo_cap_pct,simulationOnly,stockQty
+BCL-FNB-001,Coca Cola,Beverages,piece,30,15,1.5,10,10,False,25
+BCL-FNB-002,Coca Cola Zero,Beverages,piece,30,22,2.2,10,10,False,34
+BCL-FNB-003,Dhong Gua Cha,Beverages,piece,30,3,0.3,10,10,False,18
+BCL-FNB-004,Lipton iced tea,Beverages,piece,20,0,0,10,10,False,16
+BCL-FNB-005,Nestle water,Beverages,piece,15,15,1.5,10,15,False,101
+BCL-FNB-006,Rock Mountain soda,Beverages,piece,16,8,0.8,10,10,False,29
+BCL-FNB-007,Schweppes Lime,Beverages,piece,30,15,1.5,10,10,False,51
+BCL-FNB-008,Singha Lemon Soda,Beverages,piece,30,15,1.5,10,10,False,39
+BCL-FNB-009,Singha Red Lemon Soda,Beverages,piece,30,15,1.5,10,10,False,35
+BCL-FNB-010,Yen Yen Herbal Drink,Beverages,piece,20,15,1.5,10,10,False,24
+BCL-FNB-011,Brownie Fudge,Snacks,piece,550,550,55,10,15,False,0
+BCL-FNB-012,Collon Chocolate,Snacks,piece,25,6,0.6,10,10,False,27
+BCL-FNB-013,Collon Cream,Snacks,piece,25,6,0.6,10,10,False,26
+BCL-FNB-014,Kit Kat,Snacks,piece,20,5,0.5,10,10,False,33
+BCL-FNB-015,Lays Original,Snacks,piece,7,0,0,0,0,False,0
+BCL-FNB-016,Nerd Jelly (Lemon Berry),Snacks,piece,450,225,22.5,10,10,False,0
+BCL-FNB-017,Nerd Jelly (Pineapple),Snacks,piece,450,225,22.5,10,10,False,0
+BCL-FNB-018,Oreo Cookies,Snacks,piece,6,0,0,0,0,False,13
+BCL-FNB-019,Pocky Chocolate,Snacks,piece,29,0,0,0,0,False,24
+BCL-FNB-020,Pocky Strawberry,Snacks,piece,29,0,0,0,0,False,29
+BCL-FNB-021,Pringles Original,Snacks,piece,35,0,0,5,5,False,13
+BCL-FNB-022,Pringles Sour Cream,Snacks,piece,35,0,0,5,5,False,21
+BCL-FNB-023,Rice Krispies,Snacks,piece,550,550,55,10,10,False,0
+BCL-FNB-024,Snickers,Snacks,piece,40,0,0,0,0,False,23
+BCL-FNB-025,Tao Kae Noi Seaweed,Snacks,piece,7,0,0,5,5,False,19
+BCL-FNB-026,Thin Brownies,Snacks,piece,450,450,45,10,15,False,0
+BCL-ACC-001,BOSS Bong (Blue),Accessories,piece,690,517,51.7,10,10,False,2
+BCL-ACC-002,Bowl (Clear),Accessories,piece,80,80,8,10,15,False,2
+BCL-ACC-003,Ceramic Ashtray,Accessories,piece,150,15,1.5,10,10,False,9
+BCL-ACC-004,CLIPPER Jet Flame,Accessories,piece,109,54,5.4,10,10,False,0
+BCL-ACC-005,CLIPPER Lighter,Accessories,piece,79,79,7.9,10,15,False,88
+BCL-ACC-006,Colored Glass Bong (Blue),Accessories,piece,690,345,34.5,10,15,False,1
+BCL-ACC-007,Colored Glass Bong (Green),Accessories,piece,690,345,34.5,10,15,False,2
+BCL-ACC-008,Colored Glass Bong (Pink),Accessories,piece,690,345,34.5,10,15,False,2
+BCL-ACC-009,Down stem M,Accessories,piece,60,60,6,10,15,False,0
+BCL-ACC-010,Down stem S,Accessories,piece,50,37,3.7,10,10,False,2
+BCL-ACC-011,Glass Bong L,Accessories,piece,690,690,69,10,10,False,0
+BCL-ACC-012,Pastic Grinder,Accessories,piece,100,100,10,10,15,False,0
+BCL-ACC-013,Pastic Jar Grinder,Accessories,piece,120,120,12,10,15,False,0
+BCL-ACC-014,Ashtray (Grey),Broccolli Merch,piece,349,349,34.9,10,10,False,1
+BCL-ACC-015,Ashtray (Pink),Broccolli Merch,piece,349,349,34.9,10,10,False,1
+BCL-ACC-016,Ashtray (Purple),Broccolli Merch,piece,349,349,34.9,10,10,False,1
+BCL-ACC-017,Ashtray (Black),Broccolli Merch,piece,349,349,34.9,10,10,False,1
+BCL-ACC-018,Broccolli Polo Shirt (2L),Broccolli Merch,piece,699,0,0,0,0,False,2
+BCL-ACC-019,Broccolli Polo Shirt (L),Broccolli Merch,piece,699,0,0,0,0,False,3
+BCL-ACC-020,Cannapuck 1.0 (Black),Broccolli Merch,piece,340,0,0,0,0,False,13
+BCL-ACC-021,Cannapuck 1.0 (Grey),Broccolli Merch,piece,340,0,0,0,0,False,7
+BCL-ACC-022,Cannapuck 2.0 (Black),Broccolli Merch,piece,390,0,0,0,0,False,13
+BCL-ACC-023,Ceramic Grinder (Black),Broccolli Merch,piece,720,0,0,0,0,False,2
+BCL-ACC-024,Ceramic Grinder (Pink),Broccolli Merch,piece,720,0,0,0,0,False,1
+BCL-ACC-025,Ceramic Grinder (Purple),Broccolli Merch,piece,720,0,0,0,0,False,1
+BCL-ACC-026,Ceramic Grinder (White),Broccolli Merch,piece,720,0,0,0,0,False,2
+BCL-ACC-027,Cupro (Black),Broccolli Merch,piece,549,0,0,0,0,False,3
+BCL-ACC-028,Cupro (White),Broccolli Merch,piece,549,0,0,0,0,False,4
+BCL-ACC-029,J-Case (Black),Broccolli Merch,piece,330,165,16.5,10,10,False,54
+BCL-ACC-030,J-Case (Grey),Broccolli Merch,piece,330,165,16.5,10,10,False,19
+BCL-ACC-031,J-Case (Pink),Broccolli Merch,piece,330,165,16.5,10,10,False,2
+BCL-ACC-032,J-Case (White),Broccolli Merch,piece,330,165,16.5,10,10,False,15
+BCL-ACC-033,Mars Grinder (Black),Broccolli Merch,piece,655,65,6.5,10,10,False,64
+BCL-ACC-034,Mars Grinder (Grey),Broccolli Merch,piece,655,65,6.5,10,10,False,2
+BCL-ACC-035,Rolling Tray (Black),Broccolli Merch,piece,1659,165,16.5,10,10,False,2
+BCL-ACC-036,Stainless Steel Grinder (Black),Broccolli Merch,piece,1525,0,0,0,0,False,3
+BCL-ACC-037,Stainless Steel Grinder (Chrome),Broccolli Merch,piece,1525,0,0,0,0,False,1
+BCL-ACC-038,Stainless Steel Grinder (Silver matte),Broccolli Merch,piece,1525,0,0,0,0,False,0
+BCL-ACC-039,ELEMENTS 5m Roll King size,Rolling papers,piece,250,250,25,10,10,False,2
+BCL-ACC-040,ELEMENTS Ultra thin Paper + Tips,Rolling papers,piece,120,60,6,10,10,False,43
+BCL-ACC-041,ELEMENTS Ultra thin Paper + Tips Pink,Rolling papers,piece,120,60,6,10,10,False,21
+BCL-ACC-042,MARIE Rolls Slim,Rolling papers,piece,200,100,10,10,10,False,5
+BCL-ACC-043,MONKEY KING Cone Tips,Rolling papers,piece,129,64,6.4,10,10,False,15
+BCL-ACC-044,RAW Black Kingsize Slim + Tips,Rolling papers,piece,120,12,1.2,10,10,False,22
+BCL-ACC-045,RAW Classic Connoisseur Kingsize Slim + Tips,Rolling papers,piece,120,120,12,10,10,False,9
+BCL-ACC-046,RAW Organic Connoisseur Kingsize Slim + Tips,Rolling papers,piece,120,120,12,10,10,False,0
+BCL-ACC-047,RAW Tips,Rolling papers,piece,50,50,5,10,15,False,55
+BCL-ACC-048,PANNANA CBD Borneol Mixture,CBD,piece,120,12,1.2,10,10,False,9
+BCL-ACC-049,PANNANA CBD Massage Oil Spray,CBD,piece,175,17,1.7,10,10,False,9
+BCL-ACC-050,PANNANA CBD Moisturizing Body Spray,CBD,piece,319,31,3.1,10,10,False,4
+BCL-ACC-051,PANNANA CBD Perfect Parfum,CBD,piece,165,16,1.6,10,10,False,4
+BCL-ACC-052,VTRUS CBD Extract 5F (Full Spectrum),CBD,piece,929,92,9.2,10,10,False,5
+BCL-ACC-053,VTRUS CBD Extract 5I (THC Free),CBD,piece,975,97,9.7,10,10,False,3
+BCL-ACC-054,HOLEN Inhaler Blue (Lotus),Herbal Inhaler,piece,239,0,0,0,0,False,18
+BCL-ACC-055,HOLEN Inhaler Green (Lemongrass),Herbal Inhaler,piece,239,0,0,0,0,False,11
+BCL-ACC-056,HOLEN Inhaler Red (Cinnamon),Herbal Inhaler,piece,239,0,0,0,0,False,17
+BCL-ACC-057,HOLEN Inhaler White (Water jasmine),Herbal Inhaler,piece,239,0,0,0,0,False,15
+BCL-ACC-058,HONGTHAI Inhaler,Herbal Inhaler,piece,59,0,0,0,0,False,23
+BCL-ACC-059,YOMDA Inhaler Box Set,Herbal Inhaler,piece,669,0,0,0,0,False,10
+BCL-ACC-060,YOMDA Inhaler Gold,Herbal Inhaler,piece,365,0,0,0,0,False,12
+BCL-ACC-061,YOMDA Inhaler Silver,Herbal Inhaler,piece,365,0,0,0,0,False,12
+BCL-ACC-062,PANNANA CBD Herbal Balm,Herbal Balm,piece,180,18,1.8,10,10,False,9
+BCL-ACC-063,PANNANA CBD Moisturizing Gel Balm,Herbal Balm,piece,209,20,2,10,10,False,5
+BCL-ACC-064,YOMDA Herbal Balm,Herbal Balm,piece,85,0,0,0,0,False,44
+BCL-FLW-001,Rainbow Ringz,Flower Strain,gram,550,550,55,10,15,True,12.75
+BCL-FLW-002,Sundae Punch,Flower Strain,gram,550,550,55,10,15,True,21.01
+BCL-FLW-003,Longan,Flower Strain,gram,550,550,55,10,15,True,23.81
+BCL-FLW-004,King Juice,Flower Strain,gram,450,450,45,10,15,True,27.31
+BCL-FLW-005,Mind Melter,Flower Strain,gram,450,450,45,10,15,True,2.28
+BCL-FLW-006,Permanent Chimera,Flower Strain,gram,450,450,45,10,15,True,35.43
+BCL-FLW-007,Zsunami,Flower Strain,gram,450,450,45,10,15,True,21.13
+BCL-FLW-008,Jokers Candy,Flower Strain,gram,450,450,45,10,15,True,46.17
+BCL-FLW-009,Killy Runtz,Flower Strain,gram,450,450,45,10,15,True,16.57
+BCL-FLW-010,Rodeo,Flower Strain,gram,350,350,35,10,15,True,24.38
+BCL-FLW-011,Super Lemon Cherry Gelato,Flower Strain,gram,350,350,35,10,15,True,24.04

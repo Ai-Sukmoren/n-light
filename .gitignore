@@ -5,3 +5,5 @@ data/*.db*
 *.tsbuildinfo
 next-env.d.ts
 data/backups/
+# Local cost file for profit-floor checks — never commit costs/margins/vendor data.
+data/costs.local.csv

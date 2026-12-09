@@ -13,16 +13,25 @@ import herbal from "@/assets/category-herbal.jpg";
 import skincare from "@/assets/category-skincare.jpg";
 import essentials from "@/assets/category-essentials.jpg";
 
-const categoryArt = { herbal, skincare, essentials };
+const categoryArt: Record<(typeof categories)[number]["slug"], typeof herbal> = {
+  herbal,
+  skincare,
+  essentials,
+  // New BCL categories reuse existing art until dedicated photos exist.
+  fnb: essentials,
+  accessories: herbal,
+  merch: skincare,
+  flowers: herbal,
+};
 
 /** Everyday shortcuts. Each one is shown only while the public catalog actually has matching products. */
 const SHORTCUTS = ["สบู่", "ชา", "โลชั่น", "ยาหม่อง", "น้ำมัน", "แชมพู"];
 
-/** What membership gives today. Rates, member prices and tiers appear only after the owner approves them. */
+/** What membership gives today. Discount rates and tiers appear only after the owner approves them. */
 const memberBenefits = [
-  { title: "ดูยอดของตัวเองได้ตลอด", body: "หน้าสมาชิกแสดงยอดขายที่บันทึกให้คุณ การคืนสินค้า และสถานะเครดิต โดยอ้างอิงเลขที่ใบเสร็จทุกรายการ" },
-  { title: "แชร์ชุดสินค้าที่คุณใช้จริง", body: "เลือกสินค้าจากร้านมาจัดเป็นชุดแนะนำ แล้วส่งลิงก์ให้เพื่อนดูราคาและรายละเอียดก่อนมาที่ร้าน" },
-  { title: "เครดิตมาจากการขายสินค้าจริง", body: "การสมัครหรือชวนคนสมัครไม่มีค่าตอบแทน ไม่มีการรับประกันรายได้ อัตราเครดิตจะประกาศเมื่อร้านยืนยันกติกา" },
+  { title: "ดูรายการของตัวเองได้ตลอด", body: "หน้าสมาชิกแสดงรายการที่ร้านบันทึกไว้ การคืนสินค้า และสถานะสิทธิ์สมาชิก โดยอ้างอิงเลขที่ใบเสร็จทุกรายการ" },
+  { title: "จัดรายการสินค้าที่ใช้จริง", body: "เลือกสินค้าจากร้านมาจัดเป็นรายการของคุณ แล้วส่งลิงก์ให้คนรู้จักดูราคาและรายละเอียดก่อนมาที่ร้าน" },
+  { title: "สิทธิ์ส่วนลดตามเงื่อนไขของร้าน", body: "สิทธิ์สมาชิกอิงจากการซื้อสินค้าจริงที่ร้าน การสมัครหรือการแนะนำให้ผู้อื่นสมัครไม่มีค่าตอบแทน เงื่อนไขฉบับเต็มจะประกาศเมื่อร้านยืนยัน" },
 ];
 
 export default async function Home() {
@@ -122,7 +131,7 @@ export default async function Home() {
       <section aria-labelledby="member" className="bg-forest text-ivory">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <p className="text-sm font-medium text-glow-100">สมาชิก N-light</p>
-          <h2 id="member" className="mt-1 font-display text-3xl font-bold">ซื้อของที่ใช้จริง แนะนำต่อเมื่อเห็นว่าดี</h2>
+          <h2 id="member" className="mt-1 font-display text-3xl font-bold">โปรแกรมสะสมสิทธิ์จากการซื้อที่ร้าน</h2>
           <ul className="mt-8 grid gap-8 sm:grid-cols-3">
             {memberBenefits.map((f) => (
               <li key={f.title}>

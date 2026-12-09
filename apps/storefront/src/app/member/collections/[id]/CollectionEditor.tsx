@@ -59,7 +59,7 @@ export function CollectionEditor({ collection: c, products, shareUrl }: Props) {
           <p className="font-medium text-forest">ลิงก์สำหรับแชร์</p>
           <p className="mt-1 break-all text-sm" data-testid="share-url">{shareUrl}</p>
           <div className="mt-2"><CopyButton text={shareUrl} label="คัดลอกลิงก์" /></div>
-          <p className="mt-2 text-xs text-ink/65">ลิงก์นี้แสดงชื่อและรหัสสมาชิกของคุณ เครดิตจะบันทึกเมื่อเพื่อนซื้อสินค้าที่ร้านและแจ้งรหัสของคุณกับพนักงานเท่านั้น</p>
+          <p className="mt-2 text-xs text-ink/65">ลิงก์นี้แสดงชื่อและรหัสสมาชิกของคุณ ร้านจะบันทึกรหัสของคุณในใบเสร็จเฉพาะเมื่อเพื่อนซื้อสินค้าที่ร้านและแจ้งรหัสนี้กับพนักงาน</p>
         </div>
       )}
     </form>

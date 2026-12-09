@@ -7,8 +7,13 @@ import { returnAction } from "./actions";
 
 type Line = { id: number; name: string; size: string; sku: string; qty: number; returned: number; paidSatang: number };
 
-/** Same cumulative rounding as the server, so the preview equals the refund that will be recorded. */
-const refundFor = (l: Line, n: number) => Math.floor((l.paidSatang * (l.returned + n)) / l.qty) - Math.floor((l.paidSatang * l.returned) / l.qty);
+/** Same cumulative rounding as the server (centi-units), so the preview matches the recorded refund. */
+const refundFor = (l: Line, n: number) => {
+  const qtyC = Math.round(l.qty * 100);
+  const retC = Math.round(l.returned * 100);
+  const nC = Math.round(n * 100);
+  return Math.floor((l.paidSatang * (retC + nC)) / qtyC) - Math.floor((l.paidSatang * retC) / qtyC);
+};
 
 export function ReturnForm({ receiptNo, lines }: { receiptNo: string; lines: Line[] }) {
   const router = useRouter();
@@ -54,7 +59,7 @@ export function ReturnForm({ receiptNo, lines }: { receiptNo: string; lines: Lin
                 <td>{left}</td>
                 <td>
                   <input
-                    type="number" min={0} max={left} disabled={left === 0} value={qty[l.id] ?? 0}
+                    type="number" min={0} max={left} step={0.01} disabled={left === 0} value={qty[l.id] ?? 0}
                     onChange={(e) => { setQty({ ...qty, [l.id]: Math.max(0, Math.min(left, Number(e.target.value) || 0)) }); touch(); }}
                     aria-label={`จำนวนที่คืน ${l.name}`} className="w-16 rounded border border-forest/25 px-2 py-1"
                   />

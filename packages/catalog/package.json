@@ -6,13 +6,16 @@
     ".": "./src/index.ts",
     "./search": "./src/search.ts",
     "./categories": "./src/categories.ts",
+    "./discounts": "./src/discounts.ts",
     "./money": "./src/money.ts",
+    "./qty": "./src/qty.ts",
     "./store": "./src/store.ts"
   },
   "scripts": {
     "create": "node scripts/create-products-file.ts",
     "check": "node scripts/check-products.ts",
-    "test": "node --test scripts/search.test.ts"
+    "import-bcl": "node scripts/import-bcl-products.ts",
+    "test": "node --test scripts/search.test.ts scripts/discounts.test.ts scripts/store.test.ts"
   },
   "dependencies": {
     "exceljs": "4.4.0"

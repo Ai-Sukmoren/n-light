@@ -1,7 +1,5 @@
-import { store, telHref, mapHref } from "@/lib/store";
+import { store, telHref, mapHref, hasValue, orPending, validTaxId, PENDING } from "@/lib/store";
 import { ButtonLink } from "./ButtonLink";
-
-const PENDING = "รอยืนยันข้อมูลจากร้าน";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -12,6 +10,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+/** Every value comes from the single store config; a missing one prints "(รอข้อมูล)". */
 const pending = <span className="text-ink/60">{PENDING}</span>;
 
 export function VisitInfo() {
@@ -19,23 +18,17 @@ export function VisitInfo() {
     <div>
       <dl className="border-t border-leaf-100">
         <Row label="ที่ตั้ง">
-          {store.address ?? (
-            <>
-              {store.city} <span className="text-ink/60">(ที่อยู่เต็ม{PENDING})</span>
-            </>
-          )}
+          {hasValue(store.address) ? store.address.trim() : pending}
+          <span className="text-ink/60"> · {store.city}</span>
         </Row>
         <Row label="เวลาเปิด–ปิด">
-          {store.hours ?? (
-            <>
-              เตรียมเปิดให้บริการ {store.opening} <span className="text-ink/60">(เวลาทำการ{PENDING})</span>
-            </>
-          )}
+          {hasValue(store.hours) ? store.hours.trim() : pending}
+          <span className="text-ink/60"> · เตรียมเปิดให้บริการ {store.opening}</span>
         </Row>
         <Row label="โทรศัพท์">
-          {store.phone ? (
+          {hasValue(store.phone) ? (
             <a className="font-medium text-leaf-700 underline underline-offset-4" href={telHref(store.phone)}>
-              {store.phone}
+              {store.phone.trim()}
             </a>
           ) : (
             pending
@@ -50,6 +43,8 @@ export function VisitInfo() {
             pending
           )}
         </Row>
+        <Row label="ชื่อนิติบุคคล">{hasValue(store.legalName) ? store.legalName.trim() : pending}</Row>
+        <Row label="เลขประจำตัวผู้เสียภาษี">{orPending(validTaxId(store.taxId))}</Row>
       </dl>
       {store.map && (
         <div className="mt-6">

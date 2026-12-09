@@ -1,6 +1,6 @@
 import { store } from "@nlight/catalog/store";
 
-export { store, type StoreInfo } from "@nlight/catalog/store";
+export { store, PENDING, hasValue, orPending, validTaxId, type StoreInfo } from "@nlight/catalog/store";
 
 export function telHref(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, "")}`;

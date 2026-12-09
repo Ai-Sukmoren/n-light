@@ -16,28 +16,37 @@ export function ruleInForce(db: Db, at: string): Rule | null {
 const creditFor = (basis: number, rule: Rule) => Math.sign(basis) * Math.round((Math.abs(basis) * rule.rate_bp) / 10000);
 
 /**
- * Called inside the checkout transaction: one accrual per sale line for the selling member.
+ * Called inside the checkout transaction: one accrual per non-simulation sale line for the selling member.
+ * Simulation lines (flowers) are excluded from member credits. BV/PV on those lines stay as snapshots only.
  * Without an approved rule the line is attributed with amount NULL ("awaiting_rules").
  */
 export function accrueForSale(db: Db, saleId: number, sellingMemberId: number, at: string) {
   const rule = ruleInForce(db, at);
-  const lines = db.prepare("SELECT id, line_total_satang FROM sale_lines WHERE sale_id = ?").all(saleId) as {
-    id: number;
-    line_total_satang: number;
-  }[];
+  const lines = db
+    .prepare("SELECT id, line_total_satang, simulation FROM sale_lines WHERE sale_id = ?")
+    .all(saleId) as { id: number; line_total_satang: number; simulation: number }[];
   const ins = db.prepare(
     `INSERT INTO member_credits (member_id, kind, sale_line_id, basis_satang, rule_id, amount_satang, status, created_at)
      VALUES (?, 'accrual', ?, ?, ?, ?, ?, ?)`,
   );
   for (const l of lines) {
-    ins.run(sellingMemberId, l.id, l.line_total_satang, rule?.id ?? null, rule ? creditFor(l.line_total_satang, rule) : null,
-      rule ? "calculated" : "awaiting_rules", at);
+    if (l.simulation) continue;
+    ins.run(
+      sellingMemberId,
+      l.id,
+      l.line_total_satang,
+      rule?.id ?? null,
+      rule ? creditFor(l.line_total_satang, rule) : null,
+      rule ? "calculated" : "awaiting_rules",
+      at,
+    );
   }
 }
 
 /**
  * Called inside the return transaction: reverses the refunded share of the original accrual,
  * under the same rule version the accrual used, linked to both the receipt line and the return line.
+ * No-op when the sale line was simulation-only (no accrual was written).
  */
 export function reverseForReturnLine(db: Db, saleLineId: number, returnLineId: number, refundSatang: number) {
   const accrual = db
@@ -50,8 +59,16 @@ export function reverseForReturnLine(db: Db, saleLineId: number, returnLineId: n
   db.prepare(
     `INSERT INTO member_credits (member_id, kind, sale_line_id, return_line_id, basis_satang, rule_id, amount_satang, status, created_at)
      VALUES (?, 'reversal', ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(accrual.member_id, saleLineId, returnLineId, -refundSatang, rule?.id ?? null, rule ? creditFor(-refundSatang, rule) : null,
-    rule ? "calculated" : "awaiting_rules", nowIso());
+  ).run(
+    accrual.member_id,
+    saleLineId,
+    returnLineId,
+    -refundSatang,
+    rule?.id ?? null,
+    rule ? creditFor(-refundSatang, rule) : null,
+    rule ? "calculated" : "awaiting_rules",
+    nowIso(),
+  );
 }
 
 /** Owner approval of a rule version (from the CLI). Effective date must not be in the past for new sales to use it. */

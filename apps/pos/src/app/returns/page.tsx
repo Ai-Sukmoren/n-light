@@ -29,7 +29,8 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
           <ReturnForm
             receiptNo={sale.receipt_no}
             lines={sale.lines.map((l) => ({
-              id: l.id, name: l.name, size: l.size, sku: l.sku, qty: l.qty, returned: l.returned_qty,
+              id: l.id, name: l.name, size: l.size, sku: l.sku,
+              qty: l.qty / 100, returned: l.returned_qty / 100,
               paidSatang: l.line_total_satang,
             }))}
           />

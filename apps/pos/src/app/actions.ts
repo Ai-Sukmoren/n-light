@@ -7,14 +7,13 @@ import { priceLookup } from "@/lib/products";
 export type CheckoutRequest = {
   idempotencyKey: string;
   lines: { sku: string; qty: number }[];
-  discountSatang: number;
   payment: { method: "cash" | "transfer"; cashReceivedSatang: number | null };
   customerMemberCode: string;
   sellingMemberCode: string;
 };
 export type CheckoutResult = { ok: true; receiptNo: string; duplicate: boolean } | { ok: false; error: string };
 
-/** Prices come from the product list on the server; the client sends only SKUs and quantities. */
+/** Prices and tier discounts come from the server; the client sends only SKUs, quantities, and member codes. */
 export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResult> {
   const user = await requireStaff();
   try {
@@ -23,7 +22,6 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
       cashier: { id: user.id, role: user.role },
       lines: (req.lines ?? []).map((l) => ({ sku: String(l.sku), qty: Number(l.qty) })),
       priceOf: await priceLookup(),
-      discountSatang: Number(req.discountSatang) || 0,
       payment: {
         method: req.payment?.method,
         cashReceivedSatang: req.payment?.cashReceivedSatang == null ? null : Number(req.payment.cashReceivedSatang),
@@ -43,5 +41,5 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
 export async function lookupMemberAction(code: string): Promise<string | null> {
   await requireStaff();
   const m = code.trim() ? findMember(db(), code) : null;
-  return m && m.status === "active" ? `${m.display_name} (${m.member_code})` : null;
+  return m && m.status === "active" ? `${m.display_name} (${m.member_code} · ${m.tier})` : null;
 }

@@ -12,7 +12,11 @@
     "restore": "node scripts/restore.ts",
     "add-user": "node scripts/add-user.ts",
     "rules": "node scripts/rules.ts",
+    "seed-bcl-stock": "node scripts/seed-bcl-stock.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@nlight/catalog": "*"
   }
 }

@@ -4,7 +4,8 @@ import { applyFilters, parseFilters, filtersToQuery, publicProducts, type Produc
 
 const p = (sku: string, name: string, category: Product["category"], baht: number, extra: Partial<Product> = {}): Product => ({
   sku, name, category, size: "1 ชิ้น", description: "", priceSatang: baht * 100, images: [],
-  public: true, cannabisFlower: false, sample: false, staffPick: false, staffNote: "", ...extra,
+  public: true, cannabisFlower: false, sample: false, staffPick: false, staffNote: "",
+  bv: 0, pvDeci: 0, memberCapPct: 0, boCapPct: 0, simulationOnly: false, ...extra,
 });
 
 const items = [

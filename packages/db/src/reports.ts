@@ -20,7 +20,7 @@ export function dailySummary(db: Db, date: string) {
               COALESCE(SUM(total_satang),0) AS total,
               COALESCE(SUM(CASE WHEN payment_method='cash' THEN total_satang END),0) AS cash,
               COALESCE(SUM(CASE WHEN payment_method='transfer' THEN total_satang END),0) AS transfer,
-              COALESCE((SELECT SUM(qty) FROM sale_lines l JOIN sales x ON x.id = l.sale_id WHERE x.created_at >= ? AND x.created_at < ?),0) AS units
+              COALESCE((SELECT SUM(qty) FROM sale_lines l JOIN sales x ON x.id = l.sale_id WHERE x.created_at >= ? AND x.created_at < ?),0) / 100.0 AS units
        FROM sales WHERE created_at >= ? AND created_at < ?`,
     )
     .get(from, to, from, to) as { count: number; gross: number; discount: number; total: number; cash: number; transfer: number; units: number };
@@ -28,7 +28,7 @@ export function dailySummary(db: Db, date: string) {
     .prepare(
       `SELECT COUNT(*) AS count, COALESCE(SUM(refund_total_satang),0) AS refunds,
               COALESCE(SUM(CASE WHEN refund_method='cash' THEN refund_total_satang END),0) AS cash,
-              COALESCE((SELECT SUM(qty) FROM return_lines rl JOIN returns x ON x.id = rl.return_id WHERE x.created_at >= ? AND x.created_at < ?),0) AS units
+              COALESCE((SELECT SUM(qty) FROM return_lines rl JOIN returns x ON x.id = rl.return_id WHERE x.created_at >= ? AND x.created_at < ?),0) / 100.0 AS units
        FROM returns WHERE created_at >= ? AND created_at < ?`,
     )
     .get(from, to, from, to) as { count: number; refunds: number; cash: number; units: number };
