@@ -5,6 +5,7 @@ import {
   profitFloorOk,
   type MemberTier,
 } from "@nlight/catalog/discounts";
+import { linePoints, linePvDeci } from "@nlight/catalog/points";
 import { fromCenti, parseQtyUnits, QTY_SCALE } from "@nlight/catalog/qty";
 import { type Db, nowIso, tx } from "./connection.ts";
 import { loadCosts } from "./costs.ts";
@@ -55,8 +56,8 @@ export const receiptNo = (id: number) => `NL${String(id).padStart(6, "0")}`;
 export const lineTotalSatang = (unitSatang: number, qtyCenti: number) =>
   Math.trunc((unitSatang * qtyCenti) / QTY_SCALE);
 
-/** Points = qty_units × BV (integer when qty has ≤2 decimals and BV is int). */
-export const linePoints = (bv: number, qtyCenti: number) => Math.trunc((bv * qtyCenti) / QTY_SCALE);
+/** Points = qty_units × BV (shared with the POS cart preview, so the cart and the receipt always agree). */
+export { linePoints, linePvDeci };
 
 /**
  * Records a sale: validates, then in ONE transaction checks the idempotency key, deducts stock

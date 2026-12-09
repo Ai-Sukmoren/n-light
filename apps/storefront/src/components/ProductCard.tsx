@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { categories } from "@nlight/catalog/categories";
 import { formatBaht } from "@nlight/catalog/money";
-import type { Product } from "@nlight/catalog";
+import type { PublicProduct } from "@nlight/catalog";
 import { productImageSrc } from "@/lib/images";
 
 const SIZES = "(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw";
@@ -11,7 +11,7 @@ const SIZES = "(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw";
  * `back` is the listing query string, carried to the product page for its "back to results" link.
  * `refCode` is the member who shared a collection; it travels into the enquiry message.
  */
-export function ProductCard({ product: p, back, priority, refCode }: { product: Product; back?: string; priority?: boolean; refCode?: string | null }) {
+export function ProductCard({ product: p, back, priority, refCode }: { product: PublicProduct; back?: string; priority?: boolean; refCode?: string | null }) {
   const q = new URLSearchParams();
   if (back) q.set("back", back);
   if (refCode) q.set("ref", refCode);

@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { type Db, db, nowIso, tx } from "./connection.ts";
 import { hashToken, isLocked, newToken, recordLogin, verifyPassword } from "./auth.ts";
 import { normalizeCode } from "./members.ts";
+import { linePvDeci, reversedShare } from "@nlight/catalog/points";
 import { ruleInForce } from "./credits.ts";
 
 export { db };
@@ -57,7 +58,10 @@ export function memberStatement(conn: Db, memberId: number) {
       `SELECT c.id, c.kind, c.basis_satang, c.amount_satang, c.status, c.created_at,
               r.version_label AS rule_label,
               s.receipt_no, l.line_no, l.sku, l.name, l.size, l.qty AS sold_qty,
-              rl.qty AS returned_qty, rt.return_no
+              rl.qty AS returned_qty, rt.return_no,
+              l.qty AS line_qty, l.points AS line_points, l.pv_deci AS unit_pv_deci, rl.points_reversed,
+              CASE WHEN rl.id IS NULL THEN 0
+                   ELSE (SELECT COALESCE(SUM(x.qty), 0) FROM return_lines x WHERE x.sale_line_id = l.id AND x.id < rl.id) END AS prior_returned
        FROM member_credits c
        JOIN sale_lines l ON l.id = c.sale_line_id JOIN sales s ON s.id = l.sale_id
        LEFT JOIN return_lines rl ON rl.id = c.return_line_id LEFT JOIN returns rt ON rt.id = rl.return_id
@@ -68,10 +72,23 @@ export function memberStatement(conn: Db, memberId: number) {
     id: number; kind: "accrual" | "reversal"; basis_satang: number; amount_satang: number | null; status: "awaiting_rules" | "calculated";
     created_at: string; rule_label: string | null; receipt_no: string; line_no: number; sku: string; name: string; size: string;
     sold_qty: number; returned_qty: number | null; return_no: string | null;
+    line_qty: number; line_points: number; unit_pv_deci: number; points_reversed: number | null; prior_returned: number;
   }[];
+  // BV/PV are the snapshot stored on the sale line when it was sold (never today's product list).
+  // Returns subtract their proportional share; discounts never change either number.
+  const withPoints = rows.map((r) => {
+    const reversal = r.kind === "reversal";
+    const bv = reversal ? -(r.points_reversed ?? 0) : r.line_points;
+    const pvDeci = reversal
+      ? -reversedShare(linePvDeci(r.unit_pv_deci, r.line_qty), r.line_qty, r.prior_returned, r.returned_qty ?? 0)
+      : linePvDeci(r.unit_pv_deci, r.line_qty);
+    return { ...r, bv, pvDeci };
+  });
   const net = rows.reduce((a, r) => a + r.basis_satang, 0);
   const credit = rows.reduce((a, r) => a + (r.amount_satang ?? 0), 0);
-  return { rows, netSalesSatang: net, creditSatang: credit, rulesActive: ruleInForce(conn, nowIso()) !== null };
+  const bvTotal = withPoints.reduce((a, r) => a + r.bv, 0);
+  const pvDeciTotal = withPoints.reduce((a, r) => a + r.pvDeci, 0);
+  return { rows: withPoints, netSalesSatang: net, creditSatang: credit, bvTotal, pvDeciTotal, rulesActive: ruleInForce(conn, nowIso()) !== null };
 }
 
 // ---- Member collections ("ร้านของฉัน") -------------------------------------------------------

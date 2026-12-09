@@ -184,12 +184,36 @@ export async function readProducts(file = productsFile()): Promise<ReadResult> {
   return cache.result;
 }
 
+/** A product as the public website may see it: no BV/PV fields exist on the object at all. */
+export type PublicProduct = Omit<Product, "bv" | "pvDeci">;
+/** A product for a signed-in member: the public fields plus purchase points. */
+export type MemberProduct = PublicProduct & Pick<Product, "bv" | "pvDeci">;
+
+const publicRule = (p: Product, includeSamples: boolean) =>
+  p.public && !p.cannabisFlower && !p.simulationOnly && (includeSamples || !p.sample);
+
 /**
  * What the public website may list: rows the owner marked "แสดงบนเว็บ = ใช่",
  * never cannabis flowers or simulation-only SKUs, and sample rows only outside production.
+ * BV/PV are removed here, so nothing downstream (pages, client props, JSON) can carry them.
  */
-export function publicProducts(products: Product[], { includeSamples }: { includeSamples: boolean }) {
-  return products.filter((p) => p.public && !p.cannabisFlower && !p.simulationOnly && (includeSamples || !p.sample));
+export function publicProducts(products: Product[], { includeSamples }: { includeSamples: boolean }): PublicProduct[] {
+  return products
+    .filter((p) => publicRule(p, includeSamples))
+    .map((p) => {
+      const { bv: _bv, pvDeci: _pvDeci, ...rest } = p;
+      void _bv;
+      void _pvDeci;
+      return rest;
+    });
+}
+
+/**
+ * The same rows as publicProducts, with BV/PV kept. Only call this behind a verified member session
+ * (the storefront wraps it in requireMember()); it must never feed a public page.
+ */
+export function memberProducts(products: Product[], { includeSamples }: { includeSamples: boolean }): MemberProduct[] {
+  return products.filter((p) => publicRule(p, includeSamples));
 }
 
 /**

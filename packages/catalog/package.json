@@ -8,6 +8,7 @@
     "./categories": "./src/categories.ts",
     "./discounts": "./src/discounts.ts",
     "./money": "./src/money.ts",
+    "./points": "./src/points.ts",
     "./qty": "./src/qty.ts",
     "./store": "./src/store.ts"
   },
@@ -15,7 +16,7 @@
     "create": "node scripts/create-products-file.ts",
     "check": "node scripts/check-products.ts",
     "import-bcl": "node scripts/import-bcl-products.ts",
-    "test": "node --test scripts/search.test.ts scripts/discounts.test.ts scripts/store.test.ts"
+    "test": "node --test scripts/search.test.ts scripts/discounts.test.ts scripts/store.test.ts scripts/points.test.ts scripts/public-products.test.ts"
   },
   "dependencies": {
     "exceljs": "4.4.0"

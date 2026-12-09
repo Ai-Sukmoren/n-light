@@ -9,6 +9,7 @@ import { openDb, migrate, upsertStaffUser, staffLogin, staffFromSession, createM
 import { memberStatement, memberLogin, memberFromSession, createCollection, saveCollection, publishedCollection } from "../src/public.ts";
 import { setMemberPassword } from "../src/members.ts";
 import { pointsReversedFor } from "../src/returns.ts";
+import { cartPointsTotals, linePvDeci } from "@nlight/catalog/points";
 
 const base = (extra: Partial<PricedItem> = {}): PricedItem => ({
   name: "สบู่ขมิ้น", size: "100 ก.", priceSatang: 6500, bv: 0, pvDeci: 0, memberCapPct: 10, boCapPct: 15,
@@ -317,4 +318,54 @@ test("unknown member tier fails closed to NONE (0% discount)", () => {
     lines: [{ sku: "SOAP", qty: 1 }], payment: { method: "cash" }, customerMemberCode: buyer.code,
   });
   assert.equal(getSale(db, sale.receiptNo)!.lines[0].discount_pct, 0);
+});
+
+test("POS cart totals equal what checkout stores, with a tier discount, grams and a mixed cart", () => {
+  const { db, cashier, seller, buyer } = setup();
+  setMemberTier(db, buyer.code, "BO"); // discounts apply to price only
+  const cart = [
+    { sku: "SOAP", qty: 2 },
+    { sku: "TEA", qty: 1 },
+    { sku: "FLW", qty: 12.75 },
+  ];
+  const expected = cartPointsTotals(cart.map((l) => ({ bv: CATALOG[l.sku].bv, pvDeci: CATALOG[l.sku].pvDeci, qtyUnits: l.qty })));
+  assert.deepEqual(expected, { bv: 80 + 20 + 7012, pvDeci: 80 + 20 + 7012 });
+  const sale = checkout(db, {
+    idempotencyKey: randomUUID(), cashier, priceOf, lines: cart,
+    payment: { method: "transfer" }, customerMemberCode: buyer.code, sellingMemberCode: seller.code,
+  });
+  const detail = getSale(db, sale.receiptNo)!;
+  assert.ok(detail.discount_satang > 0, "the sale really was discounted");
+  const stored = detail.lines.reduce(
+    (t, l) => ({ bv: t.bv + l.points, pvDeci: t.pvDeci + linePvDeci(l.pv_deci, l.qty) }),
+    { bv: 0, pvDeci: 0 },
+  );
+  assert.deepEqual(stored, expected);
+});
+
+test("member statement shows the sale-time BV/PV, reverses on returns", () => {
+  const { db, cashier, seller } = setup();
+  const sale = checkout(db, {
+    idempotencyKey: randomUUID(), cashier, priceOf, lines: [{ sku: "COLA", qty: 3 }, { sku: "FLW", qty: 1 }],
+    payment: { method: "cash", cashReceivedSatang: 100000 }, sellingMemberCode: seller.code,
+  });
+  const line = getSale(db, sale.receiptNo)!.lines.find((l) => l.sku === "COLA")!;
+  const first = memberStatement(db, seller.id);
+  assert.equal(first.rows.length, 1, "flower (simulation) never appears in a member's statement");
+  assert.equal(first.rows[0].bv, 45);
+  assert.equal(first.rows[0].pvDeci, 45);
+  assert.equal(first.bvTotal, 45);
+  assert.equal(first.pvDeciTotal, 45);
+  createReturn(db, {
+    idempotencyKey: randomUUID(), receiptNo: sale.receiptNo, userId: 1, reason: "คืน", refundMethod: "cash",
+    lines: [{ saleLineId: line.id, qty: 1, restock: true }],
+  });
+  const after = memberStatement(db, seller.id);
+  assert.equal(after.rows.length, 2);
+  assert.equal(after.rows[0].bv, -15); // newest row is the return
+  assert.equal(after.rows[0].pvDeci, -15);
+  assert.equal(after.bvTotal, 30);
+  assert.equal(after.pvDeciTotal, 30);
+  // A member never sees another member's points.
+  assert.equal(memberStatement(db, seller.id + 1).rows.length, 0);
 });

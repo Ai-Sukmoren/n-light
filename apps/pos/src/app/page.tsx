@@ -15,6 +15,8 @@ export default async function SellPage({ searchParams }: { searchParams: Promise
     name: p.name,
     size: p.size,
     priceSatang: p.priceSatang,
+    bv: p.bv,
+    pvDeci: p.pvDeci,
     stock: stock.get(p.sku) ?? 0,
     public: p.public,
     simulationOnly: p.simulationOnly,

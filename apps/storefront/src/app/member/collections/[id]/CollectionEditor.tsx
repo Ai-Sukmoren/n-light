@@ -3,11 +3,12 @@
 import { startTransition, useActionState, useState } from "react";
 import { formatBaht } from "@nlight/catalog/money";
 import { CopyButton } from "@/components/CopyButton";
+import { POINTS_NOTE, PointsBadge } from "@/components/PointsBadge";
 import { saveCollectionAction } from "../../actions";
 
 type Props = {
   collection: { id: number; title: string; intro: string; status: "draft" | "published"; skus: string[] };
-  products: { sku: string; name: string; size: string; priceSatang: number }[];
+  products: { sku: string; name: string; size: string; priceSatang: number; bv: number; pvDeci: number }[];
   shareUrl: string;
 };
 
@@ -33,12 +34,16 @@ export function CollectionEditor({ collection: c, products, shareUrl }: Props) {
       </label>
       <fieldset>
         <legend className="font-medium">เลือกสินค้า (เฉพาะสินค้าที่แสดงบนเว็บไซต์ของร้าน)</legend>
+        <p className="mt-1 text-xs text-ink/65">PV / BV = {POINTS_NOTE} แสดงเฉพาะในหน้าสมาชิก ไม่แสดงในลิงก์ที่แชร์</p>
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {products.map((p) => (
             <li key={p.sku}>
               <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-xl bg-white px-3 py-2 ring-1 ring-ivory-300 has-[:checked]:ring-2 has-[:checked]:ring-forest">
                 <input type="checkbox" name="sku" value={p.sku} defaultChecked={c.skus.includes(p.sku)} className="size-5 accent-[#1d3a2b]" />
-                <span className="flex-1">{p.name} <span className="text-sm text-ink/60">({p.size})</span></span>
+                <span className="flex-1">
+                  {p.name} <span className="text-sm text-ink/60">({p.size})</span>
+                  <span className="mt-0.5 block"><PointsBadge bv={p.bv} pvDeci={p.pvDeci} /></span>
+                </span>
                 <span className="text-sm font-bold text-forest">{formatBaht(p.priceSatang)}</span>
               </label>
             </li>
