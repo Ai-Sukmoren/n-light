@@ -15,7 +15,7 @@
     "create": "node scripts/create-products-file.ts",
     "check": "node scripts/check-products.ts",
     "import-bcl": "node scripts/import-bcl-products.ts",
-    "test": "node --test scripts/search.test.ts scripts/discounts.test.ts"
+    "test": "node --test scripts/search.test.ts scripts/discounts.test.ts scripts/store.test.ts"
   },
   "dependencies": {
     "exceljs": "4.4.0"
