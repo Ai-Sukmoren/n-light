@@ -23,7 +23,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <form className="flex gap-2">
           <input type="date" name="date" defaultValue={date} className="rounded-lg border border-forest/25 bg-white px-3 py-2" aria-label="วันที่" />
           <button className="rounded-full bg-forest px-4 py-2 text-ivory">ดู</button>
-          <a href={`/reports/export?date=${date}`} className="rounded-full px-4 py-2 ring-1 ring-forest/30">ดาวน์โหลด Excel</a>
+          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/reports/export?date=${date}`} className="rounded-full px-4 py-2 ring-1 ring-forest/30">ดาวน์โหลด Excel</a>
         </form>
       </div>
 
