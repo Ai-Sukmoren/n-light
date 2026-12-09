@@ -34,7 +34,7 @@ export default async function SharedCollection({ params }: Props) {
       </ul>
       {items.length === 0 && <p className="mt-6 text-ink/65">สินค้าในชุดนี้ไม่ได้แสดงบนเว็บไซต์แล้ว</p>}
       <div className="mt-10 rounded-3xl bg-white/70 p-5 ring-1 ring-ivory-300">
-        <p className="text-ink/80">ราคาที่แสดงคือราคาขายปลีกที่ร้าน หากซื้อที่ร้านและต้องการให้ยอดนี้บันทึกให้ผู้แนะนำ แจ้งรหัส <b>{c.member_code}</b> กับพนักงานได้ค่ะ</p>
+        <p className="text-ink/80">ราคาที่แสดงคือราคาขายปลีกที่ร้าน หากซื้อที่ร้านและต้องการให้ร้านบันทึกรหัสสมาชิกนี้ในใบเสร็จ แจ้งรหัส <b>{c.member_code}</b> กับพนักงานได้ค่ะ</p>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href="/products">ดูสินค้าทั้งหมด</ButtonLink>
           <ButtonLink href="/contact" variant="secondary">เยี่ยมชมร้าน</ButtonLink>
