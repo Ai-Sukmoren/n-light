@@ -1,0 +1,26 @@
+{
+  "name": "n-light",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "start:storefront": "npm run start -w @nlight/storefront",
+    "start:pos": "npm run start -w @nlight/pos",
+    "dev:storefront": "npm run dev -w @nlight/storefront",
+    "dev:pos": "npm run dev -w @nlight/pos",
+    "products:create": "npm run create -w @nlight/catalog",
+    "products:check": "npm run check -w @nlight/catalog",
+    "db:migrate": "npm run migrate -w @nlight/db",
+    "db:backup": "npm run backup -w @nlight/db --",
+    "db:restore": "npm run restore -w @nlight/db --",
+    "user:add": "npm run add-user -w @nlight/db --",
+    "rules": "npm run rules -w @nlight/db --",
+    "test": "node scripts/check-boundaries.mts && npm test -w @nlight/catalog && npm test -w @nlight/db"
+  }
+}

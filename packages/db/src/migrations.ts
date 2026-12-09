@@ -1,0 +1,212 @@
+import type { DatabaseSync } from "node:sqlite";
+
+/**
+ * Forward-only, numbered migrations. Each runs once inside a transaction and is recorded in
+ * schema_migrations. To change the schema, append a new entry; never edit an applied one.
+ * Rollback = restore the backup taken before migrating (see README).
+ *
+ * Money is integer satang (1 baht = 100 satang). Times are UTC ISO-8601 text.
+ */
+export const migrations: { id: string; sql: string }[] = [
+  {
+    id: "001_initial",
+    sql: `
+-- Staff who use the POS. A staff member may also be a member (users.member_id).
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  display_name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('cashier', 'manager')),
+  member_id INTEGER REFERENCES members(id),
+  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1))
+) STRICT;
+
+CREATE TABLE staff_sessions (
+  token_hash TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL
+) STRICT;
+
+-- Members. sponsor_member_id records who introduced them; it never creates credit by itself.
+CREATE TABLE members (
+  id INTEGER PRIMARY KEY,
+  member_code TEXT UNIQUE,
+  display_name TEXT NOT NULL,
+  phone TEXT,
+  sponsor_member_id INTEGER REFERENCES members(id),
+  password_hash TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive')),
+  joined_at TEXT NOT NULL,
+  created_by_user_id INTEGER REFERENCES users(id),
+  CHECK (sponsor_member_id IS NULL OR sponsor_member_id <> id)
+) STRICT;
+
+CREATE TABLE member_sessions (
+  token_hash TEXT PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  expires_at TEXT NOT NULL
+) STRICT;
+
+-- Failed sign-in counter for staff and member logins.
+CREATE TABLE login_attempts (
+  key TEXT PRIMARY KEY,
+  failures INTEGER NOT NULL,
+  locked_until TEXT
+) STRICT;
+
+-- Stock on hand per SKU (SKUs and prices live in data/products.xlsx).
+CREATE TABLE stock (
+  sku TEXT PRIMARY KEY,
+  qty INTEGER NOT NULL CHECK (qty >= 0)
+) STRICT;
+
+CREATE TABLE sales (
+  id INTEGER PRIMARY KEY,
+  receipt_no TEXT UNIQUE,
+  -- One key per cart: a retried or double-clicked checkout returns the first sale.
+  idempotency_key TEXT NOT NULL UNIQUE,
+  cashier_user_id INTEGER NOT NULL REFERENCES users(id),
+  customer_member_id INTEGER REFERENCES members(id),  -- the buyer, when they are a member
+  selling_member_id INTEGER REFERENCES members(id),   -- the member credited for this sale
+  subtotal_satang INTEGER NOT NULL CHECK (subtotal_satang >= 0),
+  discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (discount_satang >= 0),
+  total_satang INTEGER NOT NULL CHECK (total_satang >= 0),
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('cash', 'transfer')),
+  cash_received_satang INTEGER,
+  change_satang INTEGER,
+  created_at TEXT NOT NULL,
+  CHECK (total_satang = subtotal_satang - discount_satang)
+) STRICT;
+
+-- Prices, names and discounts exactly as they were at checkout.
+CREATE TABLE sale_lines (
+  id INTEGER PRIMARY KEY,
+  sale_id INTEGER NOT NULL REFERENCES sales(id),
+  line_no INTEGER NOT NULL,
+  sku TEXT NOT NULL,
+  name TEXT NOT NULL,
+  size TEXT NOT NULL,
+  unit_price_satang INTEGER NOT NULL CHECK (unit_price_satang >= 0),
+  qty INTEGER NOT NULL CHECK (qty > 0),
+  discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (discount_satang >= 0),
+  line_total_satang INTEGER NOT NULL CHECK (line_total_satang >= 0),
+  UNIQUE (sale_id, line_no),
+  CHECK (line_total_satang = unit_price_satang * qty - discount_satang)
+) STRICT;
+
+CREATE TABLE returns (
+  id INTEGER PRIMARY KEY,
+  return_no TEXT UNIQUE,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  sale_id INTEGER NOT NULL REFERENCES sales(id),
+  handled_by_user_id INTEGER NOT NULL REFERENCES users(id),
+  reason TEXT NOT NULL,
+  refund_method TEXT NOT NULL CHECK (refund_method IN ('cash', 'transfer')),
+  refund_total_satang INTEGER NOT NULL CHECK (refund_total_satang >= 0),
+  created_at TEXT NOT NULL
+) STRICT;
+
+CREATE TABLE return_lines (
+  id INTEGER PRIMARY KEY,
+  return_id INTEGER NOT NULL REFERENCES returns(id),
+  sale_line_id INTEGER NOT NULL REFERENCES sale_lines(id),
+  qty INTEGER NOT NULL CHECK (qty > 0),
+  restock INTEGER NOT NULL CHECK (restock IN (0, 1)),
+  refund_satang INTEGER NOT NULL CHECK (refund_satang >= 0)
+) STRICT;
+
+CREATE TABLE stock_movements (
+  id INTEGER PRIMARY KEY,
+  sku TEXT NOT NULL,
+  delta INTEGER NOT NULL CHECK (delta <> 0),
+  reason TEXT NOT NULL CHECK (reason IN ('sale', 'return', 'receive', 'count')),
+  sale_line_id INTEGER REFERENCES sale_lines(id),
+  return_line_id INTEGER REFERENCES return_lines(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  note TEXT,
+  created_at TEXT NOT NULL
+) STRICT;
+
+-- Owner-approved membership rules. Until one is approved, credits are attributed but not calculated.
+CREATE TABLE membership_rules (
+  id INTEGER PRIMARY KEY,
+  version_label TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL CHECK (status IN ('approved', 'retired')),
+  rate_bp INTEGER NOT NULL CHECK (rate_bp BETWEEN 0 AND 10000), -- basis points of a line's net amount
+  effective_from TEXT NOT NULL,
+  approved_by TEXT NOT NULL,
+  approved_at TEXT NOT NULL,
+  notes TEXT
+) STRICT;
+
+-- One accrual per credited sale line; one reversal per returned line. amount is NULL until rules exist.
+CREATE TABLE member_credits (
+  id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  kind TEXT NOT NULL CHECK (kind IN ('accrual', 'reversal')),
+  sale_line_id INTEGER NOT NULL REFERENCES sale_lines(id),
+  return_line_id INTEGER REFERENCES return_lines(id),
+  basis_satang INTEGER NOT NULL,
+  rule_id INTEGER REFERENCES membership_rules(id),
+  amount_satang INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('awaiting_rules', 'calculated')),
+  created_at TEXT NOT NULL,
+  CHECK ((kind = 'accrual') = (return_line_id IS NULL)),
+  CHECK ((status = 'calculated') = (rule_id IS NOT NULL AND amount_satang IS NOT NULL))
+) STRICT;
+CREATE UNIQUE INDEX member_credits_one_accrual ON member_credits(sale_line_id) WHERE kind = 'accrual';
+CREATE UNIQUE INDEX member_credits_one_reversal ON member_credits(return_line_id) WHERE kind = 'reversal';
+
+-- Member-curated product lists shared by link. Items are SKUs; only public SKUs are ever shown.
+CREATE TABLE collections (
+  id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  intro TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'published')),
+  updated_at TEXT NOT NULL
+) STRICT;
+CREATE TABLE collection_items (
+  collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+  sku TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  PRIMARY KEY (collection_id, sku)
+) STRICT;
+
+CREATE INDEX sales_created_at ON sales(created_at);
+CREATE INDEX sales_selling_member ON sales(selling_member_id);
+CREATE INDEX returns_created_at ON returns(created_at);
+CREATE INDEX member_credits_member ON member_credits(member_id);
+`,
+  },
+];
+
+function ensureTable(db: DatabaseSync) {
+  db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL) STRICT");
+}
+
+export function pendingMigrations(db: DatabaseSync) {
+  ensureTable(db);
+  const done = new Set((db.prepare("SELECT id FROM schema_migrations").all() as { id: string }[]).map((r) => r.id));
+  return migrations.filter((m) => !done.has(m.id)).map((m) => m.id);
+}
+
+/** Applies pending migrations in order; each one is all-or-nothing. Returns the ids applied. */
+export function migrate(db: DatabaseSync) {
+  const pending = pendingMigrations(db);
+  for (const id of pending) {
+    const m = migrations.find((x) => x.id === id)!;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      db.exec(m.sql);
+      db.prepare("INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)").run(id, new Date().toISOString());
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw new Error(`Migration ${id} failed and was rolled back: ${(e as Error).message}`);
+    }
+  }
+  return pending;
+}

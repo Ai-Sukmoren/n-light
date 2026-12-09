@@ -1,0 +1,46 @@
+import { store } from "@nlight/catalog/store";
+
+export { store, type StoreInfo } from "@nlight/catalog/store";
+
+export function telHref(phone: string) {
+  return `tel:${phone.replace(/[^\d+]/g, "")}`;
+}
+
+export function mapHref(map: { lat: number; lng: number }) {
+  return `https://www.google.com/maps/search/?api=1&query=${map.lat},${map.lng}`;
+}
+
+/** Absolute public address; falls back to a site-relative path when no public URL is configured. */
+export function siteUrl(path: string) {
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  return `${base.replace(/\/$/, "")}${path}`;
+}
+
+/** A member code carried from a member's shared collection (?ref=M0001). Anything else is ignored. */
+export function parseRef(raw: unknown): string | null {
+  return typeof raw === "string" && /^M\d{4,6}$/.test(raw) ? raw : null;
+}
+
+type Inquiry = { name: string; size: string; sku: string };
+
+/** The ready-to-send enquiry: product name, size, SKU, link, and the referring member if any. */
+export function inquiryMessage(p: Inquiry, ref?: string | null) {
+  return [
+    `สวัสดีค่ะ ขอสอบถามสินค้า “${p.name}” (${p.size}) รหัส ${p.sku}`,
+    siteUrl(`/products/${encodeURIComponent(p.sku)}`),
+    ref ? `แนะนำโดยสมาชิก ${ref}` : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/**
+ * Where "สอบถามสินค้านี้" goes. With a confirmed LINE OA the message is pre-filled in LINE;
+ * otherwise the contact page opens with the product named and a copyable message.
+ */
+export function inquiryHref(p: Inquiry, ref?: string | null) {
+  if (store.line) {
+    return `https://line.me/R/oaMessage/${encodeURIComponent(store.line.id)}/?${encodeURIComponent(inquiryMessage(p, ref))}`;
+  }
+  return `/contact?product=${encodeURIComponent(p.sku)}${ref ? `&ref=${ref}` : ""}`;
+}

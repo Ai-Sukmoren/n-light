@@ -1,0 +1,259 @@
+"use client";
+
+import { useMemo, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { formatBaht } from "@nlight/catalog/money";
+import { normalize } from "@nlight/catalog/search";
+import { checkoutAction, lookupMemberAction } from "@/app/actions";
+
+type Item = { sku: string; name: string; size: string; priceSatang: number; stock: number; public: boolean };
+type Line = { sku: string; qty: number };
+
+const newKey = () => crypto.randomUUID();
+
+function toSatang(text: string): number | null {
+  const s = text.trim().replace(/,/g, "");
+  if (!s) return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(s)) return NaN;
+  const [w, f = ""] = s.split(".");
+  return Number(w) * 100 + Number(f.padEnd(2, "0"));
+}
+
+export function Register({ items, isManager }: { items: Item[]; isManager: boolean }) {
+  const router = useRouter();
+  const bySku = useMemo(() => new Map(items.map((i) => [i.sku.toUpperCase(), i])), [items]);
+  const [query, setQuery] = useState("");
+  const [lines, setLines] = useState<Line[]>([]);
+  const [customer, setCustomer] = useState("");
+  const [seller, setSeller] = useState("");
+  const [names, setNames] = useState<{ customer?: string | null; seller?: string | null }>({});
+  const [discount, setDiscount] = useState("");
+  const [method, setMethod] = useState<"cash" | "transfer">("cash");
+  const [cash, setCash] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // One key per cart content: a double-click or retry reuses it, so the server records the sale once.
+  const [key, setKey] = useState(newKey);
+  const [pending, start] = useTransition();
+  const search = useRef<HTMLInputElement>(null);
+
+  const changed = () => {
+    setKey(newKey());
+    setError(null);
+  };
+
+  const matches = useMemo(() => {
+    const q = normalize(query);
+    if (!q) return [];
+    return items.filter((i) => normalize(i.name).includes(q) || normalize(i.sku).includes(q)).slice(0, 8);
+  }, [query, items]);
+
+  function add(sku: string) {
+    const item = bySku.get(sku.toUpperCase());
+    if (!item) return;
+    setLines((ls) => {
+      const found = ls.find((l) => l.sku === item.sku);
+      return found ? ls.map((l) => (l.sku === item.sku ? { ...l, qty: l.qty + 1 } : l)) : [...ls, { sku: item.sku, qty: 1 }];
+    });
+    setQuery("");
+    setNotice(null);
+    changed();
+    search.current?.focus();
+  }
+
+  function setQty(sku: string, qty: number) {
+    setLines((ls) => (qty <= 0 ? ls.filter((l) => l.sku !== sku) : ls.map((l) => (l.sku === sku ? { ...l, qty: Math.min(qty, 999) } : l))));
+    changed();
+  }
+
+  /** Enter in the search box: an exact SKU (typed or scanned) or a single match is added. */
+  function onEnter() {
+    const exact = bySku.get(query.trim().toUpperCase());
+    if (exact) return add(exact.sku);
+    if (matches.length === 1) return add(matches[0].sku);
+    setNotice(matches.length ? "พบหลายรายการ แตะเลือกสินค้าจากรายการด้านล่าง" : `ไม่พบสินค้า “${query.trim()}”`);
+  }
+
+  const subtotal = lines.reduce((a, l) => a + (bySku.get(l.sku.toUpperCase())?.priceSatang ?? 0) * l.qty, 0);
+  const discountSatang = isManager ? toSatang(discount) ?? 0 : 0;
+  const total = subtotal - (Number.isNaN(discountSatang) ? 0 : discountSatang);
+  const cashSatang = toSatang(cash);
+  const change = method === "cash" && cashSatang !== null && !Number.isNaN(cashSatang) ? cashSatang - total : null;
+
+  async function check(which: "customer" | "seller", code: string) {
+    const name = code.trim() ? await lookupMemberAction(code) : undefined;
+    setNames((n) => ({ ...n, [which]: name }));
+  }
+
+  function submit() {
+    setError(null);
+    if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
+    if (Number.isNaN(discountSatang) || discountSatang > subtotal) return setError("ส่วนลดไม่ถูกต้อง");
+    if (method === "cash" && (cashSatang === null || Number.isNaN(cashSatang) || cashSatang < total))
+      return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
+    start(async () => {
+      try {
+        const r = await checkoutAction({
+          idempotencyKey: key,
+          lines,
+          discountSatang,
+          payment: { method, cashReceivedSatang: method === "cash" ? cashSatang : null },
+          customerMemberCode: customer,
+          sellingMemberCode: seller,
+        });
+        if (!r.ok) return setError(r.error);
+        router.push(`/receipt/${r.receiptNo}?new=1${r.duplicate ? "&dup=1" : ""}`);
+      } catch {
+        // Network or server failure: the cart and its key are kept, so pressing again cannot double-charge.
+        setError("เชื่อมต่อไม่สำเร็จ ตะกร้ายังอยู่ กดยืนยันอีกครั้งได้ ระบบจะไม่บันทึกซ้ำ");
+      }
+    });
+  }
+
+  const input = "mt-1 w-full rounded-lg border border-forest/25 bg-white px-3 py-2";
+
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+      <section aria-label="ค้นหาสินค้า">
+        <label className="block text-sm font-medium">
+          ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
+          <input
+            ref={search}
+            autoFocus
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setNotice(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                onEnter();
+              }
+            }}
+            placeholder="เช่น สบู่ หรือ SAMPLE-S001"
+            className="mt-1 w-full rounded-xl border border-forest/30 bg-white px-4 py-3 text-lg"
+            data-testid="pos-search"
+          />
+        </label>
+        {notice && <p className="mt-2 text-sm text-amber-800">{notice}</p>}
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {(query ? matches : items.slice(0, 12)).map((i) => (
+            <li key={i.sku}>
+              <button
+                onClick={() => add(i.sku)}
+                disabled={i.stock <= 0}
+                className="flex w-full items-start justify-between gap-3 rounded-xl bg-white p-3 text-left ring-1 ring-forest/10 hover:ring-forest/40 disabled:opacity-50"
+              >
+                <span>
+                  <span className="block font-medium">{i.name}</span>
+                  <span className="block text-xs text-ink/60">
+                    {i.sku} · {i.size}
+                    {!i.public && " · ขายเฉพาะหน้าร้าน"}
+                  </span>
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block font-bold">{formatBaht(i.priceSatang)}</span>
+                  <span className={`block text-xs ${i.stock > 0 ? "text-ink/60" : "text-red-700"}`}>
+                    {i.stock > 0 ? `คงเหลือ ${i.stock}` : "หมดสต็อก"}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-label="ตะกร้า" className="rounded-2xl bg-white p-4 ring-1 ring-forest/10 lg:sticky lg:top-4 lg:self-start">
+        <h2 className="font-bold text-forest">ตะกร้า</h2>
+        {lines.length === 0 ? (
+          <p className="mt-2 text-sm text-ink/60">ยังไม่มีสินค้า</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-forest/10" data-testid="cart">
+            {lines.map((l) => {
+              const i = bySku.get(l.sku.toUpperCase())!;
+              return (
+                <li key={l.sku} className="py-2">
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span>{i.name}</span>
+                    <span className="font-medium">{formatBaht(i.priceSatang * l.qty)}</span>
+                  </div>
+                  <div className="mt-1 flex items-center gap-2 text-sm">
+                    <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, l.qty - 1)} className="size-8 rounded-full ring-1 ring-forest/30">−</button>
+                    <input
+                      aria-label={`จำนวน ${i.name}`}
+                      inputMode="numeric"
+                      value={l.qty}
+                      onChange={(e) => setQty(l.sku, Number(e.target.value.replace(/\D/g, "")) || 0)}
+                      className="w-12 rounded border border-forest/25 py-1 text-center"
+                    />
+                    <button aria-label={`เพิ่ม ${i.name}`} onClick={() => setQty(l.sku, l.qty + 1)} className="size-8 rounded-full ring-1 ring-forest/30">+</button>
+                    <span className="text-xs text-ink/60">× {formatBaht(i.priceSatang)}</span>
+                    {l.qty > i.stock && <span className="text-xs text-red-700">เกินสต็อก ({i.stock})</span>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="mt-4 space-y-3 border-t border-forest/10 pt-3 text-sm">
+          <label className="block">
+            รหัสสมาชิกผู้ซื้อ (ถ้ามี)
+            <input value={customer} onChange={(e) => { setCustomer(e.target.value); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="เช่น M0001" />
+            {customer.trim() && names.customer !== undefined && (
+              <span className={`text-xs ${names.customer ? "text-forest-700" : "text-red-700"}`}>{names.customer ?? "ไม่พบรหัสสมาชิกนี้"}</span>
+            )}
+          </label>
+          <label className="block">
+            สมาชิกผู้ขายที่ได้รับเครดิต (ถ้ามี)
+            <input value={seller} onChange={(e) => { setSeller(e.target.value); changed(); }} onBlur={() => check("seller", seller)} className={input} placeholder="รหัสสมาชิกที่แนะนำการขายนี้" data-testid="seller-code" />
+            {seller.trim() && names.seller !== undefined && (
+              <span className={`text-xs ${names.seller ? "text-forest-700" : "text-red-700"}`}>{names.seller ?? "ไม่พบรหัสสมาชิกนี้"}</span>
+            )}
+          </label>
+          {isManager && (
+            <label className="block">
+              ส่วนลดท้ายบิล (บาท)
+              <input value={discount} onChange={(e) => { setDiscount(e.target.value); changed(); }} inputMode="decimal" className={input} placeholder="0" />
+            </label>
+          )}
+          <fieldset>
+            <legend>ชำระเงิน</legend>
+            <div className="mt-1 flex gap-2">
+              {(["cash", "transfer"] as const).map((m) => (
+                <label key={m} className={`flex-1 cursor-pointer rounded-full px-3 py-2 text-center ring-1 ${method === m ? "bg-forest text-ivory ring-forest" : "ring-forest/30"}`}>
+                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="sr-only" />
+                  {m === "cash" ? "เงินสด" : "โอนเงิน"}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {method === "cash" && (
+            <label className="block">
+              รับเงินสด (บาท)
+              <input value={cash} onChange={(e) => setCash(e.target.value)} inputMode="decimal" className={input} data-testid="cash" />
+            </label>
+          )}
+        </div>
+
+        <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
+          <div className="flex justify-between"><dt>รวม</dt><dd>{formatBaht(subtotal)}</dd></div>
+          {discountSatang > 0 && <div className="flex justify-between"><dt>ส่วนลด</dt><dd>−{formatBaht(discountSatang)}</dd></div>}
+          <div className="flex justify-between text-lg font-bold text-forest"><dt>ยอดชำระ</dt><dd data-testid="total">{formatBaht(Math.max(total, 0))}</dd></div>
+          {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน</dt><dd>{formatBaht(change)}</dd></div>}
+        </dl>
+
+        {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+        <button
+          onClick={submit}
+          disabled={pending || lines.length === 0}
+          className="mt-4 w-full rounded-full bg-forest py-3 text-lg font-medium text-ivory disabled:opacity-50"
+          data-testid="checkout"
+        >
+          {pending ? "กำลังบันทึก…" : "ยืนยันการขาย"}
+        </button>
+      </section>
+    </div>
+  );
+}

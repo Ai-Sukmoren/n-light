@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-thai-serif), var(--font-thai), serif;
+
+  /* N-light identity: ivory paper, deep forest green, warm late-afternoon light. */
+  --color-ivory: #f7f2e8;
+  --color-ivory-200: #efe6d4;
+  --color-ivory-300: #e4d7bf;
+  --color-forest: #1d3a2b;
+  --color-forest-700: #2b5540;
+  --color-forest-500: #4d7a60;
+  --color-sage: #dfe8dc;
+  --color-glow: #c8913f;
+  --color-glow-100: #f6e7cc;
+  --color-ink: #1f271f;
+
+  /* Kept for components written before the identity refresh. */
+  --color-cream: var(--color-ivory);
+  --color-leaf-50: #f1f4ee;
+  --color-leaf-100: var(--color-sage);
+  --color-leaf-600: var(--color-forest-500);
+  --color-leaf-700: var(--color-forest-700);
+  --color-leaf-900: var(--color-forest);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  /* Thai script needs taller lines than Latin to keep tone marks legible. */
+  line-height: 1.75;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-forest-500);
+  outline-offset: 2px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+.skeleton {
+  background: var(--color-ivory-200);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
