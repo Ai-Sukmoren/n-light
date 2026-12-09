@@ -23,7 +23,8 @@
     "rules": "npm run rules -w @nlight/db --",
     "test": "node scripts/check-boundaries.mts && npm test -w @nlight/catalog && npm test -w @nlight/db",
     "products:import-bcl": "npm run import-bcl -w @nlight/catalog",
-    "db:seed-bcl-stock": "npm run seed-bcl-stock -w @nlight/db --"
+    "db:seed-bcl-stock": "npm run seed-bcl-stock -w @nlight/db --",
+    "test:points": "node scripts/e2e-points.mts"
   },
   "overrides": {
     "unzipper": "^0.12.5"
