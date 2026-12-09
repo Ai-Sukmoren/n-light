@@ -5,6 +5,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createCollection, db, memberLogin, memberLogout, saveCollection } from "@nlight/db/public";
 import { getPublicCatalog } from "@/lib/catalog";
+import { getT } from "@/lib/i18n/server";
 import { cookiePath, MEMBER_COOKIE, requireMember } from "@/lib/member";
 
 /** The typed member code is returned with the error, so the form keeps it after a failed attempt. */
@@ -13,10 +14,11 @@ export type MemberLoginState = { error: string; code: string } | null;
 export async function memberLoginAction(_: MemberLoginState, form: FormData): Promise<MemberLoginState> {
   const code = String(form.get("code") ?? "").trim();
   const password = String(form.get("password") ?? "");
-  if (!code || !password) return { error: "กรุณากรอกรหัสสมาชิกและรหัสผ่าน", code };
+  const M = (await getT()).t.member;
+  if (!code || !password) return { error: M.errEmpty, code };
   const r = memberLogin(db(), code, password);
   if (!r.ok) {
-    return { code, error: r.reason === "locked" ? "เข้าสู่ระบบผิดหลายครั้ง กรุณารอ 15 นาทีแล้วลองใหม่" : "รหัสสมาชิกหรือรหัสผ่านไม่ถูกต้อง" };
+    return { code, error: r.reason === "locked" ? M.errLocked : M.errWrong };
   }
   (await cookies()).set(MEMBER_COOKIE, r.token, { httpOnly: true, secure: true, sameSite: "lax", path: cookiePath, maxAge: 7 * 24 * 3600 });
   redirect("/member");
@@ -31,7 +33,7 @@ export async function memberLogoutAction() {
 
 export async function createCollectionAction(form: FormData) {
   const m = await requireMember();
-  const id = createCollection(db(), m.id, String(form.get("title") ?? "") || "ชุดสินค้าของฉัน");
+  const id = createCollection(db(), m.id, String(form.get("title") ?? "") || (await getT()).t.member.defaultTitle);
   redirect(`/member/collections/${id}`);
 }
 
@@ -52,5 +54,6 @@ export async function saveCollectionAction(_: string | null, form: FormData): Pr
     return (e as Error).message;
   }
   revalidatePath(`/member/collections/${id}`);
-  return status === "published" ? "บันทึกและเผยแพร่แล้ว" : "บันทึกฉบับร่างแล้ว";
+  const M = (await getT()).t.member;
+  return status === "published" ? M.savedPublished : M.savedDraft;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { usePendingNavigation } from "./NavProgress";
+import { useT } from "./Prefs";
 import { GRID, ProductCardSkeleton } from "./ProductCard";
 
 const listing = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/products`;
@@ -12,9 +13,10 @@ const listing = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/products`;
  */
 export function ResultsRegion({ children, count }: { children: React.ReactNode; count: number }) {
   const pending = usePendingNavigation();
+  const t = useT();
   if (pending?.pathname === listing) {
     return (
-      <ul className={`${GRID} mt-4`} aria-busy="true" aria-label="กำลังโหลดสินค้า">
+      <ul className={`${GRID} mt-4`} aria-busy="true" aria-label={t.loading}>
         {Array.from({ length: Math.min(Math.max(count, 4), 8) }, (_, i) => (
           <li key={i} className="flex">
             <ProductCardSkeleton />

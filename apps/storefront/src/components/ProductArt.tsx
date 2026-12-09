@@ -16,10 +16,11 @@ const look: Record<CategorySlug, { bg: string; ink: string; shape: string }> = {
   flowers: { bg: "bg-sage-100", ink: "text-forest", shape: "rounded-full bg-sage" },
 };
 
-export function ProductArt({ name, size, category, large }: { name: string; size: string; category: CategorySlug; large?: boolean }) {
+/** Stays in its light colours in dark mode too, like a photograph would. */
+export function ProductArt({ name, size, category, note, large }: { name: string; size: string; category: CategorySlug; note: string; large?: boolean }) {
   const l = look[category];
   return (
-    <div className={`@container absolute inset-0 overflow-hidden ${l.bg} ${l.ink}`} role="img" aria-label={`${name} ${size} (ยังไม่มีรูปถ่ายสินค้า)`}>
+    <div className={`theme-fixed @container absolute inset-0 overflow-hidden ${l.bg} ${l.ink}`} role="img" aria-label={`${name} ${size} ${note}`}>
       <span aria-hidden className={`absolute left-[52%] top-[14%] aspect-square w-[46%] opacity-80 transition-transform duration-700 ease-[var(--ease-out-soft)] group-hover:-translate-y-[3%] group-hover:rotate-3 ${l.shape}`} />
       <span aria-hidden className="absolute left-[44%] top-[48%] aspect-square w-[14%] rounded-full bg-current opacity-[0.07]" />
       <span aria-hidden className="absolute left-[5%] top-[5%] w-[34%] opacity-70">

@@ -5,10 +5,12 @@
   --font-display: var(--font-thai-serif), var(--font-thai), serif;
   --font-latin: var(--font-latin-serif), Georgia, serif;
 
-  /* N-light identity: warm ivory paper, deep forest green, sage, charcoal ink, muted champagne. */
+  /* N-light identity: warm ivory paper, deep forest green, sage, charcoal ink, muted champagne.
+     Light values here; dark values and the fixed-section reset are just below @theme. */
   --color-ivory: #f7f4ec;
   --color-ivory-200: #efeadf;
   --color-ivory-300: #e2dacb;
+  --color-white: #ffffff;
   --color-forest: #193d2d;
   --color-forest-900: #10291e;
   --color-forest-700: #24513c;
@@ -18,6 +20,9 @@
   --color-champagne: #c5ae80;
   --color-champagne-100: #efe6d3;
   --color-ink: #202420;
+  /* Hero wash behind the owner's wallpaper, and the tagline's gold. */
+  --color-wash: #f2e6d2;
+  --color-tagline: #9c8657;
 
   /* Older names, kept so every page shares one palette. */
   --color-glow: var(--color-champagne);
@@ -30,6 +35,82 @@
   --color-leaf-900: var(--color-forest);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Light/dark follows the device until the visitor picks one (data-theme, set from a cookie on the server). */
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* Dark palette: when the visitor picks dark, or their device prefers it and they have not picked. */
+:root[data-theme="dark"] {
+  --color-ivory: #101511;
+  --color-ivory-200: #18201b;
+  --color-ivory-300: #2b362f;
+  --color-white: #151c17;
+  --color-forest: #bcd6c4;
+  --color-forest-900: #0b100d;
+  --color-forest-700: #d3e5d8;
+  --color-forest-500: #93b3a0;
+  --color-sage: #2c3b32;
+  --color-sage-100: #18221c;
+  --color-champagne-100: #1f2119;
+  --color-ink: #e8e4d9;
+  --color-wash: #0d120f;
+  --color-tagline: #d4bf90;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-ivory: #101511;
+    --color-ivory-200: #18201b;
+    --color-ivory-300: #2b362f;
+    --color-white: #151c17;
+    --color-forest: #bcd6c4;
+    --color-forest-900: #0b100d;
+    --color-forest-700: #d3e5d8;
+    --color-forest-500: #93b3a0;
+    --color-sage: #2c3b32;
+    --color-sage-100: #18221c;
+    --color-champagne-100: #1f2119;
+    --color-ink: #e8e4d9;
+    --color-wash: #0d120f;
+    --color-tagline: #d4bf90;
+  }
+}
+/* Sections that are dark by design (footer, 3D stage, member card, photo viewer, product art) keep their look in both modes. */
+.theme-fixed {
+  color-scheme: light;
+  --color-ivory: #f7f4ec;
+  --color-ivory-200: #efeadf;
+  --color-ivory-300: #e2dacb;
+  --color-white: #ffffff;
+  --color-forest: #193d2d;
+  --color-forest-900: #10291e;
+  --color-forest-700: #24513c;
+  --color-forest-500: #4f7360;
+  --color-sage: #a8b5a2;
+  --color-sage-100: #e4e9e0;
+  --color-champagne-100: #efe6d3;
+  --color-ink: #202420;
+  --color-wash: #f2e6d2;
+  --color-tagline: #9c8657;
+}
+
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
 }
 
 html {
@@ -215,7 +296,7 @@ body {
   }
 }
 .loader-n {
-  background: linear-gradient(110deg, #a8b5a2 20%, #f7f4ec 40%, #c5ae80 55%, #a8b5a2 75%) 0 0 / 200% 100%;
+  background: linear-gradient(110deg, var(--color-sage) 20%, var(--color-ivory) 40%, var(--color-champagne) 55%, var(--color-sage) 75%) 0 0 / 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { useT } from "./Prefs";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type GalleryImage = { src: string; alt: string };
@@ -18,6 +19,7 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
   const zoomBox = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [zoomed, setZoomed] = useState(false);
+  const t = useT().gallery;
 
   const goTo = useCallback((i: number) => {
     const el = track.current;
@@ -63,9 +65,9 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
     return (
       <div>
         <div className="relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-sm bg-ivory-200 text-ink/55">
-          {fallback ?? "ยังไม่มีรูปสินค้า"}
+          {fallback ?? t.noPhoto}
         </div>
-        {fallback && <p className="mt-2 text-xs text-ink/55">ยังไม่มีรูปถ่ายสินค้า รูปจริงจะอัปเดตเร็ว ๆ นี้</p>}
+        {fallback && <p className="mt-2 text-xs text-ink/55">{t.noPhotoNote}</p>}
       </div>
     );
   }
@@ -78,8 +80,8 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
         <div
           ref={track}
           className="no-scrollbar flex aspect-square w-full snap-x snap-mandatory overflow-x-auto rounded-sm bg-ivory-200"
-          aria-roledescription="แกลเลอรีรูปภาพ"
-          aria-label={`รูปสินค้า ${images.length} รูป ปัดซ้าย–ขวาเพื่อดูรูปถัดไป`}
+          aria-roledescription={t.role}
+          aria-label={t.label(images.length)}
           tabIndex={0}
           onKeyDown={(e) => {
             if (e.key === "ArrowRight") step(1);
@@ -92,7 +94,7 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
               type="button"
               onClick={openZoom}
               className="relative h-full w-full shrink-0 snap-center cursor-zoom-in"
-              aria-label={`ขยายรูปที่ ${i + 1}: ${img.alt}`}
+              aria-label={t.enlarge(i + 1, img.alt)}
             >
               <Image
                 src={img.src}
@@ -108,9 +110,9 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
         </div>
         {images.length > 1 && (
           <>
-            <button type="button" onClick={() => step(-1)} disabled={index === 0} aria-label="รูปก่อนหน้า"
+            <button type="button" onClick={() => step(-1)} disabled={index === 0} aria-label={t.prev}
               className="absolute left-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-ivory/90 text-xl text-forest shadow disabled:opacity-0 sm:flex">‹</button>
-            <button type="button" onClick={() => step(1)} disabled={index === images.length - 1} aria-label="รูปถัดไป"
+            <button type="button" onClick={() => step(1)} disabled={index === images.length - 1} aria-label={t.next}
               className="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-ivory/90 text-xl text-forest shadow disabled:opacity-0 sm:flex">›</button>
             <p className="absolute bottom-3 right-3 rounded-full bg-ink/60 px-2.5 text-xs text-white" aria-live="polite">
               {index + 1}/{images.length}
@@ -120,14 +122,14 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
       </div>
 
       {images.length > 1 && (
-        <div className="mt-3 flex gap-2" role="tablist" aria-label="เลือกรูป">
+        <div className="mt-3 flex gap-2" role="tablist" aria-label={t.pick}>
           {images.map((img, i) => (
             <button
               key={img.src}
               type="button"
               role="tab"
               aria-selected={i === index}
-              aria-label={`รูปที่ ${i + 1}`}
+              aria-label={t.nth(i + 1)}
               onClick={() => goTo(i)}
               className={`relative h-16 w-16 overflow-hidden rounded-xl ring-2 ${i === index ? "ring-forest" : "ring-transparent opacity-70"}`}
             >
@@ -140,17 +142,17 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
 
       <dialog
         ref={dialog}
-        aria-label="ดูรูปขยาย"
-        className="m-0 h-dvh max-h-none w-screen max-w-none bg-ink/95 p-0 backdrop:bg-ink/80"
+        aria-label={t.viewer}
+        className="theme-fixed m-0 h-dvh max-h-none w-screen max-w-none bg-ink/95 p-0 backdrop:bg-ink/80"
         onClose={() => setZoomed(false)}
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between px-4 py-3 text-ivory">
             <p className="text-sm">
-              {index + 1}/{images.length} · แตะรูปเพื่อ{zoomed ? "ย่อ" : "ขยาย"}
+              {index + 1}/{images.length} · {t.tap(zoomed)}
             </p>
             <button type="button" onClick={() => dialog.current?.close()} className="min-h-11 rounded-full bg-ivory/15 px-5 font-bold">
-              ปิด
+              {t.close}
             </button>
           </div>
           <div
@@ -165,8 +167,8 @@ export function Gallery({ images, note, fallback }: { images: GalleryImage[]; no
           </div>
           {images.length > 1 && (
             <div className="flex justify-center gap-3 py-3">
-              <button type="button" onClick={() => step(-1)} disabled={index === 0} className="min-h-11 rounded-full bg-ivory/15 px-5 text-ivory disabled:opacity-40">‹ ก่อนหน้า</button>
-              <button type="button" onClick={() => step(1)} disabled={index === images.length - 1} className="min-h-11 rounded-full bg-ivory/15 px-5 text-ivory disabled:opacity-40">ถัดไป ›</button>
+              <button type="button" onClick={() => step(-1)} disabled={index === 0} className="min-h-11 rounded-full bg-ivory/15 px-5 text-ivory disabled:opacity-40">{t.prevBtn}</button>
+              <button type="button" onClick={() => step(1)} disabled={index === images.length - 1} className="min-h-11 rounded-full bg-ivory/15 px-5 text-ivory disabled:opacity-40">{t.nextBtn}</button>
             </div>
           )}
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Image, { type StaticImageData } from "next/image";
+import { useT } from "./Prefs";
 import { useEffect, useRef, useState } from "react";
 import type { NScene, Quality } from "./three/n-scene";
 
@@ -32,6 +33,7 @@ function pickQuality(): Quality {
  */
 export function NViewer({ still, alt, className = "" }: { still: StaticImageData; alt: string; className?: string }) {
   const [state, setState] = useState<State>("still");
+  const t = useT().viewer;
   const [attempt, setAttempt] = useState(0);
   const stageRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
@@ -139,13 +141,13 @@ export function NViewer({ still, alt, className = "" }: { still: StaticImageData
   }
 
   return (
-    <figure ref={stageRef} onPointerMove={onPointerMove} className={`relative overflow-hidden bg-forest ${className}`} data-state={state}>
+    <figure ref={stageRef} onPointerMove={onPointerMove} className={`theme-fixed relative overflow-hidden bg-forest ${className}`} data-state={state}>
       <Image src={still} alt={alt} fill sizes="(min-width: 1024px) 60vw, 100vw" placeholder="blur" className="object-cover" />
       {live && (
         <div
           ref={mountRef}
-          aria-label="โมเดล 3 มิติของตัวอักษร N ลากเพื่อหมุน หรือใช้ปุ่มลูกศรบนแป้นพิมพ์ ปุ่ม + และ − เพื่อซูม ปุ่ม Home เพื่อรีเซ็ต"
-          aria-roledescription="โมเดล 3 มิติ"
+          aria-label={t.label}
+          aria-roledescription={t.role}
           role="application"
           tabIndex={state === "ready" ? 0 : -1}
           onKeyDown={onKey}
@@ -157,7 +159,7 @@ export function NViewer({ still, alt, className = "" }: { still: StaticImageData
         <div role="status" className="pointer-events-none absolute inset-0 grid place-items-center">
           <span className="flex flex-col items-center gap-3 rounded-2xl bg-forest-900/40 px-6 py-4 text-sm text-ivory backdrop-blur-sm">
             <span aria-hidden className="loader-n font-display text-4xl font-bold">N</span>
-            กำลังเตรียมโมเดล 3D…
+            {t.loading}
           </span>
         </div>
       )}
@@ -165,25 +167,25 @@ export function NViewer({ still, alt, className = "" }: { still: StaticImageData
       <figcaption className="absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-end gap-2">
         {state === "still" && (
           <button type="button" onClick={() => setState("loading")} className="min-h-11 rounded-full bg-ivory/95 px-5 text-sm font-bold text-forest shadow-sm transition hover:bg-white active:scale-95">
-            ดูแบบ 3D
+            {t.start}
           </button>
         )}
         {state === "ready" && (
           <>
-            <p className="mr-auto hidden rounded-full bg-forest-900/50 px-3 py-1 text-xs text-ivory/85 backdrop-blur-sm sm:block">ลากเพื่อหมุน · ลูกศรบนแป้นพิมพ์ก็ได้</p>
+            <p className="mr-auto hidden rounded-full bg-forest-900/50 px-3 py-1 text-xs text-ivory/85 backdrop-blur-sm sm:block">{t.hint}</p>
             <button type="button" onClick={() => sceneRef.current?.reset()} className="min-h-11 rounded-full bg-ivory/95 px-4 text-sm font-bold text-forest shadow-sm transition hover:bg-white active:scale-95">
-              รีเซ็ตมุมมอง
+              {t.reset}
             </button>
             <button type="button" onClick={() => setState("still")} className="min-h-11 rounded-full bg-forest-900/70 px-4 text-sm font-bold text-ivory ring-1 ring-ivory/30 backdrop-blur-sm transition hover:bg-forest-900 active:scale-95">
-              ภาพนิ่ง
+              {t.still}
             </button>
           </>
         )}
         {state === "error" && (
           <div role="alert" className="flex items-center gap-2 rounded-full bg-ivory/95 py-1 pl-4 pr-1 text-sm text-ink shadow-sm">
-            โหลดโมเดลไม่สำเร็จ
+            {t.failed}
             <button type="button" onClick={() => { setAttempt((a) => a + 1); setState("loading"); }} className="min-h-10 rounded-full bg-forest px-4 font-bold text-ivory">
-              ลองอีกครั้ง
+              {t.retry}
             </button>
           </div>
         )}

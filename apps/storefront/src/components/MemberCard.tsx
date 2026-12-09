@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useT } from "./Prefs";
 import { Logo } from "./Logo";
 
 /**
@@ -9,6 +10,7 @@ import { Logo } from "./Logo";
  */
 export function MemberCard({ name, code, tier, className = "" }: { name?: string; code?: string; tier?: string; className?: string }) {
   const card = useRef<HTMLDivElement>(null);
+  const t = useT().card;
   const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function onMove(e: React.PointerEvent<HTMLDivElement>) {
@@ -30,7 +32,7 @@ export function MemberCard({ name, code, tier, className = "" }: { name?: string
   }
 
   return (
-    <div className={`[perspective:1200px] ${className}`} onPointerMove={onMove} onPointerLeave={onLeave}>
+    <div className={`theme-fixed [perspective:1200px] ${className}`} onPointerMove={onMove} onPointerLeave={onLeave}>
       <div className="animate-[float_7s_ease-in-out_infinite]">
         <div
           ref={card}
@@ -51,10 +53,10 @@ export function MemberCard({ name, code, tier, className = "" }: { name?: string
             <span aria-hidden className="h-[14%] w-[13%] rounded-md bg-gradient-to-br from-champagne via-champagne-100 to-champagne/70 opacity-90" />
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate text-sm text-ivory/85">{name ?? "สมาชิก N-light"}</p>
+                <p className="truncate text-sm text-ivory/85">{name ?? t.member}</p>
                 <p className="font-mono text-base tracking-[0.25em] text-ivory">{code ?? "M · · · ·"}</p>
               </div>
-              <p className="shrink-0 text-[0.65rem] text-ivory/60">กรุงเทพฯ</p>
+              <p className="shrink-0 text-[0.65rem] text-ivory/60">{t.city}</p>
             </div>
           </div>
         </div>

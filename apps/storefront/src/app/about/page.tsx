@@ -1,28 +1,12 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ButtonLink";
+import { getT } from "@/lib/i18n/server";
+import { localOpening } from "@/lib/i18n/shared";
 import { store } from "@/lib/store";
 
-export const metadata: Metadata = { title: "เกี่ยวกับเรา" };
-
-const team = [
-  { name: "พีท", latin: "Pete" },
-  { name: "ไอ", latin: "Ai" },
-];
-
-const now = [
-  `ร้านหน้าร้าน 1 สาขาในกรุงเทพมหานคร เตรียมเปิดให้บริการ ${store.opening}`,
-  "จำหน่ายผลิตภัณฑ์สุขภาพและของใช้ประจำวันตามที่กฎหมายอนุญาต เช่น ผลิตภัณฑ์สมุนไพร ดูแลผิว อาหารและเครื่องดื่ม และอุปกรณ์",
-  "ทุกการซื้อบันทึกผ่านระบบขายหน้าร้าน พร้อมใบเสร็จระบุรายการและราคา",
-  "สมาชิกดูรายการที่ร้านบันทึกไว้ในบัญชีของตัวเอง และจัดรายการสินค้าที่ใช้จริงเพื่อส่งให้คนรู้จักดูผ่านหน้าสมาชิกบนเว็บไซต์",
-];
-
-const goals = [
-  "เปิดสาขาเพิ่มในอนาคต",
-  "นำ AI มาช่วยงานหลังร้าน เช่น ดูแลสต็อกสินค้า และช่วยตอบคำถามลูกค้า",
-  "เติบโตอย่างยั่งยืน ด้วยยอดขายสินค้าจริง",
-  "เพิ่มสิทธิ์และบริการสำหรับสมาชิกที่ซื้อสินค้าที่ร้านเป็นประจำ",
-  "ตั้งมูลนิธิเพื่อช่วยเหลือสังคมในระยะยาว",
-];
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).t.about.title };
+}
 
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
@@ -33,62 +17,53 @@ function Section({ id, title, children }: { id?: string; title: string; children
   );
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const { lang, t } = await getT();
+  const a = t.about;
+  const team = [
+    { name: a.teamNames[0], latin: "Pete" },
+    { name: a.teamNames[1], latin: "Ai" },
+  ];
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-8 sm:py-14">
-      <h1 className="text-3xl font-bold text-leaf-900">เกี่ยวกับ N-light</h1>
-      <p className="mt-4 text-lg text-ink/85">
-        N-light เป็นร้านค้าในกรุงเทพฯ ที่ตั้งใจให้ลูกค้าเลือกซื้อของใช้และผลิตภัณฑ์ดูแลสุขภาพได้อย่างสบายใจ
-        เห็นราคาชัดเจน และดูข้อมูลบนฉลากได้ก่อนตัดสินใจ
-      </p>
+      <h1 className="text-3xl font-bold text-leaf-900">{a.h1}</h1>
+      <p className="mt-4 text-lg text-ink/85">{a.intro}</p>
 
-      <Section title="ทีมงาน">
+      <Section title={a.team}>
         <ul className="grid gap-4 sm:grid-cols-2">
           {team.map((m) => (
             <li key={m.latin} className="rounded-sm border border-leaf-100 bg-white p-5">
               <p className="text-xl font-bold text-leaf-700">{m.name}</p>
-              <p className="text-sm text-ink/60">{m.latin}</p>
+              {lang === "th" && <p className="text-sm text-ink/60">{m.latin}</p>}
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section id="membership" title="ระบบสมาชิกของเรา">
-        <p>
-          สมาชิก N-light เป็นโปรแกรมสะสมสิทธิ์สำหรับลูกค้าที่ซื้อสินค้าที่ร้านเป็นประจำ
-          ร้านบันทึกรายการซื้อไว้ในบัญชีสมาชิก เพื่อให้สมาชิกใช้สิทธิ์ส่วนลดตามเงื่อนไขที่ร้านกำหนด
-        </p>
+      <Section id="membership" title={a.membership}>
+        <p>{a.membershipIntro}</p>
         <ul className="list-disc space-y-2 pl-6">
-          <li>สิทธิ์ของสมาชิกอิงจากการซื้อสินค้าจริงที่ร้านเท่านั้น</li>
-          <li>ส่วนลดเป็นไปตามระดับสมาชิกและเงื่อนไขของสินค้าแต่ละรายการ สินค้าบางรายการอาจไม่มีส่วนลด</li>
-          <li>การสมัครสมาชิก หรือการแนะนำให้ผู้อื่นสมัคร ไม่ทำให้ได้รับเงินหรือสิทธิ์ใด ๆ</li>
-          <li>
-            ทุกการซื้อที่หน้าร้านมีใบเสร็จระบุรายการและราคา หากคืนสินค้า รายการของสมาชิกจะปรับตามใบเสร็จเดิม
-          </li>
-          <li>สมาชิกเข้าดูรายการของตัวเองได้ในหน้าสมาชิก โดยไม่เห็นข้อมูลส่วนตัวของลูกค้าคนอื่น</li>
+          {a.membershipRules.map((r) => <li key={r}>{r}</li>)}
         </ul>
-        <p className="rounded-xl bg-leaf-50 p-4 text-sm">
-          รายละเอียดเงื่อนไขการเป็นสมาชิกและสิทธิ์ส่วนลดอยู่ระหว่างจัดทำ
-          ร้านจะให้เอกสารเงื่อนไขฉบับเต็มก่อนสมัคร สอบถามได้ที่ร้าน
-        </p>
+        <p className="rounded-xl bg-leaf-50 p-4 text-sm">{a.membershipNote}</p>
       </Section>
 
-      <Section title="สิ่งที่เราทำอยู่ตอนนี้">
+      <Section title={a.nowTitle}>
         <ul className="list-disc space-y-2 pl-6">
-          {now.map((t) => <li key={t}>{t}</li>)}
+          {a.now(localOpening(store.opening, lang)).map((x) => <li key={x}>{x}</li>)}
         </ul>
       </Section>
 
-      <Section title="เป้าหมายในอนาคต">
-        <p className="text-sm text-ink/60">ข้อต่อไปนี้เป็นเป้าหมายที่ตั้งใจไว้ ยังไม่ได้ดำเนินการ</p>
+      <Section title={a.goalsTitle}>
+        <p className="text-sm text-ink/60">{a.goalsNote}</p>
         <ul className="list-disc space-y-2 pl-6">
-          {goals.map((t) => <li key={t}>{t}</li>)}
+          {a.goals.map((x) => <li key={x}>{x}</li>)}
         </ul>
       </Section>
 
       <div className="mt-12 flex flex-col gap-3 sm:flex-row">
-        <ButtonLink href="/products">ดูสินค้า</ButtonLink>
-        <ButtonLink href="/contact" variant="secondary">ติดต่อร้าน</ButtonLink>
+        <ButtonLink href="/products">{a.ctaProducts}</ButtonLink>
+        <ButtonLink href="/contact" variant="secondary">{a.ctaContact}</ButtonLink>
       </div>
     </div>
   );

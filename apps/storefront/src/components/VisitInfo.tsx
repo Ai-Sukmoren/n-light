@@ -1,4 +1,6 @@
-import { store, telHref, mapHref, hasValue, orPending, validTaxId, PENDING } from "@/lib/store";
+import { getT } from "@/lib/i18n/server";
+import { localOpening } from "@/lib/i18n/shared";
+import { store, telHref, mapHref, hasValue, validTaxId } from "@/lib/store";
 import { ButtonLink } from "./ButtonLink";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -10,22 +12,24 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-/** Every value comes from the single store config; a missing one prints "(รอข้อมูล)". */
-const pending = <span className="text-ink/60">{PENDING}</span>;
-
-export function VisitInfo() {
+/** Every value comes from the single store config; a missing one prints the "to be confirmed" placeholder. */
+export async function VisitInfo() {
+  const { lang, t } = await getT();
+  const v = t.visit;
+  const pending = <span className="text-ink/60">{t.pending}</span>;
+  const taxId = validTaxId(store.taxId);
   return (
     <div>
       <dl className="border-t border-leaf-100">
-        <Row label="ที่ตั้ง">
+        <Row label={v.location}>
           {hasValue(store.address) ? store.address.trim() : pending}
-          <span className="text-ink/60"> · {store.city}</span>
+          <span className="text-ink/60"> · {lang === "th" ? store.city : t.city}</span>
         </Row>
-        <Row label="เวลาเปิด–ปิด">
+        <Row label={v.hours}>
           {hasValue(store.hours) ? store.hours.trim() : pending}
-          <span className="text-ink/60"> · เตรียมเปิดให้บริการ {store.opening}</span>
+          <span className="text-ink/60"> · {v.opening(localOpening(store.opening, lang))}</span>
         </Row>
-        <Row label="โทรศัพท์">
+        <Row label={v.phone}>
           {hasValue(store.phone) ? (
             <a className="font-medium text-leaf-700 underline underline-offset-4" href={telHref(store.phone)}>
               {store.phone.trim()}
@@ -43,13 +47,13 @@ export function VisitInfo() {
             pending
           )}
         </Row>
-        <Row label="ชื่อนิติบุคคล">{hasValue(store.legalName) ? store.legalName.trim() : pending}</Row>
-        <Row label="เลขประจำตัวผู้เสียภาษี">{orPending(validTaxId(store.taxId))}</Row>
+        <Row label={v.legalName}>{hasValue(store.legalName) ? store.legalName.trim() : pending}</Row>
+        <Row label={v.taxId}>{taxId ?? t.pending}</Row>
       </dl>
       {store.map && (
         <div className="mt-6">
           <ButtonLink href={mapHref(store.map)} external>
-            เปิดแผนที่
+            {v.map}
           </ButtonLink>
         </div>
       )}
