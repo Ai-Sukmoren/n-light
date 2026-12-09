@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { MemberProduct, PublicProduct } from "@nlight/catalog";
 import { db, myCollection } from "@nlight/db/public";
 import { GRID, ProductCard } from "@/components/ProductCard";
-import { getPublicCatalog } from "@/lib/catalog";
+import { getMemberCatalog } from "@/lib/catalog";
 import { requireMember } from "@/lib/member";
 import { siteUrl } from "@/lib/store";
 import { CollectionEditor } from "./CollectionEditor";
+
+/** Drops BV/PV so the friend-facing preview is exactly what the public link shows. */
+const publicView = ({ bv: _bv, pvDeci: _pvDeci, ...rest }: MemberProduct): PublicProduct => (void _bv, void _pvDeci, rest);
 
 export const metadata: Metadata = { title: "แก้ไขชุดสินค้า", robots: { index: false } };
 
@@ -14,7 +18,8 @@ export default async function EditCollection({ params }: { params: Promise<{ id:
   const m = await requireMember();
   const c = myCollection(db(), m.id, Number((await params).id));
   if (!c) notFound();
-  const catalog = await getPublicCatalog();
+  // Member-only list (carries PV/BV). The preview below renders public cards from the same rows, without points.
+  const catalog = await getMemberCatalog();
   const chosen = c.skus.map((s) => catalog.find((p) => p.sku === s)).filter((p) => p !== undefined);
   const shareUrl = siteUrl(`/c/${c.slug}`);
   return (
@@ -23,7 +28,7 @@ export default async function EditCollection({ params }: { params: Promise<{ id:
       <h1 className="mt-3 font-display text-3xl font-bold text-forest">แก้ไขชุดสินค้า</h1>
       <CollectionEditor
         collection={{ id: c.id, title: c.title, intro: c.intro, status: c.status, skus: c.skus }}
-        products={catalog.map((p) => ({ sku: p.sku, name: p.name, size: p.size, priceSatang: p.priceSatang }))}
+        products={catalog.map((p) => ({ sku: p.sku, name: p.name, size: p.size, priceSatang: p.priceSatang, bv: p.bv, pvDeci: p.pvDeci }))}
         shareUrl={shareUrl}
       />
       <section className="mt-10" aria-labelledby="preview">
@@ -33,7 +38,7 @@ export default async function EditCollection({ params }: { params: Promise<{ id:
           {c.intro && <p className="mt-1 text-ink/80">{c.intro}</p>}
           <p className="mt-1 text-sm text-ink/60">แนะนำโดย {m.display_name} ({m.member_code})</p>
           <ul className={`${GRID} mt-4`}>
-            {chosen.map((p) => <li key={p.sku} className="flex"><ProductCard product={p} /></li>)}
+            {chosen.map((p) => <li key={p.sku} className="flex"><ProductCard product={publicView(p)} /></li>)}
           </ul>
           {chosen.length === 0 && <p className="text-ink/60">ยังไม่ได้เลือกสินค้า</p>}
         </div>
