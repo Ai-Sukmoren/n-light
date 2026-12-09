@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { store } from "@nlight/catalog/store";
+import { orPending, store, validTaxId } from "@nlight/catalog/store";
 import { db, getReturn } from "@nlight/db";
 import { PrintButton } from "@/components/PrintButton";
 import { formatBaht, thaiDateTime } from "@/lib/format";
@@ -19,7 +19,9 @@ export default async function ReturnSlip({ params }: { params: Promise<{ no: str
         <Link href={`/receipt/${r.receipt_no}`} className="rounded-full px-5 py-2.5 ring-1 ring-forest/30">ดูใบเสร็จเดิม</Link>
       </div>
       <article className="bg-white p-5 text-[13px] shadow-sm ring-1 ring-forest/10 print:p-0 print:shadow-none print:ring-0" data-testid="return-slip">
-        <p className="text-center text-lg font-bold">{store.legalName ?? store.name}</p>
+        <p className="text-center text-lg font-bold">{store.name}</p>
+        <p className="text-center">{orPending(store.legalName)}</p>
+        <p className="text-center">โทร {orPending(store.phone)} · เลขประจำตัวผู้เสียภาษี {orPending(validTaxId(store.taxId))}</p>
         <p className="text-center font-bold">ใบรับคืนสินค้า</p>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3">
           <dt>เลขที่</dt><dd>{r.return_no}</dd>
