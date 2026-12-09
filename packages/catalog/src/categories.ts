@@ -10,6 +10,13 @@ export const categories = [
 
 export type CategorySlug = (typeof categories)[number]["slug"];
 
+/** Categories that hold at least one of the given items, in menu order. Public pages pass only public
+ * products, so a category with nothing public (e.g. staff-only simulation flowers) is never linked. */
+export function categoriesIn(items: readonly { category: CategorySlug }[]) {
+  const used = new Set(items.map((i) => i.category));
+  return categories.filter((c) => used.has(c.slug));
+}
+
 /**
  * Maps BCL / D10 source category labels onto Excel Thai category names.
  * D10 uses F&B / Accessories / Flowers; bcl-products.csv is more granular.

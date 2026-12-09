@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { categories } from "@nlight/catalog/categories";
+import { categories, categoriesIn } from "@nlight/catalog/categories";
 import { applyFilters, filtersToQuery, NO_FILTERS } from "@nlight/catalog/search";
 import { ButtonLink } from "@/components/ButtonLink";
 import { NViewer } from "@/components/NViewer";
@@ -76,7 +76,7 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <h2 id="cats" className="font-display text-3xl font-bold text-forest">เลือกตามหมวด</h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-            {categories.map((c) => (
+            {categoriesIn(catalog).map((c) => (
               <li key={c.slug}>
                 <Link href={`/products?cat=${c.slug}`} className="group block overflow-hidden rounded-3xl bg-ivory ring-1 ring-ivory-300">
                   <div className="relative aspect-[4/3] overflow-hidden">

@@ -51,3 +51,10 @@ test("building public products does not mutate the source rows", () => {
   assert.equal(src[0].bv, 40);
   assert.equal(src[0].pvDeci, 40);
 });
+
+test("public category links come only from public products, so the flowers category is never linked", async () => {
+  const { categoriesIn } = await import("../src/categories.ts");
+  const withFlowers = [...list, p("F2", { category: "flowers", simulationOnly: true, cannabisFlower: true })];
+  assert.deepEqual(categoriesIn(publicProducts(withFlowers, opts)).map((c) => c.slug), ["herbal"]);
+  assert.ok(categoriesIn(withFlowers).some((c) => c.slug === "flowers"), "the full list still has it, for POS");
+});

@@ -3,11 +3,11 @@
 import Form from "next/form";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { categories } from "@nlight/catalog/categories";
+import { categoriesIn, type CategorySlug } from "@nlight/catalog/categories";
 import { matchScore, normalize } from "@nlight/catalog/search";
 import { startNavProgress } from "./NavProgress";
 
-export type SearchEntry = { sku: string; name: string; size: string; category: (typeof categories)[number]["slug"] };
+export type SearchEntry = { sku: string; name: string; size: string; category: CategorySlug };
 
 type Suggestion =
   | { kind: "query"; label: string; href: string }
@@ -35,7 +35,7 @@ export function SearchBox({ entries }: { entries: SearchEntry[] }) {
     const q = value.trim();
     if (!normalize(q)) return [];
     const out: Suggestion[] = [{ kind: "query", label: `ค้นหา “${q}”`, href: `/products?q=${encodeURIComponent(q)}` }];
-    for (const c of categories) {
+    for (const c of categoriesIn(entries)) {
       if (normalize(c.name).includes(normalize(q))) out.push({ kind: "category", label: c.name, href: `/products?cat=${c.slug}` });
     }
     entries

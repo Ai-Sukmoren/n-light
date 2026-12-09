@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { categories } from "@nlight/catalog/categories";
+import { categoriesIn } from "@nlight/catalog/categories";
 import {
   applyFilters,
   filtersToQuery,
@@ -22,7 +22,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const f = parseFilters(await searchParams);
   if (f.q) return { title: `ค้นหา “${f.q}”` };
-  const cat = categories.find((c) => c.slug === f.cat);
+  const cat = categoriesIn(await getPublicCatalog()).find((c) => c.slug === f.cat);
   return { title: cat ? cat.name : "สินค้าทั้งหมด" };
 }
 
@@ -48,7 +48,8 @@ export default async function ProductsPage({ searchParams }: Props) {
   const all = await getPublicCatalog();
   const results = applyFilters(all, f);
   const query = filtersToQuery(f).slice(1); // carried to product pages for "back to results"
-  const cat = categories.find((c) => c.slug === f.cat);
+  const visible = categoriesIn(all);
+  const cat = visible.find((c) => c.slug === f.cat);
   const title = f.q ? `ผลการค้นหา “${f.q}”` : (cat?.name ?? "สินค้าทั้งหมด");
 
   return (
@@ -76,7 +77,7 @@ export default async function ProductsPage({ searchParams }: Props) {
           <section aria-label="ตัวกรอง" className="mt-6 space-y-3">
             <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
               <Chip href={url({ ...f, cat: "" })} active={!f.cat}>ทุกหมวด</Chip>
-              {categories.map((c) => (
+              {visible.map((c) => (
                 <Chip key={c.slug} href={url({ ...f, cat: c.slug })} active={f.cat === c.slug}>
                   {c.name}
                 </Chip>

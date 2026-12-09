@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { categories } from "@nlight/catalog/categories";
+import { categoriesIn } from "@nlight/catalog/categories";
 import { nav } from "@/lib/nav";
 import { SearchBox, type SearchEntry } from "./SearchBox";
 
@@ -36,7 +36,7 @@ export function SiteHeader({ entries }: { entries: SearchEntry[] }) {
       </div>
       <nav aria-label="หมวดสินค้า" className="border-t border-ivory-300/70">
         <ul className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
-          {categories.map((c) => (
+          {categoriesIn(entries).map((c) => (
             <li key={c.slug} className="shrink-0">
               <Link href={`/products?cat=${c.slug}`} className="block px-3 py-2 text-sm text-ink/80 hover:text-forest">
                 {c.name}
