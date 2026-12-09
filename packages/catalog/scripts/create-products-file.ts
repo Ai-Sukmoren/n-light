@@ -27,6 +27,11 @@ ws.columns = [
   { header: COLUMNS.sample, width: 14 },
   { header: COLUMNS.staffPick, width: 14 },
   { header: COLUMNS.staffNote, width: 40 },
+  { header: COLUMNS.bv, width: 8 },
+  { header: COLUMNS.pv, width: 8 },
+  { header: COLUMNS.memberCap, width: 16 },
+  { header: COLUMNS.boCap, width: 14 },
+  { header: COLUMNS.simulationOnly, width: 14 },
 ];
 ws.getRow(1).font = { bold: true };
 ws.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2ECDC" } };
@@ -41,31 +46,39 @@ const samples = [
   ["SAMPLE-E001", "น้ำยาล้างจานกลิ่นมะกรูด", "ของใช้ประจำวัน", "500 มล.", "ขวดปั๊ม ใช้ล้างจานและภาชนะ", 79],
   ["SAMPLE-E002", "ทิชชูม้วน", "ของใช้ประจำวัน", "6 ม้วน", "กระดาษชำระหนา 2 ชั้น", 95],
 ];
-for (const s of samples) ws.addRow([...s, "", yes, no, yes]);
+for (const s of samples) ws.addRow([...s, "", yes, no, yes, no, "", 0, 0, 0, 0, no]);
 // A sample sold in-store only: shows how "แสดงบนเว็บ = ไม่" keeps an item off the website.
-ws.addRow(["SAMPLE-X001", "สินค้าเฉพาะหน้าร้าน", "ผลิตภัณฑ์สมุนไพร", "1 ชิ้น", "ไม่แสดงบนเว็บไซต์", 100, "", no, no, yes]);
+ws.addRow(["SAMPLE-X001", "สินค้าเฉพาะหน้าร้าน", "ผลิตภัณฑ์สมุนไพร", "1 ชิ้น", "ไม่แสดงบนเว็บไซต์", 100, "", no, no, yes, no, "", 0, 0, 0, 0, no]);
 
 const list = (values: string[]) => ({ type: "list" as const, allowBlank: true, formulae: [`"${values.join(",")}"`] });
+const colOf = (key: keyof typeof COLUMNS) => (Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]).indexOf(key) + 1;
 for (let r = 2; r <= 1000; r++) {
-  ws.getCell(r, 3).dataValidation = list(categories.map((c) => c.name));
-  for (const c of [8, 9, 10, 11]) ws.getCell(r, c).dataValidation = list([yes, no]);
-  ws.getCell(r, 6).numFmt = "#,##0.00";
+  ws.getCell(r, colOf("category")).dataValidation = list(categories.map((c) => c.name));
+  for (const k of ["public", "cannabisFlower", "sample", "staffPick", "simulationOnly"] as const) {
+    ws.getCell(r, colOf(k)).dataValidation = list([yes, no]);
+  }
+  ws.getCell(r, colOf("price")).numFmt = "#,##0.00";
 }
 
 const help = wb.addWorksheet("วิธีกรอก");
-help.getColumn(1).width = 22;
+help.getColumn(1).width = 28;
 help.getColumn(2).width = 90;
 [
   ["คอลัมน์", "ความหมาย"],
   [COLUMNS.sku, "รหัสสินค้าไม่ซ้ำกัน เช่น บาร์โค้ดบนสินค้า"],
   [COLUMNS.name, "ชื่อสินค้าตามที่ลูกค้าเห็น"],
   [COLUMNS.category, `เลือกจากรายการ: ${categories.map((c) => c.name).join(" / ")}`],
-  [COLUMNS.size, "ขนาดหรือจำนวน เช่น 100 มล., 15 กรัม, 6 ม้วน"],
+  [COLUMNS.size, "ขนาดหรือจำนวน เช่น 100 มล., 15 กรัม, 6 ม้วน, กรัม"],
   [COLUMNS.description, "คำอธิบายสั้น 1 บรรทัด ระบุข้อเท็จจริงที่ตรวจสอบได้ ไม่อ้างสรรพคุณรักษาโรค"],
   [COLUMNS.price, "ราคาขายเป็นบาท ตัวเลขเท่านั้น"],
   [COLUMNS.image, "ชื่อไฟล์รูปสินค้าจริงที่วางไว้ในโฟลเดอร์ apps/storefront/public/products ใส่ได้หลายรูป คั่นด้วยจุลภาค เช่น soap-1.jpg, soap-2.jpg"],
   [COLUMNS.public, "ใช่ = ร้านยืนยันแล้วว่าแสดงบนเว็บไซต์ได้ / ไม่ = ขายหน้าร้านเท่านั้น"],
   [COLUMNS.cannabisFlower, "ใช่ = เป็นช่อดอกกัญชา ระบบจะไม่แสดงบนเว็บไซต์ไม่ว่ากรณีใด"],
+  [COLUMNS.simulationOnly, "ใช่ = สินค้าจำลอง ขายที่ POS ได้ ไม่อยู่บนเว็บ ไม่นับเครดิตสมาชิก"],
+  [COLUMNS.bv, "Business Volume ต่อหน่วย (ไม่ลดตามส่วนลด)"],
+  [COLUMNS.pv, "Point Value ต่อหน่วย"],
+  [COLUMNS.memberCap, "เพดานส่วนลดสมาชิก (%)"],
+  [COLUMNS.boCap, "เพดานส่วนลด BO (%)"],
   [COLUMNS.staffPick, "ใช่ = ทีมงานใช้หรือแนะนำจริง จะแสดงในหัวข้อ “ทีมงานแนะนำ” หน้าแรก"],
   [COLUMNS.staffNote, "เหตุผลสั้น ๆ จากทีมงาน เช่น “พีทใช้ทุกวันหลังเลิกงาน” เขียนจากประสบการณ์จริง ไม่อ้างสรรพคุณรักษาโรค"],
   [COLUMNS.sample, "ใช่ = ข้อมูลตัวอย่าง แสดงเฉพาะตอนพัฒนา ไม่แสดงบนเว็บจริง ลบแถวตัวอย่างได้เมื่อใส่สินค้าจริง"],
