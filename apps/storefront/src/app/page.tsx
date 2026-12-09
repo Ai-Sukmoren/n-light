@@ -13,7 +13,16 @@ import herbal from "@/assets/category-herbal.jpg";
 import skincare from "@/assets/category-skincare.jpg";
 import essentials from "@/assets/category-essentials.jpg";
 
-const categoryArt = { herbal, skincare, essentials };
+const categoryArt: Record<(typeof categories)[number]["slug"], typeof herbal> = {
+  herbal,
+  skincare,
+  essentials,
+  // New BCL categories reuse existing art until dedicated photos exist.
+  fnb: essentials,
+  accessories: herbal,
+  merch: skincare,
+  flowers: herbal,
+};
 
 /** Everyday shortcuts. Each one is shown only while the public catalog actually has matching products. */
 const SHORTCUTS = ["สบู่", "ชา", "โลชั่น", "ยาหม่อง", "น้ำมัน", "แชมพู"];
