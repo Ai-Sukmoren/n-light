@@ -24,6 +24,12 @@ export function assertPeriod(r: PeriodResult, P: PlanParams = DEFAULT_PARAMS): s
   return v;
 }
 
+/** Before persisting a close or issuing payouts, the P1 caller must invoke this with its plan parameters. */
+export function requirePeriodWithinCaps(r: PeriodResult, P: PlanParams = DEFAULT_PARAMS): void {
+  const violations = assertPeriod(r, P);
+  if (violations.length !== 0) throw new Error(`Cannot close commission period: ${violations.join("; ")}`);
+}
+
 /** [D16 (ข)] Product-share band: enforce only from minActiveBo; below that, report only. Always report both views. */
 export function psBandStatus(x: { activeBo: number; psBp: number; psBpExCompany: number }, P: PlanParams = DEFAULT_PARAMS) {
   const B = P.psBand;

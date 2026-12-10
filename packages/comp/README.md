@@ -20,6 +20,13 @@ Every bonus line is floored to satang per person; the remainder stays with the c
 | `src/assertions.ts` | close-time kill-switch assertions (D+O ≤ 15%, L ≤ 4%, per-person caps), D16 (ข) band status |
 | `src/fixture.ts` | golden JSON ↔ engine types |
 
+**P1 close boundary:** `computePeriod` calculates a preview and does not persist or approve a close. Call
+`requirePeriodWithinCaps(result, params)` with the same plan parameters before any close writes or payouts;
+an exception must abort the close, not just be logged. This checks the monetary invariants in `assertPeriod`;
+any separate D16 product-share policy still needs its own integration. P0 has no production caller.
+Only supply `whtSatang` when an actual payout is due; an amount outside zero through the gross payable balance
+after holds and clawbacks is rejected rather than silently adjusted.
+
 Tests: `npm test -w @nlight/comp` (golden g01–g08 must match to the satang, plus rule tests).
 Fixtures: `test/golden/` (see `SOURCE.md`; never edit by hand).
 
