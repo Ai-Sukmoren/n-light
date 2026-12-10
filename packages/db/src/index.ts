@@ -10,3 +10,5 @@ export * from "./returns.ts";
 export * from "./stock.ts";
 export * from "./reports.ts";
 export * from "./costs.ts";
+
+export { issueMemberActivation } from "./activation.ts";
