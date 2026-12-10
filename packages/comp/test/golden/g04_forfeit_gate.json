@@ -1,0 +1,150 @@
+{
+ "input": {
+  "id": "g04_forfeit_gate",
+  "title": "+F: B ranked by volume but fails RR (no customers) -> team D forfeited to company, downline compresses past B",
+  "nodes": [
+   {
+    "id": "A"
+   },
+   {
+    "id": "B",
+    "sponsor": "A"
+   },
+   {
+    "id": "C",
+    "sponsor": "B"
+   }
+  ],
+  "sales": [
+   {
+    "id": "s1",
+    "bv": 5000,
+    "paid_satang": 30000,
+    "buyer": "B",
+    "buyer_tier": "BO"
+   },
+   {
+    "id": "s2",
+    "bv": 3000,
+    "paid_satang": 30000,
+    "buyer": "C",
+    "buyer_tier": "BO"
+   },
+   {
+    "id": "c1",
+    "bv": 2000,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "sponsor_attr": "C",
+    "customer": "c-k1"
+   },
+   {
+    "id": "c2",
+    "bv": 1500,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "sponsor_attr": "A",
+    "customer": "a-k1"
+   },
+   {
+    "id": "s3",
+    "bv": 1500,
+    "paid_satang": 30000,
+    "buyer": "A",
+    "buyer_tier": "BO"
+   }
+  ]
+ },
+ "expected": {
+  "fixture": "g04_forfeit_gate",
+  "rules": "spec v2.1",
+  "period_rule": "locks_26_25",
+  "aurum_window": "store_fy",
+  "aurum_window_cycles": 12,
+  "pool_base_bv": 13000,
+  "unattributed_bv": 0,
+  "units": {
+   "bv": "BV (int)",
+   "money": "satang (int)"
+  },
+  "bos": {
+   "A": {
+    "stats": {
+     "rank": "N3",
+     "team_ok": false,
+     "own_bv": 2100,
+     "customer_bv": 900,
+     "pcv": 3000,
+     "pcv_raw": 3000,
+     "capped_bv": 600,
+     "gbv": 13000,
+     "arc": 1,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 18000,
+      "payable": true
+     }
+    ],
+    "paid_satang": 18000
+   },
+   "B": {
+    "stats": {
+     "rank": "N3",
+     "team_ok": false,
+     "own_bv": 5000,
+     "customer_bv": 0,
+     "pcv": 5000,
+     "pcv_raw": 5000,
+     "capped_bv": 0,
+     "gbv": 10000,
+     "arc": 0,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 30000,
+      "payable": true
+     },
+     {
+      "type": "FORFEIT",
+      "satang": 5000,
+      "payable": false
+     }
+    ],
+    "paid_satang": 30000
+   },
+   "C": {
+    "stats": {
+     "rank": "N2",
+     "team_ok": false,
+     "own_bv": 3500,
+     "customer_bv": 1500,
+     "pcv": 5000,
+     "pcv_raw": 5000,
+     "capped_bv": 500,
+     "gbv": 5000,
+     "arc": 1,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 25000,
+      "payable": true
+     }
+    ],
+    "paid_satang": 25000
+   }
+  }
+ }
+}
