@@ -65,6 +65,11 @@ export function settleMember(x: SettleInput, P: PlanParams = DEFAULT_PARAMS): Se
   if (due < 0n) throw new RangeError("clawbackDueSatang must be >= 0");
   const avail = gross - held + (x.heldReleasedSatang ?? 0n) + x.carryInSatang;
   const bal = avail - due;
+  const wht = assertSatang(x.whtSatang ?? 0n, "whtSatang");
+  const payableBeforeWht = bal > 0n && bal >= P.minPayoutSatang ? bal : 0n;
+  if (wht < 0n || wht > payableBeforeWht) {
+    throw new RangeError("whtSatang must be between zero and the payable balance before withholding");
+  }
   const base = { grossSatang: gross, heldSatang: held, holdReason: held > 0n ? "NEW_BO_TEAM_HOLD" as const : null,
     teamHold };
   if (bal < 0n) {
@@ -76,9 +81,7 @@ export function settleMember(x: SettleInput, P: PlanParams = DEFAULT_PARAMS): Se
     return { ...base, netSatang: 0n, carryOutSatang: bal, negativeCarryPeriods: 0, escalateToCoreTeam: false,
       status: held > 0n ? "HELD" : "CARRIED" };
   }
-  const wht = x.whtSatang ?? 0n;
-  const net = bal - wht;
-  return { ...base, netSatang: net < 0n ? 0n : net, carryOutSatang: 0n, negativeCarryPeriods: 0, escalateToCoreTeam: false,
+  return { ...base, netSatang: bal - wht, carryOutSatang: 0n, negativeCarryPeriods: 0, escalateToCoreTeam: false,
     status: held > 0n ? "HELD" : "ACCRUED" };
 }
 

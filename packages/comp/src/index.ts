@@ -10,4 +10,4 @@ export { computePeriod, validateParams } from "./compute.ts";
 export { fromFixture, toGolden } from "./fixture.ts";
 export * from "./period.ts";
 export * from "./settle.ts";
-export { assertPeriod, psBandStatus } from "./assertions.ts";
+export { assertPeriod, psBandStatus, requirePeriodWithinCaps } from "./assertions.ts";

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  computePeriod, attribute, totalCap, mulBp, DEFAULT_PARAMS, assertPeriod, aurumWindowCycles, toGolden,
+  computePeriod, attribute, totalCap, mulBp, DEFAULT_PARAMS, assertPeriod, requirePeriodWithinCaps, aurumWindowCycles, toGolden,
   type PeriodInput, type LedgerLine,
 } from "../src/index.ts";
 import { golden, own, cust } from "./helpers.ts";
@@ -170,4 +170,13 @@ test("pool assertions hold on every golden fixture; violations are reported (no 
 test("rejects float BV and float satang", () => {
   assert.throws(() => computePeriod({ id: "f", nodes: [{ id: "A", sponsorId: null }], sales: [own("o", "A", 10.5)] }), RangeError);
   assert.throws(() => computePeriod({ id: "c", nodes: [{ id: "A", sponsorId: "B" }, { id: "B", sponsorId: "A" }], sales: [] }));
+});
+
+test("period close gate allows the valid result and blocks a D+O cap breach", () => {
+  const result = computePeriod(golden("g01_diff_breakaway").input);
+  assert.doesNotThrow(() => requirePeriodWithinCaps(result));
+  assert.throws(
+    () => requirePeriodWithinCaps(result, { ...DEFAULT_PARAMS, dPlusOMaxBp: 0 }),
+    /Cannot close commission period: D\+O/,
+  );
 });

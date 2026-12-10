@@ -120,3 +120,25 @@ test("D16 (ข): band enforced only from 50,000 active BO; both views always rep
   const hi = psBandStatus({ activeBo: 50_000, psBp: 9000, psBpExCompany: 8000 });
   assert.equal(hi.enforced, true); assert.equal(hi.blockClose, true);
 });
+
+const withholdingInput = {
+  lines: [L("PVB", 60_000n)], carryInSatang: 0n, clawbackDueSatang: 0n,
+  negativeCarryPeriods: 0, newBoTeamHold: false,
+};
+
+test("settlement rejects negative withholding before payout or carry", () => {
+  assert.throws(() => settleMember({ ...withholdingInput, whtSatang: -1n }), /whtSatang/);
+  assert.throws(() => settleMember({ ...withholdingInput, lines: [], whtSatang: -1n }), /whtSatang/);
+});
+
+test("settlement rejects withholding above the payable balance", () => {
+  assert.throws(() => settleMember({ ...withholdingInput, whtSatang: 60_001n }), /whtSatang/);
+  assert.throws(() => settleMember({ ...withholdingInput, clawbackDueSatang: 20_000n, whtSatang: 1n }), /whtSatang/);
+});
+
+test("settlement accepts valid withholding including the exact payable balance", () => {
+  assert.equal(settleMember({ ...withholdingInput, whtSatang: 10_000n }).netSatang, 50_000n);
+  const fullyWithheld = settleMember({ ...withholdingInput, whtSatang: 60_000n });
+  assert.equal(fullyWithheld.netSatang, 0n);
+  assert.equal(fullyWithheld.carryOutSatang, 0n);
+});
