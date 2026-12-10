@@ -2,7 +2,7 @@ import { db, listMembers } from "@nlight/db";
 import { ActionForm } from "@/components/FormStatus";
 import { thaiDateTime } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
-import { createMemberAction, memberPasswordAction, memberStatusAction } from "./actions";
+import { createMemberAction, issueActivationAction, memberPasswordAction, memberStatusAction } from "./actions";
 
 export const metadata = { title: "สมาชิก" };
 
@@ -26,6 +26,13 @@ export default async function MembersPage() {
         </ActionForm>
         {user.role === "manager" && (
           <div className="space-y-4">
+            {process.env.NLIGHT_MANUAL_BETA === "1" && (
+              <ActionForm action={issueActivationAction} submit="Issue one-time activation code" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-forest/10">
+                <h2 className="font-bold">Manual member activation (Beta)</h2>
+                <p className="text-sm">Create the member first. Share the code only with the verified customer. Ask them to open the member login page and choose Activate account.</p>
+                <label className="block text-sm">Member code<input name="code" required maxLength={24} className={input} /></label>
+              </ActionForm>
+            )}
             <ActionForm action={memberPasswordAction} submit="ตั้งรหัสผ่าน" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-forest/10">
               <h2 className="font-bold">รหัสผ่านเข้าหน้าสมาชิกบนเว็บ (ผู้จัดการ)</h2>
               <label className="block text-sm">รหัสสมาชิก<input name="code" required className={input} /></label>

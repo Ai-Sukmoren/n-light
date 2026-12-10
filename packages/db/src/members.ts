@@ -89,11 +89,15 @@ export function setMemberPassword(db: Db, code: string, password: string) {
   if (!m) throw new Error("ไม่พบสมาชิก");
   db.prepare("UPDATE members SET password_hash = ? WHERE id = ?").run(hashPassword(password), m.id);
   db.prepare("DELETE FROM member_sessions WHERE member_id = ?").run(m.id);
+  db.prepare("DELETE FROM member_activations WHERE member_id = ?").run(m.id);
 }
 
 export function setMemberStatus(db: Db, code: string, status: "active" | "inactive") {
   const m = findMember(db, code);
   if (!m) throw new Error("ไม่พบสมาชิก");
   db.prepare("UPDATE members SET status = ? WHERE id = ?").run(status, m.id);
-  if (status === "inactive") db.prepare("DELETE FROM member_sessions WHERE member_id = ?").run(m.id);
+  if (status === "inactive") {
+    db.prepare("DELETE FROM member_sessions WHERE member_id = ?").run(m.id);
+    db.prepare("DELETE FROM member_activations WHERE member_id = ?").run(m.id);
+  }
 }

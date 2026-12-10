@@ -165,3 +165,5 @@ export function publishedCollectionSlugs(conn: Db) {
      WHERE c.status = 'published' AND m.status = 'active'`,
   ).all() as { slug: string; updated_at: string }[]);
 }
+
+export { redeemMemberActivation } from "./activation.ts";

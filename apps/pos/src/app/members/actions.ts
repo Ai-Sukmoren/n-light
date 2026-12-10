@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createMember, db, setMemberPassword, setMemberStatus } from "@nlight/db";
+import { createMember, db, issueMemberActivation, setMemberPassword, setMemberStatus } from "@nlight/db";
 import type { FormState } from "@/components/FormStatus";
 import { requireStaff } from "@/lib/session";
 
@@ -43,4 +43,12 @@ export async function memberStatusAction(_: FormState, form: FormData): Promise<
   } catch (e) {
     return { ok: false, message: (e as Error).message };
   }
+}
+
+export async function issueActivationAction(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireStaff("manager");
+  if (process.env.NLIGHT_MANUAL_BETA !== "1") return { ok: false, message: "Beta is disabled." };
+  const code = issueMemberActivation(db(), user.id, String(form.get("code") ?? ""));
+  if (!code) return { ok: false, message: "This member is not eligible for activation." };
+  return { ok: true, message: "One-time code (valid 30 minutes): " + code };
 }

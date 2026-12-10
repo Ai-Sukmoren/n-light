@@ -259,6 +259,12 @@ DROP TABLE stock_movements;
 ALTER TABLE stock_movements_v2 RENAME TO stock_movements;
 `,
   },
+  { id: "member-activation-beta-v1", sql: `CREATE TABLE member_activations (
+    member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_ms INTEGER NOT NULL,
+    manager_id INTEGER NOT NULL REFERENCES users(id)
+  ) STRICT;` },
 ];
 
 function ensureTable(db: DatabaseSync) {
