@@ -6,7 +6,7 @@ const basePath = process.env.STOREFRONT_BASE_PATH ?? "";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
-  transpilePackages: ["@nlight/catalog", "@nlight/db"],
+  transpilePackages: ["@nlight/catalog", "@nlight/db", "@nlight/comp"],
   basePath,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   poweredByHeader: false,

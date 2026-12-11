@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { formatBv, formatPv } from "@nlight/catalog/points";
 import { db, memberStatement, myCollections } from "@nlight/db/public";
+import { academyCopy } from "@/lib/academy";
 import { MemberCard } from "@/components/MemberCard";
 import { getT } from "@/lib/i18n/server";
 import { formatDate, formatPrice } from "@/lib/i18n/shared";
@@ -20,6 +21,7 @@ export default async function MemberHome() {
   const dt = (iso: string) => formatDate(iso, lang);
   const st = memberStatement(db(), m.id);
   const collections = myCollections(db(), m.id);
+  const academy = academyCopy(lang).homeCard;
   return (
     <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
       <div className="grid items-center gap-8 sm:grid-cols-[1fr_minmax(0,20rem)]">
@@ -50,6 +52,14 @@ export default async function MemberHome() {
           <p className="text-sm text-ink/65">{t.points} {M.afterReturns}</p>
           <p className="mt-1 text-2xl font-bold text-forest" data-testid="member-points">PV {formatPv(st.pvDeciTotal)} · BV {formatBv(st.bvTotal)}</p>
         </div>
+      </section>
+
+      <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-champagne/60 bg-champagne-100 p-4" aria-labelledby="academy-link-title">
+        <div>
+          <h2 id="academy-link-title" className="font-bold text-forest">{academy.title}</h2>
+          <p className="text-sm text-ink/70">{academy.body}</p>
+        </div>
+        <Link href="/member/academy" className="inline-flex min-h-11 items-center rounded-full bg-forest px-5 font-bold text-ivory" data-testid="academy-link">{academy.cta}</Link>
       </section>
 
       <section className="mt-8">

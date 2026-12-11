@@ -12,7 +12,8 @@
     "react-dom": "19.3.1",
     "@nlight/catalog": "*",
     "three": "0.187.0",
-    "@nlight/db": "*"
+    "@nlight/db": "*",
+    "@nlight/comp": "*"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",
