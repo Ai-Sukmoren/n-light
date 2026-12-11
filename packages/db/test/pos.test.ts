@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { openDb, migrate, upsertStaffUser, staffLogin, staffFromSession, createMember, checkout, createReturn, getSale,
+import { openDb, migrate, upsertStaffUser, staffLogin, staffFromSession, createMember, checkout, quoteSale, createReturn, getSale,
   dailySummary, receiveStock, setCountedStock, approveRule, todayInBangkok, SaleError, setMemberTier, type PricedItem } from "../src/index.ts";
 import { memberStatement, memberLogin, memberFromSession, createCollection, saveCollection, publishedCollection } from "../src/public.ts";
 import { setMemberPassword } from "../src/members.ts";
@@ -368,4 +368,24 @@ test("member statement shows the sale-time BV/PV, reverses on returns", () => {
   assert.equal(after.pvDeciTotal, 30);
   // A member never sees another member's points.
   assert.equal(memberStatement(db, seller.id + 1).rows.length, 0);
+});
+
+test("member quote matches receipt; stale quote does not record a sale", () => {
+  const { db, cashier, buyer } = setup();
+  const cart = { lines: [{ sku: "SOAP", qty: 2 }], priceOf, customerMemberCode: buyer.code };
+  const q = quoteSale(db, cart);
+  assert.deepEqual(q, { subtotal: 13000, discount: 1300, total: 11700 });
+  assert.equal(count(db, "SELECT COUNT(*) n FROM sales"), 0);
+  const input = { ...cart, idempotencyKey: randomUUID(), cashier, expectedTotalSatang: q.total,
+    payment: { method: "cash" as const, cashReceivedSatang: q.total } };
+  const changedPrice = (sku: string) => ({ ...priceOf(sku), priceSatang: 6400 });
+  assert.throws(() => checkout(db, { ...input, priceOf: changedPrice }), { code: "price_changed" });
+  assert.equal(count(db, "SELECT COUNT(*) n FROM sales"), 0);
+  assert.equal(qty(db, "SOAP"), 10);
+  const sale = checkout(db, input);
+  assert.equal(getSale(db, sale.receiptNo)?.total_satang, q.total);
+  assert.equal(getSale(db, sale.receiptNo)?.change_satang, 0);
+  assert.equal(qty(db, "SOAP"), 8);
+  assert.deepEqual(checkout(db, { ...input, priceOf: changedPrice }), { ...sale, duplicate: true });
+  assert.equal(count(db, "SELECT COUNT(*) n FROM sales"), 1);
 });

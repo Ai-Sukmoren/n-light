@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
 import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
 import { normalize } from "@nlight/catalog/search";
-import { checkoutAction, lookupMemberAction } from "@/app/actions";
+import { checkoutAction, lookupMemberAction, quoteAction } from "@/app/actions";
 
 type Item = {
   sku: string;
@@ -43,6 +43,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const [names, setNames] = useState<{ customer?: string | null; seller?: string | null }>({});
   const [method, setMethod] = useState<"cash" | "transfer">("cash");
   const [cash, setCash] = useState("");
+  const [quote, setQuote] = useState<{ subtotal: number; discount: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // One key per cart content: a double-click or retry reuses it, so the server records the sale once.
@@ -52,6 +53,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
 
   const changed = () => {
     setKey(newKey());
+    setQuote(null);
     setError(null);
   };
 
@@ -91,8 +93,8 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   }
 
   const subtotal = lines.reduce((a, l) => a + (bySku.get(l.sku.toUpperCase())?.priceSatang ?? 0) * l.qty, 0);
-  // Display estimate only — server applies tier caps. Managers still see the same list prices until checkout.
-  const total = Math.round(subtotal);
+  // The list price is only an estimate; do not accept payment until server pricing returns.
+  const total = quote?.total ?? null;
   // Points use the same functions as checkout, so the cart preview equals the receipt. Discounts never reduce them.
   const pointLines = lines.flatMap((l) => {
     const i = bySku.get(l.sku.toUpperCase());
@@ -101,7 +103,20 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const pointTotals = cartPointsTotals(pointLines);
   const hasSimulation = lines.some((l) => bySku.get(l.sku.toUpperCase())?.simulationOnly);
   const cashSatang = toSatang(cash);
-  const change = method === "cash" && cashSatang !== null && !Number.isNaN(cashSatang) ? cashSatang - total : null;
+  const change = method === "cash" && cashSatang !== null && total !== null && Number.isSafeInteger(cashSatang) ? cashSatang - total : null;
+
+  function checkTotal() {
+    setError(null);
+    start(async () => {
+      try {
+        const r = await quoteAction({ lines, customerMemberCode: customer });
+        if (r.ok) setQuote(r);
+        else setError(r.error);
+      } catch {
+        setError("ตรวจยอดไม่ได้ กรุณาลองอีกครั้ง");
+      }
+    });
+  }
 
   async function check(which: "customer" | "seller", code: string) {
     const name = code.trim() ? await lookupMemberAction(code) : undefined;
@@ -111,18 +126,23 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   function submit() {
     setError(null);
     if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
-    if (method === "cash" && (cashSatang === null || Number.isNaN(cashSatang) || cashSatang < total))
+    if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
+    if (method === "cash" && (cashSatang === null || !Number.isSafeInteger(cashSatang) || cashSatang < total))
       return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
     start(async () => {
       try {
         const r = await checkoutAction({
           idempotencyKey: key,
+          expectedTotalSatang: total,
           lines,
           payment: { method, cashReceivedSatang: method === "cash" ? cashSatang : null },
           customerMemberCode: customer,
           sellingMemberCode: seller,
         });
-        if (!r.ok) return setError(r.error);
+        if (!r.ok) {
+          if (r.refreshQuote) setQuote(null);
+          return setError(r.error);
+        }
         router.push(`/receipt/${r.receiptNo}?new=1${r.duplicate ? "&dup=1" : ""}`);
       } catch {
         // Network or server failure: the cart and its key are kept, so pressing again cannot double-charge.
@@ -134,7 +154,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const input = "mt-1 w-full rounded-lg border border-forest/25 bg-white px-3 py-2";
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
+    <fieldset disabled={pending} className="grid min-w-0 gap-5 lg:grid-cols-[1fr_380px]">
       <section aria-label="ค้นหาสินค้า">
         <label className="block text-sm font-medium">
           ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
@@ -252,7 +272,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
             <div className="mt-1 flex gap-2">
               {(["cash", "transfer"] as const).map((m) => (
                 <label key={m} className={`flex-1 cursor-pointer rounded-full px-3 py-2 text-center ring-1 ${method === m ? "bg-forest text-ivory ring-forest" : "ring-forest/30"}`}>
-                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => setMethod(m)} className="sr-only" />
+                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setError(null); }} className="sr-only" />
                   {m === "cash" ? "เงินสด" : "โอนเงิน"}
                 </label>
               ))}
@@ -267,24 +287,25 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         </div>
 
         <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
-          <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(total)}</dd></div>
-          <div className="flex justify-between text-lg font-bold text-forest"><dt>ประมาณการยอด</dt><dd data-testid="total">{formatBaht(Math.max(total, 0))}</dd></div>
+          <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(quote?.subtotal ?? Math.round(subtotal))}</dd></div>
+          {quote && <div className="flex justify-between"><dt>ส่วนลด</dt><dd>{formatBaht(quote.discount)}</dd></div>}
+          <div className="flex justify-between text-lg font-bold text-forest"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(pointTotals.pvDeci)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(pointTotals.bv)}</dd></div>
           <p className="text-xs text-ink/60">PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
-          {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน (โดยประมาณ)</dt><dd>{formatBaht(change)}</dd></div>}
+          {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน</dt><dd>{formatBaht(change)}</dd></div>}
         </dl>
 
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <button
-          onClick={submit}
+          onClick={total === null ? checkTotal : submit}
           disabled={pending || lines.length === 0}
           className="mt-4 w-full rounded-full bg-forest py-3 text-lg font-medium text-ivory disabled:opacity-50"
           data-testid="checkout"
         >
-          {pending ? "กำลังบันทึก…" : "ยืนยันการขาย"}
+          {pending ? "กำลังดำเนินการ…" : total === null ? "ตรวจยอดชำระ" : "ยืนยันการขาย"}
         </button>
       </section>
-    </div>
+    </fieldset>
   );
 }

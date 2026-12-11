@@ -30,6 +30,8 @@ export type PricedItem = {
 export type CheckoutInput = {
   idempotencyKey: string;
   cashier: { id: number; role: Role };
+  /** Reject a new sale if the amount shown at the register is no longer current. */
+  expectedTotalSatang?: number;
   lines: { sku: string; qty: number }[];
   /** Authoritative price lookup (the shared product list). Client-sent prices are never used. */
   priceOf: (sku: string) => PricedItem | undefined;
@@ -73,6 +75,23 @@ export function checkout(db: Db, input: CheckoutInput): { saleId: number; receip
     | undefined;
   if (existing) return { saleId: existing.id, receiptNo: existing.receipt_no, duplicate: true };
 
+  const { priced, subtotal, discount, total } = priceCheckout(db, input);
+
+  if (input.expectedTotalSatang !== undefined && input.expectedTotalSatang !== total) {
+    throw new SaleError("ยอดชำระเปลี่ยน กรุณาตรวจยอดใหม่ก่อนรับเงิน", "price_changed");
+  }
+
+  return recordCheckout(db, input, { priced, subtotal, discount, total });
+}
+
+export type SaleQuoteInput = Pick<CheckoutInput, "lines" | "priceOf" | "customerMemberCode" | "costs">;
+
+export function quoteSale(db: Db, input: SaleQuoteInput) {
+  const { subtotal, discount, total } = priceCheckout(db, input);
+  return { subtotal, discount, total };
+}
+
+function priceCheckout(db: Db, input: SaleQuoteInput) {
   const costs = input.costs ?? loadCosts();
 
   // Resolve buyer tier before pricing (fail closed → NONE).
@@ -123,7 +142,10 @@ export function checkout(db: Db, input: CheckoutInput): { saleId: number; receip
   const subtotal = priced.reduce((a, l) => a + l.listLine, 0);
   const discount = priced.reduce((a, l) => a + l.discountSatang, 0);
   const total = subtotal - discount;
+  return { priced, subtotal, discount, total };
+}
 
+function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discount, total }: ReturnType<typeof priceCheckout>) {
   const { method } = input.payment;
   if (method !== "cash" && method !== "transfer") throw new SaleError("วิธีชำระเงินไม่ถูกต้อง", "bad_payment");
   let cashReceived: number | null = null;
