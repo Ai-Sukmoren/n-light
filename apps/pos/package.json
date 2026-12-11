@@ -12,6 +12,7 @@
     "react-dom": "19.3.1",
     "@nlight/catalog": "*",
     "@nlight/db": "*",
+    "@nlight/comp": "*",
     "exceljs": "4.4.0"
   },
   "devDependencies": {

@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   basePath,
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   serverExternalPackages: ["exceljs"],
-  transpilePackages: ["@nlight/catalog", "@nlight/db"],
+  transpilePackages: ["@nlight/catalog", "@nlight/db", "@nlight/comp"],
   poweredByHeader: false,
   experimental: { serverActions: { allowedOrigins } },
   async headers() {

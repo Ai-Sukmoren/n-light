@@ -1,4 +1,5 @@
 export * from "./params.ts";
+export { memberRankReference } from "./rank-reference.ts";
 export * from "./money.ts";
 export type * from "./types.ts";
 export { attribute, attributeSale, nearestBoUpline, type Attributed, type AttributionSource } from "./attribution.ts";

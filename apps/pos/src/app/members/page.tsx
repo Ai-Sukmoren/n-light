@@ -1,4 +1,5 @@
 import { db, listMembers } from "@nlight/db";
+import { RankReference } from "./RankReference";
 import { ActionForm } from "@/components/FormStatus";
 import { thaiDateTime } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
@@ -46,6 +47,7 @@ export default async function MembersPage() {
           </div>
         )}
       </div>
+      {user.role === "manager" && <RankReference />}
       <table className="w-full rounded-2xl bg-white text-sm ring-1 ring-forest/10">
         <thead><tr className="text-left text-ink/70"><th className="p-2 font-normal">รหัส</th><th className="font-normal">ชื่อ</th><th className="font-normal">ผู้แนะนำ</th><th className="font-normal">สถานะ</th><th className="font-normal">หน้าสมาชิก</th><th className="font-normal">สมัครเมื่อ</th></tr></thead>
         <tbody>
