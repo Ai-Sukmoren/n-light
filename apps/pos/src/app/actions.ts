@@ -39,6 +39,9 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
     if (req.payment?.method === "split" && process.env.NLIGHT_ENABLE_SPLIT_TENDER !== "1") {
       return { ok: false, error: "ยังไม่เปิดใช้ชำระแบบเงินสดร่วมกับเงินโอน" };
     }
+    if (req.payment?.method === "card" && process.env.NLIGHT_ENABLE_CARD_TENDER !== "1") {
+      return { ok: false, error: "ยังไม่เปิดใช้บัตรเครดิตใน POS" };
+    }
     const r = checkout(db(), {
       expectedTotalSatang: req.expectedTotalSatang,
       idempotencyKey: String(req.idempotencyKey),
@@ -46,7 +49,7 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
       requireOpenShift: process.env.NLIGHT_REQUIRE_POS_SHIFT === "1",
       lines: (req.lines ?? []).map((l) => ({ sku: String(l.sku), qty: Number(l.qty) })),
       priceOf: await priceLookup(),
-      payment: req.payment?.method === "split" ? req.payment : {
+      payment: req.payment?.method === "split" || req.payment?.method === "card" ? req.payment : {
         method: req.payment?.method,
         cashReceivedSatang: req.payment?.cashReceivedSatang == null ? null : Number(req.payment.cashReceivedSatang),
       },

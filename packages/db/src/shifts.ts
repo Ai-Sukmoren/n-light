@@ -46,16 +46,17 @@ export function shiftTotals(db: Db, shift: PosShift) {
   const money = (table: "returns" | "pos_shift_cash", amount: string, filter: string, value: string) =>
     (db.prepare(`SELECT COALESCE(SUM(${amount}), 0) AS total FROM ${table} WHERE pos_shift_id = ? AND ${filter} = ?`)
       .get(shift.id, value) as { total: number }).total;
-  const { cashSales, transferSales } = db.prepare(`SELECT
+  const { cashSales, transferSales, cardSales } = db.prepare(`SELECT
     COALESCE(SUM(CASE WHEN payment_method='cash' THEN total_satang - COALESCE(split_transfer_satang, 0) END),0) AS cashSales,
-    COALESCE(SUM(CASE WHEN payment_method='transfer' THEN total_satang ELSE COALESCE(split_transfer_satang, 0) END),0) AS transferSales
-    FROM sales WHERE pos_shift_id = ?`).get(shift.id) as { cashSales: number; transferSales: number };
+    COALESCE(SUM(CASE WHEN payment_method='transfer' THEN total_satang ELSE COALESCE(split_transfer_satang, 0) END),0) AS transferSales,
+    COALESCE(SUM(CASE WHEN payment_method='card' THEN total_satang END),0) AS cardSales
+    FROM sales WHERE pos_shift_id = ?`).get(shift.id) as { cashSales: number; transferSales: number; cardSales: number };
   const cashRefunds = money("returns", "refund_total_satang", "refund_method", "cash");
   const transferRefunds = money("returns", "refund_total_satang", "refund_method", "transfer");
   const paidIn = money("pos_shift_cash", "amount_satang", "kind", "paid_in");
   const paidOut = money("pos_shift_cash", "amount_satang", "kind", "paid_out");
   const expected = shift.expected_at_close_satang ?? shift.opening_satang + cashSales - cashRefunds + paidIn - paidOut;
-  return { cashSales, transferSales, cashRefunds, transferRefunds, paidIn, paidOut, expected,
+  return { cashSales, transferSales, cardSales, cashRefunds, transferRefunds, paidIn, paidOut, expected,
     difference: shift.counted_satang === null ? null : shift.counted_satang - expected };
 }
 

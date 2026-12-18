@@ -52,9 +52,10 @@ export function createReturn(db: Db, input: ReturnInput): { returnId: number; re
     const again = found(input.idempotencyKey);
     if (again) return { returnId: again.id, returnNo: again.return_no, duplicate: true };
 
-    const sale = db.prepare("SELECT id, split_transfer_satang FROM sales WHERE receipt_no = ?").get(input.receiptNo.trim().toUpperCase()) as { id: number; split_transfer_satang: number | null } | undefined;
+    const sale = db.prepare("SELECT id, payment_method, split_transfer_satang FROM sales WHERE receipt_no = ?").get(input.receiptNo.trim().toUpperCase()) as { id: number; payment_method: string; split_transfer_satang: number | null } | undefined;
     if (!sale) throw new SaleError("ไม่พบใบเสร็จนี้", "no_sale");
 
+    if (sale.payment_method === "card") throw new SaleError("บิลบัตรเครดิตยังคืนผ่าน POS ไม่ได้ กรุณาติดต่อผู้จัดการและอย่าคืนเป็นเงินสดหรือเงินโอน", "card_refund_unsupported");
     if (sale.split_transfer_satang !== null) throw new SaleError("บิลเงินสดร่วมกับเงินโอนยังคืนผ่าน POS ไม่ได้ กรุณาติดต่อผู้จัดการก่อนคืนเงิน", "split_refund_unsupported");
 
     const shift = openShiftFor(db, input.userId);

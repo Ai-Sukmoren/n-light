@@ -46,6 +46,7 @@ export type CheckoutInput = {
 
 export type SaleTender =
   | { method: "cash" | "transfer"; cashReceivedSatang?: number | null }
+  | { method: "card"; terminalConfirmed: boolean; terminalTotalSatang: number }
   | {
     method: "split";
     cashAmountSatang: number;
@@ -160,13 +161,18 @@ function priceCheckout(db: Db, input: SaleQuoteInput) {
 function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discount, total }: ReturnType<typeof priceCheckout>) {
   const { payment } = input;
   const { method } = payment;
-  if (method !== "cash" && method !== "transfer" && method !== "split") {
+  if (method !== "cash" && method !== "transfer" && method !== "split" && method !== "card") {
     throw new SaleError("วิธีชำระเงินไม่ถูกต้อง", "bad_payment");
   }
   let cashReceived: number | null = null;
   let cashAmount: number | null = null;
   let splitTransfer: number | null = null;
-  if (method === "split") {
+  if (method === "card") {
+    if (payment.terminalConfirmed !== true) throw new SaleError("กรุณายืนยันว่าเครื่องรูดบัตรอนุมัติยอดนี้แล้ว", "card_unconfirmed");
+    if (!Number.isSafeInteger(payment.terminalTotalSatang) || total <= 0 || payment.terminalTotalSatang !== total) {
+      throw new SaleError("ยอดที่เครื่องรูดบัตรไม่ตรงกับยอดสุทธิ กรุณาตรวจสอบก่อนบันทึก", "card_amount");
+    }
+  } else if (method === "split") {
     const cash = payment.cashAmountSatang;
     const transfer = payment.transferAmountSatang;
     if (!Number.isSafeInteger(total) || !Number.isSafeInteger(cash) || !Number.isSafeInteger(transfer)
@@ -263,7 +269,7 @@ function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discou
 
 export type SaleDetail = {
   id: number; receipt_no: string; created_at: string; subtotal_satang: number; discount_satang: number; total_satang: number;
-  payment_method: "cash" | "transfer" | "split"; split_transfer_satang: number | null; cash_received_satang: number | null; change_satang: number | null;
+  payment_method: "cash" | "transfer" | "split" | "card"; split_transfer_satang: number | null; cash_received_satang: number | null; change_satang: number | null;
   cashier_name: string; customer_code: string | null; seller_code: string | null; seller_name: string | null;
   lines: {
     id: number; line_no: number; sku: string; name: string; size: string;

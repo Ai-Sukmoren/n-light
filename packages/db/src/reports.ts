@@ -20,10 +20,11 @@ export function dailySummary(db: Db, date: string) {
               COALESCE(SUM(total_satang),0) AS total,
               COALESCE(SUM(CASE WHEN payment_method='cash' THEN total_satang - COALESCE(split_transfer_satang, 0) END),0) AS cash,
               COALESCE(SUM(CASE WHEN payment_method='transfer' THEN total_satang ELSE COALESCE(split_transfer_satang, 0) END),0) AS transfer,
+              COALESCE(SUM(CASE WHEN payment_method='card' THEN total_satang END),0) AS card,
               COALESCE((SELECT SUM(qty) FROM sale_lines l JOIN sales x ON x.id = l.sale_id WHERE x.created_at >= ? AND x.created_at < ?),0) / 100.0 AS units
        FROM sales WHERE created_at >= ? AND created_at < ?`,
     )
-    .get(from, to, from, to) as { count: number; gross: number; discount: number; total: number; cash: number; transfer: number; units: number };
+    .get(from, to, from, to) as { count: number; gross: number; discount: number; total: number; cash: number; transfer: number; card: number; units: number };
   const r = db
     .prepare(
       `SELECT COUNT(*) AS count, COALESCE(SUM(refund_total_satang),0) AS refunds,
