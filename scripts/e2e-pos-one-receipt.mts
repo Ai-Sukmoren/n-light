@@ -81,6 +81,18 @@ try{
  await page.getByRole("checkbox",{name:"มีสต็อก"}).uncheck();
  await categoriesUi.getByRole("button",{name:"ทั้งหมด"}).click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+ for (const viewport of [{width:360,height:640},{width:1280,height:900}]) {
+   await page.setViewportSize(viewport);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth), true, "till has no horizontal page overflow");
+   const narrow = viewport.width < 740;
+   assert.equal(await page.getByTestId("cart-jump").isVisible(),narrow);
+   const catalog = await page.locator(".nl-products").boundingBox();
+   const ticket = await page.locator("#pos-cart").boundingBox();
+   assert.ok(catalog && ticket);
+   assert.equal(ticket.x >= catalog.x + catalog.width, !narrow, "catalog and cart follow viewport layout");
+   if (!narrow) await page.screenshot({path:join(out,"n-light-register-desktop-qa.png"),fullPage:true});
+ }
+ await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:join(out,"n-light-register-qa.png"),fullPage:true});
  assert.ok((await page.getByTestId("cart-jump").boundingBox())!.height >= 44);
  await page.getByTestId("cart-jump").tap();

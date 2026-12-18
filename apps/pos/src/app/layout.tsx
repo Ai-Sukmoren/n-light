@@ -18,7 +18,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="th" className={thai.variable}>
       <body className="min-h-dvh font-sans antialiased">
         {user && <PosNav user={user} />}
-        <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
+        <main className="nl-app mx-auto max-w-6xl px-4 py-5">{children}</main>
       </body>
     </html>
   );

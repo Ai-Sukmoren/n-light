@@ -280,7 +280,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         disabled={pending || !ready || recovery === "check" || recovery === "retry"}
         onLock={setParkLocked} onPark={() => replaceCart([], newKey())} onResume={replaceCart}
         onSold={() => { keepAttempt.current = true; remember(lines, key, true); setRecovery("check"); }} />
-      <fieldset disabled={pending || !ready || parkLocked} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
+      <fieldset disabled={pending || !ready || parkLocked} className="nl-register grid min-w-0 gap-4">
       {recovery !== "none" && (
         <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
           <p role="status">{recovery === "check"
@@ -300,12 +300,12 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           )}
         </aside>
       )}
-      <section aria-label="ค้นหาสินค้า">
-        <div className="mb-4 flex items-end justify-between gap-2">
-          <div><p className="text-xs font-bold tracking-widest text-forest-700">N·LIGHT POS</p>
-            <h1 className="text-2xl font-bold text-neutral-950">ขายหน้าร้าน</h1></div>
-          <a href="#pos-cart" className="flex min-h-11 items-center rounded-xl bg-neutral-950 px-3 text-sm font-bold text-white lg:hidden"
-            data-testid="cart-jump">บิล · {lines.length} รายการ</a>
+      <section className="nl-products" aria-label="ค้นหาสินค้า">
+        <div className="nl-toolbar">
+          <div><p className="text-xs font-bold tracking-widest text-white/85">N·LIGHT POS</p>
+            <h1 className="text-xl font-bold text-white">ขายหน้าร้าน</h1></div>
+          <a href="#pos-cart" className="nl-cart-bar"
+            data-testid="cart-jump"><span>บิล · {lines.length} รายการ</span><span className="tnum">{formatBaht(total ?? Math.round(subtotal))}</span></a>
         </div>
         {!displayClosed && (
           <div className="mb-3">
@@ -319,7 +319,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
             }} />
           </div>
         )}
-        <label className="block text-sm font-medium">
+        <label className="nl-search block text-sm font-medium">
           ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
           <input
             ref={search}
@@ -341,30 +341,30 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           />
         </label>
         {notice && <p className="mt-2 text-sm text-amber-800">{notice}</p>}
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="หมวดสินค้า">
+        <div className="nl-category" role="group" aria-label="หมวดสินค้า">
           {[{ slug: "all" as const, name: "ทั้งหมด" }, ...categoryChoices].map((c) => (
             <button key={c.slug} type="button" onClick={() => changeCategory(c.slug)} aria-pressed={category === c.slug}
-              className={"min-h-11 rounded-xl border px-3 text-sm font-medium " + (category === c.slug ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-400 bg-white text-neutral-950")}>
+              className="nl-category-tab">
               {c.name}
             </button>
           ))}
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-neutral-400 bg-white px-3 text-sm">
+          <label className="nl-stock-toggle">
             <input type="checkbox" checked={inStockOnly} onChange={(e) => { setInStockOnly(e.target.checked); setVisibleCount(24); }} className="size-5 accent-neutral-950" />
             มีสต็อก
           </label>
         </div>
-        <p className="mt-3 text-sm text-neutral-700" role="status" data-testid="catalog-count">
+        <p className="nl-result-count" role="status" data-testid="catalog-count">
           {visibleItems.length ? "พบ " + visibleItems.length + " รายการ" : "ไม่พบสินค้า ลองเปลี่ยนคำค้นหาหรือหมวดสินค้า"}
         </p>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        <ul className="nl-catalog">
           {visibleItems.slice(0, visibleCount).map((i) => (
             <li key={i.sku}>
               <button
                 onClick={() => add(i.sku)}
                 disabled={i.stock <= 0}
-                className="flex min-h-20 w-full items-start justify-between gap-2 rounded-xl border border-neutral-300 bg-white p-3 text-left hover:border-neutral-950 disabled:bg-neutral-100"
+                className="nl-product" data-lane={categoryChoices.findIndex((c) => c.slug === i.category) % 5}
               >
-                <span className="min-w-0 break-words">
+                <span className="nl-product-title min-w-0 break-words">
                   <span className="block font-bold text-neutral-950">{i.name}</span>
                   <span className="block text-xs text-ink/60">
                     {i.sku} · {i.size}
@@ -372,7 +372,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
                     {i.simulationOnly && " · จำลอง"}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="nl-product-meta tnum">
                   <span className="block font-bold">{formatBaht(i.priceSatang)}</span>
                   <span className="block text-xs text-forest-700" data-testid="pick-points">
                     PV {formatPv(i.pvDeci)} · BV {formatBv(i.bv)}
@@ -392,7 +392,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         )}
       </section>
 
-      <section aria-label="ตะกร้า" id="pos-cart" className="min-w-0 scroll-mt-3 rounded-2xl border border-neutral-300 bg-white p-4 lg:sticky lg:top-4 lg:self-start">
+      <section aria-label="ตะกร้า" id="pos-cart" className="nl-ticket min-w-0 scroll-mt-3 bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-neutral-950">บิลปัจจุบัน</h2>
           <span className="rounded-lg bg-neutral-100 px-2 py-1 text-xs font-semibold">{lines.length} รายการ</span>
@@ -475,7 +475,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
           <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(quote?.subtotal ?? Math.round(subtotal))}</dd></div>
           {quote && <div className="flex justify-between"><dt>ส่วนลด</dt><dd>{formatBaht(quote.discount)}</dd></div>}
-          <div className="flex justify-between text-lg font-bold text-forest"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
+          <div className="nl-amount tnum flex justify-between text-lg font-bold"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(pointTotals.pvDeci)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(pointTotals.bv)}</dd></div>
           <p className="text-xs text-ink/60">PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
