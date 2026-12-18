@@ -8,6 +8,7 @@ export function PosNav({ user }: { user: StaffUser }) {
     { href: "/returns", label: "คืนสินค้า" },
     { href: "/stock", label: "สต็อก" },
     { href: "/members", label: "สมาชิก" },
+    { href: "/shifts", label: "กะขาย" },
     ...(user.role === "manager" ? [{ href: "/reports", label: "สรุปยอด" }] : []),
   ];
   return (

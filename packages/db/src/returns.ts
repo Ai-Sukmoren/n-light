@@ -1,11 +1,13 @@
 import { type Db, nowIso, tx } from "./connection.ts";
 import { reverseForReturnLine } from "./credits.ts";
 import { SaleError } from "./sales.ts";
+import { openShiftFor } from "./shifts.ts";
 
 export type ReturnInput = {
   idempotencyKey: string;
   receiptNo: string;
   userId: number;
+  requireOpenShift?: boolean;
   reason: string;
   refundMethod: "cash" | "transfer";
   /** qty is in display units (pieces or grams); converted to centi-units internally. */
@@ -53,6 +55,8 @@ export function createReturn(db: Db, input: ReturnInput): { returnId: number; re
     const sale = db.prepare("SELECT id FROM sales WHERE receipt_no = ?").get(input.receiptNo.trim().toUpperCase()) as { id: number } | undefined;
     if (!sale) throw new SaleError("ไม่พบใบเสร็จนี้", "no_sale");
 
+    const shift = openShiftFor(db, input.userId);
+    if (!shift && input.requireOpenShift) throw new SaleError("กรุณาเปิดกะก่อนคืนเงิน", "shift_required");
     const at = nowIso();
     const lines = wanted.map((w) => {
       const l = db
@@ -92,10 +96,10 @@ export function createReturn(db: Db, input: ReturnInput): { returnId: number; re
 
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO returns (idempotency_key, sale_id, handled_by_user_id, reason, refund_method, refund_total_satang, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO returns (idempotency_key, sale_id, handled_by_user_id, reason, refund_method, refund_total_satang, created_at, pos_shift_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(input.idempotencyKey, sale.id, input.userId, input.reason.trim(), input.refundMethod, total, at);
+      .run(input.idempotencyKey, sale.id, input.userId, input.reason.trim(), input.refundMethod, total, at, shift?.id ?? null);
     const returnId = Number(lastInsertRowid);
     const no = returnNo(returnId);
     db.prepare("UPDATE returns SET return_no = ? WHERE id = ?").run(no, returnId);

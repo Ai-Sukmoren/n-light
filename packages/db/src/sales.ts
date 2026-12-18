@@ -12,6 +12,7 @@ import { loadCosts } from "./costs.ts";
 import { accrueForSale } from "./credits.ts";
 import { findMember, memberTier } from "./members.ts";
 import type { Role } from "./staff.ts";
+import { openShiftFor } from "./shifts.ts";
 
 /** What the POS knows about a SKU from the product list at checkout time. */
 export type PricedItem = {
@@ -32,6 +33,7 @@ export type CheckoutInput = {
   cashier: { id: number; role: Role };
   /** Reject a new sale if the amount shown at the register is no longer current. */
   expectedTotalSatang?: number;
+  requireOpenShift?: boolean;
   lines: { sku: string; qty: number }[];
   /** Authoritative price lookup (the shared product list). Client-sent prices are never used. */
   priceOf: (sku: string) => PricedItem | undefined;
@@ -173,15 +175,17 @@ function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discou
       const customerId = memberId(input.customerMemberCode, "สมาชิกผู้ซื้อ");
       const sellerId = memberId(input.sellingMemberCode, "สมาชิกผู้ขาย");
 
+      const shift = openShiftFor(db, input.cashier.id);
+      if (!shift && input.requireOpenShift) throw new SaleError("กรุณาเปิดกะก่อนขาย", "shift_required");
       const at = nowIso();
       const { lastInsertRowid } = db
         .prepare(
           `INSERT INTO sales (idempotency_key, cashier_user_id, customer_member_id, selling_member_id, subtotal_satang,
-             discount_satang, total_satang, payment_method, cash_received_satang, change_satang, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             discount_satang, total_satang, payment_method, cash_received_satang, change_satang, created_at, pos_shift_id)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(input.idempotencyKey, input.cashier.id, customerId, sellerId, subtotal, discount, total, method, cashReceived,
-          cashReceived === null ? null : cashReceived - total, at);
+          cashReceived === null ? null : cashReceived - total, at, shift?.id ?? null);
       const saleId = Number(lastInsertRowid);
       const no = receiptNo(saleId);
       db.prepare("UPDATE sales SET receipt_no = ? WHERE id = ?").run(no, saleId);
