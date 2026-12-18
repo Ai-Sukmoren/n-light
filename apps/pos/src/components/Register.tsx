@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
 import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
+import { categoriesIn, type CategorySlug } from "@nlight/catalog/categories";
 import { normalize } from "@nlight/catalog/search";
 import { checkoutAction, lookupMemberAction, quoteAction, recoverCheckoutAction } from "@/app/actions";
 import { decodeCartDraft } from "@/lib/cart-recovery";
@@ -11,6 +12,7 @@ import { decodeCartDraft } from "@/lib/cart-recovery";
 type Item = {
   sku: string;
   name: string;
+  category: CategorySlug;
   size: string;
   priceSatang: number;
   /** Purchase points per unit (per gram for flowers), same snapshot the sale stores. PV is in tenths. */
@@ -37,6 +39,10 @@ function toSatang(text: string): number | null {
 export function Register({ items, isManager, staffId }: { items: Item[]; isManager: boolean; staffId: number }) {
   const router = useRouter();
   const bySku = useMemo(() => new Map(items.map((i) => [i.sku.toUpperCase(), i])), [items]);
+  const [category, setCategory] = useState<CategorySlug | "all">("all");
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(24);
+  const categoryChoices = useMemo(() => categoriesIn(items), [items]);
   const [query, setQuery] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [customer, setCustomer] = useState("");
@@ -128,8 +134,14 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
   const matches = useMemo(() => {
     const q = normalize(query);
     if (!q) return [];
-    return items.filter((i) => normalize(i.name).includes(q) || normalize(i.sku).includes(q)).slice(0, 8);
+    return items.filter((i) => normalize(i.name).includes(q) || normalize(i.sku).includes(q));
   }, [query, items]);
+
+  const visibleItems = (normalize(query) ? matches : items).filter((i) =>
+    (category === "all" || i.category === category) && (!inStockOnly || i.stock > 0));
+  const changeCategory = (value: CategorySlug | "all") => {
+    setCategory(value); setVisibleCount(24); setNotice(null);
+  };
 
   function add(sku: string) {
     const item = bySku.get(sku.toUpperCase());
@@ -144,7 +156,7 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
     setQuery("");
     setNotice(null);
     changed();
-    search.current?.focus();
+    if (window.matchMedia("(pointer: fine)").matches) search.current?.focus();
   }
 
   function setQty(sku: string, qty: number) {
@@ -155,9 +167,13 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
   /** Enter in the search box: an exact SKU (typed or scanned) or a single match is added. */
   function onEnter() {
     const exact = bySku.get(query.trim().toUpperCase());
-    if (exact) return add(exact.sku);
-    if (matches.length === 1) return add(matches[0].sku);
-    setNotice(matches.length ? "พบหลายรายการ แตะเลือกสินค้าจากรายการด้านล่าง" : `ไม่พบสินค้า “${query.trim()}”`);
+    if (exact) {
+      if (exact.stock <= 0) return setNotice("สินค้านี้หมดสต็อก");
+      changeCategory("all"); // Scanned SKUs always resolve, even with another category selected.
+      return add(exact.sku);
+    }
+    if (visibleItems.length === 1 && visibleItems[0].stock > 0 && normalize(query)) return add(visibleItems[0].sku);
+    setNotice(visibleItems.length ? "พบหลายรายการ แตะเลือกสินค้าจากรายการด้านล่าง" : `ไม่พบสินค้า “${query.trim()}”`);
   }
 
   const subtotal = lines.reduce((a, l) => a + (bySku.get(l.sku.toUpperCase())?.priceSatang ?? 0) * l.qty, 0);
@@ -226,10 +242,10 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
     });
   }
 
-  const input = "mt-1 w-full rounded-lg border border-forest/25 bg-white px-3 py-2";
+  const input = "mt-1 min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 py-2 text-base";
 
   return (
-    <fieldset disabled={pending || !ready} className="grid min-w-0 gap-5 lg:grid-cols-[1fr_380px]">
+    <fieldset disabled={pending || !ready} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
       {recovery !== "none" && (
         <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
           <p role="status">{recovery === "check"
@@ -250,14 +266,20 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
         </aside>
       )}
       <section aria-label="ค้นหาสินค้า">
+        <div className="mb-4 flex items-end justify-between gap-2">
+          <div><p className="text-xs font-bold tracking-widest text-forest-700">N·LIGHT POS</p>
+            <h1 className="text-2xl font-bold text-neutral-950">ขายหน้าร้าน</h1></div>
+          <a href="#pos-cart" className="flex min-h-11 items-center rounded-xl bg-neutral-950 px-3 text-sm font-bold text-white lg:hidden"
+            data-testid="cart-jump">บิล · {lines.length} รายการ</a>
+        </div>
         <label className="block text-sm font-medium">
           ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
           <input
             ref={search}
-            autoFocus
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
+              setVisibleCount(24);
               setNotice(null);
             }}
             onKeyDown={(e) => {
@@ -267,21 +289,36 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
               }
             }}
             placeholder="เช่น สบู่ หรือ SAMPLE-S001"
-            className="mt-1 w-full rounded-xl border border-forest/30 bg-white px-4 py-3 text-lg"
+            className="mt-1 w-full rounded-xl border border-neutral-400 bg-white px-4 py-3 text-base"
             data-testid="pos-search"
           />
         </label>
         {notice && <p className="mt-2 text-sm text-amber-800">{notice}</p>}
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {(query ? matches : items.slice(0, 12)).map((i) => (
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="หมวดสินค้า">
+          {[{ slug: "all" as const, name: "ทั้งหมด" }, ...categoryChoices].map((c) => (
+            <button key={c.slug} type="button" onClick={() => changeCategory(c.slug)} aria-pressed={category === c.slug}
+              className={"min-h-11 rounded-xl border px-3 text-sm font-medium " + (category === c.slug ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-400 bg-white text-neutral-950")}>
+              {c.name}
+            </button>
+          ))}
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-neutral-400 bg-white px-3 text-sm">
+            <input type="checkbox" checked={inStockOnly} onChange={(e) => { setInStockOnly(e.target.checked); setVisibleCount(24); }} className="size-5 accent-neutral-950" />
+            มีสต็อก
+          </label>
+        </div>
+        <p className="mt-3 text-sm text-neutral-700" role="status" data-testid="catalog-count">
+          {visibleItems.length ? "พบ " + visibleItems.length + " รายการ" : "ไม่พบสินค้า ลองเปลี่ยนคำค้นหาหรือหมวดสินค้า"}
+        </p>
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {visibleItems.slice(0, visibleCount).map((i) => (
             <li key={i.sku}>
               <button
                 onClick={() => add(i.sku)}
                 disabled={i.stock <= 0}
-                className="flex w-full items-start justify-between gap-3 rounded-xl bg-white p-3 text-left ring-1 ring-forest/10 hover:ring-forest/40 disabled:opacity-50"
+                className="flex min-h-20 w-full items-start justify-between gap-2 rounded-xl border border-neutral-300 bg-white p-3 text-left hover:border-neutral-950 disabled:bg-neutral-100"
               >
-                <span>
-                  <span className="block font-medium">{i.name}</span>
+                <span className="min-w-0 break-words">
+                  <span className="block font-bold text-neutral-950">{i.name}</span>
                   <span className="block text-xs text-ink/60">
                     {i.sku} · {i.size}
                     {!i.public && " · ขายเฉพาะหน้าร้าน"}
@@ -302,10 +339,17 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
             </li>
           ))}
         </ul>
+        {visibleCount < visibleItems.length && (
+          <button type="button" className="mt-3 min-h-11 w-full rounded-xl border border-neutral-400 bg-white font-semibold"
+            onClick={() => setVisibleCount((n) => n + 24)}>ดูสินค้าเพิ่ม ({visibleItems.length - visibleCount})</button>
+        )}
       </section>
 
-      <section aria-label="ตะกร้า" className="rounded-2xl bg-white p-4 ring-1 ring-forest/10 lg:sticky lg:top-4 lg:self-start">
-        <h2 className="font-bold text-forest">ตะกร้า</h2>
+      <section aria-label="ตะกร้า" id="pos-cart" className="min-w-0 scroll-mt-3 rounded-2xl border border-neutral-300 bg-white p-4 lg:sticky lg:top-4 lg:self-start">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-neutral-950">บิลปัจจุบัน</h2>
+          <span className="rounded-lg bg-neutral-100 px-2 py-1 text-xs font-semibold">{lines.length} รายการ</span>
+        </div>
         {isManager && (
           <p className="mt-1 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
         )}
@@ -323,8 +367,8 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
                     <span>{i.name}</span>
                     <span className="font-medium">{formatBaht(Math.round(i.priceSatang * l.qty))}</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-sm">
-                    <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty - step).toFixed(2)))} className="size-8 rounded-full ring-1 ring-forest/30">−</button>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                    <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty - step).toFixed(2)))} className="size-11 shrink-0 rounded-xl border border-neutral-400 font-bold">−</button>
                     <input
                       aria-label={`จำนวน ${i.name}`}
                       inputMode="decimal"
@@ -333,9 +377,9 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
                         const v = Number(e.target.value);
                         setQty(l.sku, Number.isFinite(v) ? v : 0);
                       }}
-                      className="w-16 rounded border border-forest/25 py-1 text-center"
+                      className="h-11 w-14 rounded-lg border border-neutral-400 text-center text-base"
                     />
-                    <button aria-label={`เพิ่ม ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty + step).toFixed(2)))} className="size-8 rounded-full ring-1 ring-forest/30">+</button>
+                    <button aria-label={`เพิ่ม ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty + step).toFixed(2)))} className="size-11 shrink-0 rounded-xl border border-neutral-400 font-bold">+</button>
                     <span className="text-xs text-ink/60">× {formatBaht(i.priceSatang)}</span>
                     {l.qty > i.stock && <span className="text-xs text-red-700">เกินสต็อก ({i.stock})</span>}
                   </div>
@@ -365,7 +409,7 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
             <legend>ชำระเงิน</legend>
             <div className="mt-1 flex gap-2">
               {(["cash", "transfer"] as const).map((m) => (
-                <label key={m} className={`flex-1 cursor-pointer rounded-full px-3 py-2 text-center ring-1 ${method === m ? "bg-forest text-ivory ring-forest" : "ring-forest/30"}`}>
+                <label key={m} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-3 py-2 text-center ring-1 ${method === m ? "bg-neutral-950 text-white ring-neutral-950" : "ring-forest/30"}`}>
                   <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setError(null); }} className="sr-only" />
                   {m === "cash" ? "เงินสด" : "โอนเงิน"}
                 </label>
@@ -394,7 +438,7 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
         <button
           onClick={total === null ? checkTotal : submit}
           disabled={pending || recovery === "check" || lines.length === 0}
-          className="mt-4 w-full rounded-full bg-forest py-3 text-lg font-medium text-ivory disabled:opacity-50"
+          className="mt-4 min-h-12 w-full rounded-xl bg-neutral-950 py-3 text-lg font-bold text-white disabled:opacity-50"
           data-testid="checkout"
         >
           {pending ? "กำลังดำเนินการ…" : total === null ? "ตรวจยอดชำระ" : "ยืนยันการขาย"}

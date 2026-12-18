@@ -13,6 +13,7 @@ export default async function SellPage({ searchParams }: { searchParams: Promise
   const items = products.map((p) => ({
     sku: p.sku,
     name: p.name,
+    category: p.category,
     size: p.size,
     priceSatang: p.priceSatang,
     bv: p.bv,

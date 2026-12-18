@@ -27,10 +27,14 @@ sheet.addRow(Object.keys(COLUMNS).map(k=>({
   sku:"QA-SOAP-001", name:"QA Soap", category:categories[0].slug, size:"1 unit", price:149,
   public:"yes", sample:"no", cannabisFlower:"no", simulationOnly:"no", bv:0, pv:0
 })[k]??""));
+sheet.addRow(Object.keys(COLUMNS).map(k=>({
+  sku:"QA-COMB-002", name:"QA Comb", category:categories[4].slug, size:"1 unit", price:20,
+  public:"yes", sample:"no", cannabisFlower:"no", simulationOnly:"no", bv:0, pv:0
+})[k]??""));
 await workbook.xlsx.writeFile(xlsx);
 const { products } = await readProducts();
 
-const sku = products.find(x=>x.public&&!x.simulationOnly&&x.priceSatang>0);
+const sku = products.find(x=>x.sku==="QA-SOAP-001"&&x.public&&!x.simulationOnly&&x.priceSatang>0);
 assert.ok(sku,"a non-simulation catalog fixture is required");
 const seeded = openDb(dbFile);
 migrate(seeded);
@@ -66,6 +70,19 @@ try{
  const cookie=(await ctx.cookies()).find(x=>x.name==="nlight_staff");
  assert.ok(cookie?.httpOnly && cookie.secure && cookie.path===base);
  console.log("PASS QA cashier: anonymous denied, wrong password denied, correct login via real form");
+ assert.equal(await page.locator("nav a[aria-current=page]").count(),1);
+ const categoriesUi=page.getByRole("group",{name:"หมวดสินค้า"});
+ const comb=page.getByRole("button").filter({hasText:"QA-COMB-002"});
+ await categoriesUi.getByRole("button",{name:categories[4].name}).click();
+ assert.equal(await comb.isDisabled(),true);
+ await page.getByRole("checkbox",{name:"มีสต็อก"}).check();
+ assert.match(await page.getByTestId("catalog-count").innerText(),/ไม่พบสินค้า/);
+ await page.getByRole("checkbox",{name:"มีสต็อก"}).uncheck();
+ await categoriesUi.getByRole("button",{name:"ทั้งหมด"}).click();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+ assert.ok((await page.getByTestId("cart-jump").boundingBox())!.height >= 44);
+ await page.getByTestId("cart-jump").tap();
+ assert.equal(new URL(page.url()).hash,"#pos-cart");
  await search.fill(sku.sku);
  await page.getByRole("button").filter({hasText:sku.sku}).click();
  const wrap=process.env.NLIGHT_QA_RECOVERY==="1";
