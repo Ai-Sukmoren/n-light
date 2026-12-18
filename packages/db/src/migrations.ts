@@ -342,6 +342,20 @@ END;
     claimant TEXT
   ) STRICT;
   CREATE INDEX parked_carts_owner ON parked_carts (owner_id, created_ms) WHERE claimant IS NULL;` },
+  { id: "pos-item-split-v1", sql: `CREATE TABLE pos_item_split_plans (
+    id TEXT PRIMARY KEY,
+    cashier_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE pos_item_split_children (
+    id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL REFERENCES pos_item_split_plans(id),
+    ordinal INTEGER NOT NULL CHECK (ordinal BETWEEN 1 AND 10),
+    basket TEXT NOT NULL CHECK (json_valid(basket)),
+    total_satang INTEGER NOT NULL CHECK (total_satang > 0),
+    UNIQUE(plan_id,ordinal)
+  ) STRICT;
+  CREATE INDEX pos_item_split_owner ON pos_item_split_plans(cashier_id,created_at);` },
 ];
 
 function ensureTable(db: DatabaseSync) {
