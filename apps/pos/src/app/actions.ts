@@ -1,6 +1,6 @@
 "use server";
 
-import { checkout, db, findMember, quoteSale, SaleError } from "@nlight/db";
+import { checkout, db, findMember, quoteSale, SaleError, type SaleTender } from "@nlight/db";
 import { requireStaff } from "@/lib/session";
 import { priceLookup } from "@/lib/products";
 
@@ -8,7 +8,7 @@ export type CheckoutRequest = {
   idempotencyKey: string;
   expectedTotalSatang: number;
   lines: { sku: string; qty: number }[];
-  payment: { method: "cash" | "transfer"; cashReceivedSatang: number | null };
+  payment: SaleTender;
   customerMemberCode: string;
   sellingMemberCode: string;
 };
@@ -36,6 +36,9 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
     if (!Number.isSafeInteger(req.expectedTotalSatang) || req.expectedTotalSatang < 0) {
       return { ok: false, error: "กรุณาตรวจยอดชำระก่อน", refreshQuote: true };
     }
+    if (req.payment?.method === "split" && process.env.NLIGHT_ENABLE_SPLIT_TENDER !== "1") {
+      return { ok: false, error: "ยังไม่เปิดใช้ชำระแบบเงินสดร่วมกับเงินโอน" };
+    }
     const r = checkout(db(), {
       expectedTotalSatang: req.expectedTotalSatang,
       idempotencyKey: String(req.idempotencyKey),
@@ -43,7 +46,7 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
       requireOpenShift: process.env.NLIGHT_REQUIRE_POS_SHIFT === "1",
       lines: (req.lines ?? []).map((l) => ({ sku: String(l.sku), qty: Number(l.qty) })),
       priceOf: await priceLookup(),
-      payment: {
+      payment: req.payment?.method === "split" ? req.payment : {
         method: req.payment?.method,
         cashReceivedSatang: req.payment?.cashReceivedSatang == null ? null : Number(req.payment.cashReceivedSatang),
       },

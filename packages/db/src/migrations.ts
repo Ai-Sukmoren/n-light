@@ -295,6 +295,17 @@ ALTER TABLE returns ADD COLUMN pos_shift_id INTEGER REFERENCES pos_shifts(id);
 CREATE INDEX sales_pos_shift ON sales(pos_shift_id);
 CREATE INDEX returns_pos_shift ON returns(pos_shift_id);
 ` },
+  { id: "pos-split-tender-v1", sql: `
+-- Keep historical cash/transfer rows intact. For mixed tenders, payment_method is the
+-- legacy cash marker; split_transfer_satang is the authoritative mixed-tender flag.
+ALTER TABLE sales ADD COLUMN split_transfer_satang INTEGER CHECK (
+  split_transfer_satang IS NULL OR (
+    payment_method = 'cash' AND split_transfer_satang > 0 AND split_transfer_satang < total_satang
+    AND cash_received_satang IS NOT NULL AND change_satang IS NOT NULL AND change_satang >= 0
+    AND cash_received_satang - change_satang = total_satang - split_transfer_satang
+  )
+);
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {

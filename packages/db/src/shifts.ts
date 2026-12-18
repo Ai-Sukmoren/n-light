@@ -43,11 +43,13 @@ function ownOpenShift(db: Db, userId: number, id: number) {
 }
 
 export function shiftTotals(db: Db, shift: PosShift) {
-  const money = (table: "sales" | "returns" | "pos_shift_cash", amount: string, filter: string, value: string) =>
+  const money = (table: "returns" | "pos_shift_cash", amount: string, filter: string, value: string) =>
     (db.prepare(`SELECT COALESCE(SUM(${amount}), 0) AS total FROM ${table} WHERE pos_shift_id = ? AND ${filter} = ?`)
       .get(shift.id, value) as { total: number }).total;
-  const cashSales = money("sales", "total_satang", "payment_method", "cash");
-  const transferSales = money("sales", "total_satang", "payment_method", "transfer");
+  const { cashSales, transferSales } = db.prepare(`SELECT
+    COALESCE(SUM(CASE WHEN payment_method='cash' THEN total_satang - COALESCE(split_transfer_satang, 0) END),0) AS cashSales,
+    COALESCE(SUM(CASE WHEN payment_method='transfer' THEN total_satang ELSE COALESCE(split_transfer_satang, 0) END),0) AS transferSales
+    FROM sales WHERE pos_shift_id = ?`).get(shift.id) as { cashSales: number; transferSales: number };
   const cashRefunds = money("returns", "refund_total_satang", "refund_method", "cash");
   const transferRefunds = money("returns", "refund_total_satang", "refund_method", "transfer");
   const paidIn = money("pos_shift_cash", "amount_satang", "kind", "paid_in");

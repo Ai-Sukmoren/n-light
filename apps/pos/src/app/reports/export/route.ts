@@ -23,14 +23,14 @@ export async function GET(req: Request) {
   ];
   for (const r of conn.prepare(
     `SELECT s.receipt_no, s.created_at, l.sku, l.name, l.qty, l.unit_price_satang, l.discount_satang, l.line_total_satang,
-            s.payment_method, u.display_name AS cashier, m.member_code AS seller
+            CASE WHEN s.split_transfer_satang IS NOT NULL THEN 'split' ELSE s.payment_method END AS payment_method, u.display_name AS cashier, m.member_code AS seller
      FROM sale_lines l JOIN sales s ON s.id = l.sale_id JOIN users u ON u.id = s.cashier_user_id
      LEFT JOIN members m ON m.id = s.selling_member_id WHERE s.created_at >= ? AND s.created_at < ? ORDER BY s.id, l.line_no`,
   ).all(from, to) as Record<string, string | number | null>[]) {
     sales.addRow({
       receipt: r.receipt_no, time: new Date(String(r.created_at)).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }),
       sku: r.sku, name: r.name, qty: Number(r.qty) / 100, unit: Number(r.unit_price_satang) / 100, disc: Number(r.discount_satang) / 100,
-      total: Number(r.line_total_satang) / 100, pay: r.payment_method === "cash" ? "เงินสด" : "โอน", cashier: r.cashier, seller: r.seller ?? "",
+      total: Number(r.line_total_satang) / 100, pay: r.payment_method === "split" ? "เงินสด + โอน" : r.payment_method === "cash" ? "เงินสด" : "โอน", cashier: r.cashier, seller: r.seller ?? "",
     });
   }
   const rets = wb.addWorksheet("คืนสินค้า");
