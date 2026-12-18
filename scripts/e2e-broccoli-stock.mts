@@ -7,12 +7,20 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { readProducts } from "@nlight/catalog";
+import { readProducts, COLUMNS, SHEET, categories } from "@nlight/catalog";
+import ExcelJS from "exceljs";
 import { migrate, openDb, staffLogin, stockLevels, upsertStaffUser } from "@nlight/db";
 
 const root = path.resolve(import.meta.dirname, "..");
 const pos = path.join(root, "apps/pos");
-const workbook = path.join(root, "data/products.xlsx");
+const dir = mkdtempSync(path.join(tmpdir(), "nlight-mirror-e2e-"));
+const workbook = path.join(dir, "synthetic-products.xlsx");
+const book=new ExcelJS.Workbook(), sheet=book.addWorksheet(SHEET);
+sheet.addRow(Object.values(COLUMNS));
+for(const [sku,name,size] of [["QA-PIECE","QA Piece","1 ชิ้น"],["QA-GRAM","QA Gram","กรัม"]]){
+  sheet.addRow(Object.keys(COLUMNS).map(key=>({sku,name,size,category:categories[0].slug,price:100,public:"no",sample:"no",cannabisFlower:"no",simulationOnly:"no"})[key]??""));
+}
+await book.xlsx.writeFile(workbook);
 const { products } = await readProducts(workbook);
 const piece = products.find(({ size, sample }) => size === "1 ชิ้น" && !sample);
 const gram = products.find(({ size, sample }) => size === "กรัม" && !sample);
@@ -25,7 +33,6 @@ const addr = socket.address();
 assert.ok(addr && typeof addr === "object");
 await new Promise<void>((resolve, reject) => socket.close((err) => err ? reject(err) : resolve()));
 
-const dir = mkdtempSync(path.join(tmpdir(), "nlight-mirror-e2e-"));
 const posDb = path.join(dir, "pos.db");
 const mirrorDb = path.join(dir, "mirror.db");
 const marker = "STOCK-MIRROR-ONLY-TEST";
