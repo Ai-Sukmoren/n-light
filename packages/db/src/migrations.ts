@@ -334,6 +334,14 @@ BEGIN
   DELETE FROM staff_sessions WHERE user_id = NEW.id AND pin_device_id IS NOT NULL;
 END;
 ` },
+  { id: "pos-parked-carts-v1", sql: `CREATE TABLE parked_carts (
+    id TEXT PRIMARY KEY,
+    owner_id INTEGER NOT NULL REFERENCES users(id),
+    basket TEXT NOT NULL CHECK (json_valid(basket)),
+    created_ms INTEGER NOT NULL,
+    claimant TEXT
+  ) STRICT;
+  CREATE INDEX parked_carts_owner ON parked_carts (owner_id, created_ms) WHERE claimant IS NULL;` },
 ];
 
 function ensureTable(db: DatabaseSync) {

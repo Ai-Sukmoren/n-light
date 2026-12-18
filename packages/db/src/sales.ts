@@ -190,6 +190,9 @@ function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discou
 
   try {
     return tx(db, () => {
+      // A parked cart's old attempt key may not be used at another till.
+      if (db.prepare("SELECT 1 FROM parked_carts WHERE id = ?").get(input.idempotencyKey))
+        throw new SaleError("บิลนี้ถูกพักแล้ว เปิดบิลจากรายการบิลพักก่อนรับเงิน", "cart_parked");
       const again = db.prepare("SELECT id, receipt_no FROM sales WHERE idempotency_key = ?").get(input.idempotencyKey) as
         | { id: number; receipt_no: string }
         | undefined;
