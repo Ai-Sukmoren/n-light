@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CustomerDisplay } from "./CustomerDisplay";
+import { ParkedCarts } from "./ParkedCarts";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
 import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
@@ -67,6 +68,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   const keepAttempt = useRef(false);
   const restoredSlot = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [parkLocked, setParkLocked] = useState(false);
   const [recovery, setRecovery] = useState<"none" | "restored" | "check" | "retry">("none");
   const cartSlot = "nlight-pos:cart-v1:" + staffId;
 
@@ -218,7 +220,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   }
 
   function submit() {
-    if (submitting.current || !ready || recovery === "check") return;
+    if (submitting.current || !ready || recovery === "check" || parkLocked) return;
     setError(null);
     if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
     if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
@@ -256,8 +258,29 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
 
   const input = "mt-1 min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 py-2 text-base";
 
+  function replaceCart(cart: Line[], newCartKey: string) {
+    keepAttempt.current = false;
+    remember(cart, newCartKey, false);
+    setKey(newCartKey);
+    setLines(cart);
+    setQuote(null);
+    setCustomer("");
+    setSeller("");
+    setNames({});
+    setCash("");
+    setMethod("cash");
+    setSplit(EMPTY_SPLIT_TENDER);
+    setError(null);
+    setRecovery("none");
+  }
+
   return (
-    <fieldset disabled={pending || !ready} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
+    <>
+      <ParkedCarts staffId={staffId} cartId={key} lines={lines}
+        disabled={pending || !ready || recovery === "check" || recovery === "retry"}
+        onLock={setParkLocked} onPark={() => replaceCart([], newKey())} onResume={replaceCart}
+        onSold={() => { keepAttempt.current = true; remember(lines, key, true); setRecovery("check"); }} />
+      <fieldset disabled={pending || !ready || parkLocked} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
       {recovery !== "none" && (
         <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
           <p role="status">{recovery === "check"
@@ -469,6 +492,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           {pending ? "กำลังดำเนินการ…" : total === null ? "ตรวจยอดชำระ" : "ยืนยันการขาย"}
         </button>
       </section>
-    </fieldset>
+      </fieldset>
+    </>
   );
 }

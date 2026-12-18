@@ -52,7 +52,7 @@ try{
  const { chromium }=await import(pathToFileURL(join(pw,"index.mjs")).href);
  browser=await chromium.launch({headless:true});
  const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
- const page=await ctx.newPage();page.setDefaultTimeout(8500);
+ let page=await ctx.newPage();page.setDefaultTimeout(8500);
  if(process.env.NLIGHT_QA_DEBUG){page.on("response",r=>{if(r.request().method()==="POST")console.log("POST",r.status(),new URL(r.url()).pathname)});page.on("pageerror",e=>console.log("PAGE",e.message));}
  await page.goto(origin+base+"/");await page.waitForURL("**/login");
  assert.equal(await page.getByTestId("open-customer-display").count(),0);
@@ -98,8 +98,8 @@ try{
    await page.goto(origin+base);
  }
  const openDisplay=page.getByTestId("open-customer-display");
- const [display]=await Promise.all([page.waitForEvent("popup"),openDisplay.click()]);
- const customerScreen=display.getByTestId("customer-display");
+ let [display]=await Promise.all([page.waitForEvent("popup"),openDisplay.click()]);
+ let customerScreen=display.getByTestId("customer-display");
  await customerScreen.waitFor();
  assert.equal(display.url(),"about:blank");
  assert.match(await customerScreen.innerText(),/กำลังรอรายการ/);
@@ -114,6 +114,32 @@ try{
  const displayMarkup=await display.locator("html").innerHTML();
  for (const value of [cashierOnlyCode,cashier,"QA Cashier",sku.sku]) assert.ok(!displayMarkup.includes(value));
  await page.getByTestId("seller-code").fill("");
+ if (process.env.NLIGHT_QA_PARK === "1") {
+   const first = page;
+   await first.getByTestId("cash").fill("999");
+   await first.getByTestId("seller-code").fill("QA-CODE-DO-NOT-STORE");
+   await first.getByTestId("park-bill").click();
+   await first.getByTestId("resume-bill").waitFor();
+   assert.equal(await first.getByTestId("cart").count(),0);
+   const candidate = openDb(dbFile);
+   assert.deepEqual(JSON.parse((candidate.prepare("SELECT basket FROM parked_carts").get() as {basket:string}).basket),[{sku:sku.sku,qty:1}]);
+   assert.equal(stockLevels(candidate).get(sku.sku),3);
+   candidate.close();
+   const second = await ctx.newPage(); second.setDefaultTimeout(8500);
+   await second.goto(origin+base+"/");
+   await second.getByTestId("list-parked").click();
+   await second.getByTestId("resume-bill").click();
+   await second.getByTestId("cart").waitFor();
+   assert.equal(await second.getByTestId("cash").inputValue(),"");
+   assert.equal(await second.getByTestId("seller-code").inputValue(),"");
+   await first.getByTestId("list-parked").click();
+   await first.getByText("ไม่มีบิลพักที่เปิดได้",{exact:true}).waitFor();
+   await display.close();
+   page = second;
+   [display]=await Promise.all([page.waitForEvent("popup"),page.getByTestId("open-customer-display").click()]);
+   customerScreen=display.getByTestId("customer-display");
+   await customerScreen.getByText(sku.name,{exact:false}).waitFor();
+ }
  const wrap=process.env.NLIGHT_QA_RECOVERY==="1";
  if(wrap){
    await page.waitForFunction(()=>Object.keys(sessionStorage).some(k=>k.startsWith("nlight-pos:cart-v1:")&&JSON.parse(sessionStorage.getItem(k)||"{}").lines?.length===1));
@@ -144,6 +170,7 @@ try{
  if(closeOnCheckout) await closeOnCheckout;
  if(wrap){
    await page.getByTestId("recover-receipt").waitFor();
+   assert.equal(await page.getByTestId("park-bill").isDisabled(),true);
    await page.unroute(origin+base);
    await page.reload();
    await page.getByTestId("recover-receipt").click();
