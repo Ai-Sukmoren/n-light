@@ -81,6 +81,7 @@ try{
  await page.getByRole("checkbox",{name:"มีสต็อก"}).uncheck();
  await categoriesUi.getByRole("button",{name:"ทั้งหมด"}).click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+ await page.screenshot({path:join(out,"n-light-register-qa.png"),fullPage:true});
  assert.ok((await page.getByTestId("cart-jump").boundingBox())!.height >= 44);
  await page.getByTestId("cart-jump").tap();
  assert.equal(new URL(page.url()).hash,"#pos-cart");
