@@ -1,0 +1,266 @@
+## A2 v2: by size x shape (mean over churn 3/5/8 and seeds)
+n=1000 balanced                    PS=70.9 PSmin=54.7 PSmax=94.2 PVB=4.19 teamD=3.91 O=0.000 L=0.00 pool=8.10 poolMax=11.91 ret%GMV=1.66 fail%=50.9 act%=49.3 R3=0.00 Aur=0.00 founder=21.6 top1%=33.5 med=39 >5k=0.13 actMed=185 actP90=649 Lcap=0.0 2Mcap=0.0 roll3min=60.9 roll3max=84.4 PSx=89.7 r3xmin=86.6 r3xmax=93.5 capBV%=2.78 capBO%=20.1
+n=1000 lopsided_0.9                PS=74.4 PSmin=59.6 PSmax=94.7 PVB=4.19 teamD=3.27 O=0.000 L=0.00 pool=7.46 poolMax=10.45 ret%GMV=1.65 fail%=51.4 act%=49.0 R3=0.00 Aur=0.00 founder=15.3 top1%=30.2 med=37 >5k=0.12 actMed=185 actP90=654 Lcap=0.0 2Mcap=0.0 roll3min=64.7 roll3max=87.5 PSx=87.5 r3xmin=80.7 r3xmax=92.9 capBV%=2.69 capBO%=19.6
+n=1000 deep                        PS=77.6 PSmin=67.9 PSmax=91.0 PVB=4.37 teamD=2.83 O=0.000 L=0.00 pool=7.20 poolMax=9.06 ret%GMV=1.65 fail%=52.0 act%=49.0 R3=0.00 Aur=0.00 founder=10.4 top1%=25.1 med=37 >5k=0.13 actMed=191 actP90=701 Lcap=0.0 2Mcap=0.0 roll3min=71.8 roll3max=85.4 PSx=85.9 r3xmin=81.8 r3xmax=89.0 capBV%=2.69 capBO%=19.6
+n=1000 wide                        PS=70.5 PSmin=54.0 PSmax=97.9 PVB=4.07 teamD=3.94 O=0.000 L=0.00 pool=8.00 poolMax=11.83 ret%GMV=1.66 fail%=50.6 act%=49.3 R3=0.00 Aur=0.00 founder=26.6 top1%=35.3 med=38 >5k=0.06 actMed=180 actP90=618 Lcap=0.0 2Mcap=0.0 roll3min=59.7 roll3max=88.4 PSx=95.3 r3xmin=93.7 r3xmax=97.4 capBV%=2.78 capBO%=20.1
+n=1000 ALL                         PS=73.4 PSmin=59.0 PSmax=94.4 PVB=4.21 teamD=3.48 O=0.000 L=0.00 pool=7.69 poolMax=10.81 ret%GMV=1.65 fail%=51.2 act%=49.2 R3=0.00 Aur=0.00 founder=18.5 top1%=31.0 med=38 >5k=0.11 actMed=185 actP90=656 Lcap=0.0 2Mcap=0.0 roll3min=64.3 roll3max=86.4 PSx=89.6 r3xmin=85.7 r3xmax=93.2 capBV%=2.73 capBO%=19.9
+n=10000 balanced                   PS=68.6 PSmin=50.0 PSmax=90.7 PVB=4.17 teamD=4.27 O=0.000 L=0.04 pool=8.48 poolMax=13.48 ret%GMV=1.64 fail%=51.5 act%=49.2 R3=0.85 Aur=0.32 founder=20.3 top1%=35.7 med=38 >5k=0.07 actMed=183 actP90=647 Lcap=0.0 2Mcap=0.0 roll3min=59.0 roll3max=81.8 PSx=85.9 r3xmin=83.2 r3xmax=88.8 capBV%=2.74 capBO%=19.7
+n=10000 lopsided_0.9               PS=70.6 PSmin=53.0 PSmax=92.4 PVB=4.17 teamD=3.94 O=0.000 L=0.00 pool=8.11 poolMax=12.47 ret%GMV=1.65 fail%=51.3 act%=49.4 R3=0.38 Aur=0.05 founder=19.5 top1%=33.7 med=39 >5k=0.07 actMed=184 actP90=648 Lcap=0.0 2Mcap=0.0 roll3min=59.1 roll3max=85.9 PSx=87.7 r3xmin=84.0 r3xmax=90.3 capBV%=2.76 capBO%=19.9
+n=10000 deep                       PS=79.4 PSmin=74.0 PSmax=85.7 PVB=4.34 teamD=2.48 O=0.000 L=0.00 pool=6.82 poolMax=7.72 ret%GMV=1.65 fail%=51.9 act%=49.4 R3=0.00 Aur=0.00 founder=1.1 top1%=23.5 med=39 >5k=0.12 actMed=189 actP90=689 Lcap=0.0 2Mcap=0.0 roll3min=76.4 roll3max=82.5 PSx=80.2 r3xmin=77.3 r3xmax=83.0 capBV%=2.76 capBO%=19.9
+n=10000 wide                       PS=69.0 PSmin=49.0 PSmax=96.1 PVB=4.04 teamD=4.20 O=0.000 L=0.00 pool=8.25 poolMax=13.65 ret%GMV=1.64 fail%=51.1 act%=49.2 R3=0.38 Aur=0.08 founder=25.6 top1%=36.8 med=38 >5k=0.01 actMed=178 actP90=617 Lcap=0.0 2Mcap=0.0 roll3min=57.7 roll3max=85.5 PSx=92.7 r3xmin=90.7 r3xmax=94.8 capBV%=2.74 capBO%=19.7
+n=10000 ALL                        PS=71.9 PSmin=56.5 PSmax=91.2 PVB=4.18 teamD=3.72 O=0.000 L=0.01 pool=7.91 poolMax=11.83 ret%GMV=1.64 fail%=51.5 act%=49.3 R3=0.40 Aur=0.11 founder=16.6 top1%=32.4 med=39 >5k=0.07 actMed=183 actP90=650 Lcap=0.0 2Mcap=0.0 roll3min=63.1 roll3max=83.9 PSx=86.6 r3xmin=83.8 r3xmax=89.2 capBV%=2.75 capBO%=19.8
+n=20000 balanced                   PS=67.3 PSmin=53.0 PSmax=89.4 PVB=4.17 teamD=4.52 O=0.004 L=0.04 pool=8.74 poolMax=12.49 ret%GMV=1.65 fail%=51.3 act%=49.2 R3=1.42 Aur=0.39 founder=20.0 top1%=36.8 med=39 >5k=0.08 actMed=185 actP90=649 Lcap=0.0 2Mcap=1.3 roll3min=57.5 roll3max=82.4 PSx=84.2 r3xmin=81.0 r3xmax=87.8 capBV%=2.75 capBO%=19.8
+n=20000 lopsided_0.9               PS=70.5 PSmin=55.5 PSmax=89.9 PVB=4.16 teamD=3.97 O=0.003 L=0.00 pool=8.14 poolMax=11.72 ret%GMV=1.65 fail%=51.4 act%=49.1 R3=0.86 Aur=0.06 founder=17.4 top1%=33.8 med=38 >5k=0.07 actMed=184 actP90=649 Lcap=0.0 2Mcap=1.0 roll3min=60.7 roll3max=81.2 PSx=85.5 r3xmin=82.8 r3xmax=88.2 capBV%=2.75 capBO%=19.7
+n=20000 deep                       PS=80.0 PSmin=74.9 PSmax=84.2 PVB=4.33 teamD=2.38 O=0.000 L=0.00 pool=6.71 poolMax=7.53 ret%GMV=1.65 fail%=52.0 act%=49.1 R3=0.00 Aur=0.00 founder=0.4 top1%=22.8 med=38 >5k=0.12 actMed=189 actP90=692 Lcap=0.0 2Mcap=0.0 roll3min=77.7 roll3max=82.2 PSx=80.3 r3xmin=78.0 r3xmax=82.4 capBV%=2.75 capBO%=19.7
+n=20000 wide                       PS=68.9 PSmin=53.8 PSmax=94.4 PVB=4.05 teamD=4.19 O=0.000 L=0.01 pool=8.25 poolMax=11.98 ret%GMV=1.65 fail%=51.0 act%=49.2 R3=0.89 Aur=0.38 founder=25.3 top1%=36.8 med=38 >5k=0.01 actMed=179 actP90=620 Lcap=0.0 2Mcap=5.8 roll3min=57.6 roll3max=87.4 PSx=92.2 r3xmin=90.1 r3xmax=94.2 capBV%=2.75 capBO%=19.8
+n=20000 ALL                        PS=71.7 PSmin=59.3 PSmax=89.5 PVB=4.18 teamD=3.77 O=0.002 L=0.01 pool=7.96 poolMax=10.93 ret%GMV=1.65 fail%=51.4 act%=49.2 R3=0.79 Aur=0.20 founder=15.8 top1%=32.5 med=38 >5k=0.07 actMed=184 actP90=652 Lcap=0.0 2Mcap=2.0 roll3min=63.4 roll3max=83.3 PSx=85.5 r3xmin=83.0 r3xmax=88.2 capBV%=2.75 capBO%=19.7
+n=100000 balanced                  PS=78.2 PSmin=69.8 PSmax=86.8 PVB=4.17 teamD=2.52 O=0.013 L=0.08 pool=6.78 poolMax=8.23 ret%GMV=1.64 fail%=51.6 act%=49.3 R3=4.60 Aur=0.56 founder=5.4 top1%=26.6 med=39 >5k=0.07 actMed=183 actP90=647 Lcap=0.0 2Mcap=6.0 roll3min=74.4 roll3max=82.3 PSx=82.6 r3xmin=79.2 r3xmax=85.2 capBV%=2.73 capBO%=19.6
+n=100000 lopsided_0.9              PS=77.4 PSmin=69.8 PSmax=85.0 PVB=4.17 teamD=2.60 O=0.013 L=0.13 pool=6.91 poolMax=8.24 ret%GMV=1.65 fail%=51.4 act%=49.3 R3=3.92 Aur=0.50 founder=5.9 top1%=27.3 med=39 >5k=0.07 actMed=184 actP90=648 Lcap=0.0 2Mcap=6.3 roll3min=74.4 roll3max=81.1 PSx=82.2 r3xmin=78.8 r3xmax=85.0 capBV%=2.75 capBO%=19.7
+n=100000 deep                      PS=76.7 PSmin=73.6 PSmax=80.0 PVB=4.34 teamD=2.89 O=0.000 L=0.00 pool=7.23 poolMax=7.77 ret%GMV=1.65 fail%=52.0 act%=49.3 R3=0.00 Aur=0.00 founder=0.1 top1%=25.9 med=39 >5k=0.14 actMed=189 actP90=692 Lcap=0.0 2Mcap=0.0 roll3min=75.2 roll3max=78.3 PSx=76.8 r3xmin=75.2 r3xmax=78.4 capBV%=2.75 capBO%=19.7
+n=100000 wide                      PS=85.2 PSmin=76.0 PSmax=94.2 PVB=4.04 teamD=1.51 O=0.003 L=0.09 pool=5.65 poolMax=6.98 ret%GMV=1.64 fail%=51.2 act%=49.3 R3=1.69 Aur=0.42 founder=6.2 top1%=21.9 med=38 >5k=0.01 actMed=177 actP90=617 Lcap=0.0 2Mcap=7.0 roll3min=79.8 roll3max=89.4 PSx=90.8 r3xmin=86.5 r3xmax=93.5 capBV%=2.73 capBO%=19.6
+n=100000 ALL                       PS=79.4 PSmin=72.3 PSmax=86.5 PVB=4.18 teamD=2.38 O=0.007 L=0.07 pool=6.64 poolMax=7.80 ret%GMV=1.65 fail%=51.6 act%=49.3 R3=2.55 Aur=0.37 founder=4.4 top1%=25.4 med=39 >5k=0.07 actMed=183 actP90=651 Lcap=0.0 2Mcap=4.8 roll3min=75.9 roll3max=82.8 PSx=83.1 r3xmin=79.9 r3xmax=85.5 capBV%=2.74 capBO%=19.7
+
+## A2 v2: band check - min/max over EVERY run (all churn, seeds)
+n=   1000 runs=48 all-months-in-band=6 (ex-founder 1) roll3-exfounder 59.1-98.3
+n=   1000 activeBOs~    492 PS12m 63.8-85.3 roll3 55.2-97.4 poolMonthMax<= 12.46 founder 2.6-34.5
+n=  10000 runs=36 all-months-in-band=10 (ex-founder 8) roll3-exfounder 69.9-96.6
+n=  10000 activeBOs~   4932 PS12m 58.6-82.6 roll3 47.4-95.5 poolMonthMax<= 14.63 founder 0.2-35.3
+n=  20000 runs=24 all-months-in-band=6 (ex-founder 7) roll3-exfounder 74.9-95.1
+n=  20000 activeBOs~   9834 PS12m 62.5-82.2 roll3 52.0-94.4 poolMonthMax<= 13.12 founder 0.3-28.9
+n= 100000 runs=24 all-months-in-band=16 (ex-founder 10) roll3-exfounder 73.6-94.3
+n= 100000 activeBOs~  49308 PS12m 75.2-86.9 roll3 71.8-92.9 poolMonthMax<= 8.94 founder 0.0-8.4
+
+## A2 v2: churn effect
+n=10000 balanced churn=0.03        PS=69.5 PSmin=49.5 PSmax=88.9 PVB=4.16 teamD=4.10 O=0.000 L=0.04 pool=8.31 poolMax=13.63 ret%GMV=1.64 fail%=51.4 act%=49.1 R3=0.86 Aur=0.39 founder=19.8 top1%=34.8 med=38 >5k=0.07 actMed=183 actP90=647 Lcap=0.0 2Mcap=0.0 roll3min=58.1 roll3max=82.3 PSx=86.6 r3xmin=84.8 r3xmax=88.1 capBV%=2.72 capBO%=19.5
+n=10000 balanced churn=0.05        PS=70.3 PSmin=50.4 PSmax=91.6 PVB=4.18 teamD=3.94 O=0.000 L=0.02 pool=8.13 poolMax=13.43 ret%GMV=1.65 fail%=51.2 act%=49.6 R3=0.89 Aur=0.22 founder=18.2 top1%=34.0 med=39 >5k=0.08 actMed=183 actP90=649 Lcap=0.0 2Mcap=0.0 roll3min=61.9 roll3max=78.6 PSx=86.0 r3xmin=83.5 r3xmax=88.8 capBV%=2.75 capBO%=19.8
+n=10000 balanced churn=0.08        PS=65.9 PSmin=50.0 PSmax=91.5 PVB=4.16 teamD=4.78 O=0.000 L=0.04 pool=8.99 poolMax=13.39 ret%GMV=1.63 fail%=51.8 act%=49.1 R3=0.81 Aur=0.36 founder=22.7 top1%=38.2 med=38 >5k=0.06 actMed=182 actP90=645 Lcap=0.0 2Mcap=0.0 roll3min=57.1 roll3max=84.6 PSx=85.2 r3xmin=81.3 r3xmax=89.6 capBV%=2.74 capBO%=19.7
+n=10000 deep churn=0.03            PS=79.5 PSmin=74.0 PSmax=87.4 PVB=4.34 teamD=2.47 O=0.000 L=0.00 pool=6.81 poolMax=7.67 ret%GMV=1.65 fail%=51.6 act%=49.4 R3=0.00 Aur=0.00 founder=1.1 top1%=23.4 med=39 >5k=0.12 actMed=190 actP90=685 Lcap=0.0 2Mcap=0.0 roll3min=77.0 roll3max=82.0 PSx=80.2 r3xmin=77.9 r3xmax=82.5 capBV%=2.79 capBO%=20.1
+n=10000 deep churn=0.05            PS=79.9 PSmin=76.3 PSmax=85.1 PVB=4.35 teamD=2.41 O=0.000 L=0.00 pool=6.76 poolMax=7.34 ret%GMV=1.66 fail%=51.8 act%=49.5 R3=0.00 Aur=0.00 founder=1.4 top1%=22.9 med=39 >5k=0.13 actMed=191 actP90=700 Lcap=0.0 2Mcap=0.0 roll3min=77.7 roll3max=82.5 PSx=81.0 r3xmin=78.8 r3xmax=83.1 capBV%=2.74 capBO%=19.7
+n=10000 deep churn=0.08            PS=78.7 PSmin=71.8 PSmax=84.6 PVB=4.34 teamD=2.56 O=0.000 L=0.00 pool=6.89 poolMax=8.13 ret%GMV=1.62 fail%=52.3 act%=49.3 R3=0.00 Aur=0.00 founder=0.7 top1%=24.2 med=39 >5k=0.12 actMed=188 actP90=683 Lcap=0.0 2Mcap=0.0 roll3min=74.6 roll3max=82.9 PSx=79.3 r3xmin=75.1 r3xmax=83.5 capBV%=2.76 capBO%=19.8
+n=100000 balanced churn=0.03       PS=75.5 PSmin=66.5 PSmax=85.1 PVB=4.16 teamD=2.88 O=0.027 L=0.12 pool=7.19 poolMax=8.87 ret%GMV=1.64 fail%=51.6 act%=49.3 R3=4.79 Aur=0.83 founder=6.9 top1%=29.1 med=38 >5k=0.07 actMed=182 actP90=646 Lcap=0.0 2Mcap=7.5 roll3min=72.0 roll3max=79.4 PSx=81.1 r3xmin=77.5 r3xmax=83.5 capBV%=2.73 capBO%=19.6
+n=100000 balanced churn=0.05       PS=78.7 PSmin=69.7 PSmax=87.9 PVB=4.17 teamD=2.46 O=0.010 L=0.05 pool=6.69 poolMax=8.22 ret%GMV=1.65 fail%=51.5 act%=49.3 R3=4.00 Aur=0.50 founder=5.7 top1%=26.0 med=39 >5k=0.07 actMed=183 actP90=649 Lcap=0.0 2Mcap=6.5 roll3min=74.7 roll3max=83.5 PSx=83.5 r3xmin=80.6 r3xmax=86.2 capBV%=2.72 capBO%=19.6
+n=100000 balanced churn=0.08       PS=80.3 PSmin=73.2 PSmax=87.5 PVB=4.17 teamD=2.22 O=0.003 L=0.07 pool=6.46 poolMax=7.58 ret%GMV=1.65 fail%=51.6 act%=49.3 R3=5.00 Aur=0.33 founder=3.5 top1%=24.6 med=39 >5k=0.07 actMed=183 actP90=647 Lcap=0.0 2Mcap=4.0 roll3min=76.4 roll3max=84.0 PSx=83.2 r3xmin=79.4 r3xmax=85.8 capBV%=2.75 capBO%=19.7
+n=100000 deep churn=0.03           PS=77.3 PSmin=74.0 PSmax=81.4 PVB=4.34 teamD=2.79 O=0.000 L=0.00 pool=7.13 poolMax=7.69 ret%GMV=1.65 fail%=52.1 act%=49.3 R3=0.00 Aur=0.00 founder=0.1 top1%=25.4 med=39 >5k=0.13 actMed=189 actP90=692 Lcap=0.0 2Mcap=0.0 roll3min=75.6 roll3max=79.7 PSx=77.4 r3xmin=75.6 r3xmax=79.7 capBV%=2.73 capBO%=19.7
+n=100000 deep churn=0.05           PS=75.9 PSmin=72.8 PSmax=79.6 PVB=4.34 teamD=3.02 O=0.000 L=0.00 pool=7.36 poolMax=7.89 ret%GMV=1.65 fail%=52.1 act%=49.3 R3=0.00 Aur=0.00 founder=0.1 top1%=26.7 med=39 >5k=0.14 actMed=189 actP90=690 Lcap=0.0 2Mcap=0.0 roll3min=74.2 roll3max=77.4 PSx=76.0 r3xmin=74.3 r3xmax=77.5 capBV%=2.75 capBO%=19.8
+n=100000 deep churn=0.08           PS=76.9 PSmin=73.8 PSmax=78.9 PVB=4.34 teamD=2.87 O=0.000 L=0.00 pool=7.21 poolMax=7.72 ret%GMV=1.65 fail%=51.9 act%=49.3 R3=0.00 Aur=0.00 founder=0.1 top1%=25.8 med=39 >5k=0.13 actMed=190 actP90=693 Lcap=0.0 2Mcap=0.0 roll3min=75.8 roll3max=77.9 PSx=76.9 r3xmin=75.8 r3xmax=78.1 capBV%=2.76 capBO%=19.8
+
+## A2 v2: fail% by rank (total / RR / ARC) and PS by rank, 100k churn 5%
+balanced fail     [47, 53, 51, 58, 58, 58, 62, 61, 65, 58, 70, 73, 72]
+balanced RRfail   [0, 51, 51, 58, 57, 57, 59, 57, 61, 51, 57, 63, 52]
+balanced ARCfail  [47, 44, 35, 38, 45, 45, 54, 51, 60, 55, 65, 72, 68]
+balanced PS%      [95, 96, 99, 92, 75, 46, 22, 18, 8, 2, 2, 2, 0]
+balanced inc      [91, 198, 490, 724, 867, 1421, 3048, 4144, 10067, 36879, 37252, 59666, 386065]
+lopsided_0.9 fail     [47, 53, 51, 58, 59, 60, 62, 62, 65, 68, 65, 69, 68]
+lopsided_0.9 RRfail   [0, 51, 51, 57, 58, 59, 59, 59, 61, 66, 57, 57, 58]
+lopsided_0.9 ARCfail  [47, 44, 35, 38, 45, 47, 53, 54, 59, 63, 65, 65, 65]
+lopsided_0.9 PS%      [95, 96, 99, 92, 75, 47, 23, 19, 8, 3, 2, 2, 0]
+lopsided_0.9 inc      [92, 199, 488, 725, 858, 1386, 3010, 3993, 9896, 29027, 51845, 61912, 472569]
+deep fail     [47, 53, 52, 58, 58, 57, 58, 57, 65, 56, 50, 0, 0]
+deep RRfail   [0, 51, 51, 58, 57, 56, 55, 54, 60, 48, 50, 0, 0]
+deep ARCfail  [47, 44, 36, 41, 42, 43, 48, 49, 60, 50, 50, 0, 0]
+deep PS%      [95, 96, 99, 86, 67, 35, 15, 6, 2, 1, 50, 0, 0]
+deep inc      [92, 199, 482, 647, 1112, 2058, 4981, 13499, 38307, 144123, 201758, 0, 0]
+wide fail     [47, 53, 51, 61, 59, 59, 0, 0, 57, 67, 0, 100, 52]
+wide RRfail   [0, 51, 51, 61, 57, 58, 0, 0, 53, 59, 0, 50, 39]
+wide ARCfail  [47, 44, 35, 28, 47, 46, 0, 0, 50, 62, 0, 100, 40]
+wide PS%      [96, 96, 100, 100, 58, 49, 0, 0, 3, 3, 0, 100, 0]
+wide inc      [90, 197, 494, 1152, 999, 1385, 0, 0, 28590, 25519, 0, 948, 961371]
+
+## seg (sell-nothing, light, regular, pro) mean income, 100k v2 churn 5%
+balanced [32, 109, 311, 1017]
+lopsided_0.9 [32, 109, 316, 1066]
+deep [33, 111, 342, 1065]
+wide [31, 107, 283, 912]
+
+## B2 alternatives (churn 5%, 2 seeds; v2 row = A2 churn 5% seeds 100/101)
+n=10000 v2 ALLSHAPES               PS=73.8 PSmin=56.8 PSmax=91.7 PVB=4.19 teamD=3.39 O=0.000 L=0.01 pool=7.59 poolMax=11.93 ret%GMV=1.67 fail%=51.1 act%=49.6 R3=0.44 Aur=0.08 founder=15.2 top1%=30.6 med=39 >5k=0.07 actMed=186 actP90=661 Lcap=0.0 2Mcap=0.0 roll3min=66.3 roll3max=79.3 PSx=87.3 r3xmin=84.7 r3xmax=89.8 capBV%=2.73 capBO%=19.8
+                                     PS range 68.6-82.6
+n=10000 v2_arc888 ALLSHAPES        PS=72.5 PSmin=56.8 PSmax=91.7 PVB=4.19 teamD=3.62 O=0.000 L=0.01 pool=7.82 poolMax=11.93 ret%GMV=1.67 fail%=51.1 act%=49.6 R3=0.44 Aur=0.08 founder=16.6 top1%=31.7 med=39 >5k=0.07 actMed=186 actP90=661 Lcap=0.0 2Mcap=0.0 roll3min=64.0 roll3max=79.3 PSx=87.3 r3xmin=84.7 r3xmax=89.8 capBV%=2.73 capBO%=19.8
+                                     PS range 67.9-82.6
+n=10000 v2_arc10 ALLSHAPES         PS=74.7 PSmin=57.2 PSmax=92.0 PVB=4.19 teamD=3.23 O=0.000 L=0.01 pool=7.43 poolMax=11.80 ret%GMV=1.67 fail%=51.1 act%=49.6 R3=0.44 Aur=0.08 founder=15.3 top1%=29.7 med=39 >5k=0.06 actMed=186 actP90=661 Lcap=0.0 2Mcap=0.0 roll3min=67.4 roll3max=79.8 PSx=88.6 r3xmin=86.7 r3xmax=90.5 capBV%=2.73 capBO%=19.8
+                                     PS range 69.5-83.7
+n=10000 v2_arcv1 ALLSHAPES         PS=78.2 PSmin=59.0 PSmax=92.1 PVB=4.19 teamD=2.68 O=0.000 L=0.00 pool=6.88 poolMax=11.19 ret%GMV=1.67 fail%=51.1 act%=49.6 R3=0.44 Aur=0.04 founder=11.6 top1%=26.5 med=39 >5k=0.06 actMed=186 actP90=661 Lcap=0.0 2Mcap=0.0 roll3min=69.6 roll3max=85.9 PSx=88.8 r3xmin=86.9 r3xmax=90.8 capBV%=2.73 capBO%=19.8
+                                     PS range 70.8-83.7
+n=10000 v2_rr40 ALLSHAPES          PS=70.4 PSmin=56.2 PSmax=90.4 PVB=4.19 teamD=4.04 O=0.000 L=0.01 pool=8.24 poolMax=12.05 ret%GMV=1.67 fail%=50.6 act%=49.6 R3=0.44 Aur=0.11 founder=18.1 top1%=33.5 med=39 >5k=0.07 actMed=186 actP90=666 Lcap=0.0 2Mcap=0.0 roll3min=61.5 roll3max=78.2 PSx=86.4 r3xmin=84.1 r3xmax=88.7 capBV%=2.73 capBO%=19.8
+                                     PS range 64.6-80.9
+n=10000 v2_cap25 ALLSHAPES         PS=73.8 PSmin=56.9 PSmax=91.7 PVB=4.19 teamD=3.38 O=0.000 L=0.01 pool=7.58 poolMax=11.91 ret%GMV=1.67 fail%=51.7 act%=49.6 R3=0.44 Aur=0.08 founder=15.2 top1%=30.6 med=39 >5k=0.07 actMed=186 actP90=660 Lcap=0.0 2Mcap=0.0 roll3min=66.4 roll3max=79.3 PSx=87.4 r3xmin=84.8 r3xmax=89.9 capBV%=3.84 capBO%=26.9
+                                     PS range 68.6-82.7
+n=10000 v2_cap40 ALLSHAPES         PS=73.7 PSmin=56.7 PSmax=91.6 PVB=4.19 teamD=3.40 O=0.000 L=0.01 pool=7.60 poolMax=11.94 ret%GMV=1.67 fail%=51.0 act%=49.6 R3=0.44 Aur=0.08 founder=15.1 top1%=30.6 med=39 >5k=0.07 actMed=186 actP90=662 Lcap=0.0 2Mcap=0.0 roll3min=66.2 roll3max=79.2 PSx=87.3 r3xmin=84.6 r3xmax=89.8 capBV%=1.42 capBO%=10.5
+                                     PS range 68.6-82.4
+n=10000 v2_cap50 ALLSHAPES         PS=73.7 PSmin=56.7 PSmax=91.6 PVB=4.19 teamD=3.40 O=0.000 L=0.01 pool=7.60 poolMax=11.94 ret%GMV=1.67 fail%=50.9 act%=49.6 R3=0.44 Aur=0.08 founder=15.1 top1%=30.6 med=39 >5k=0.07 actMed=186 actP90=662 Lcap=0.0 2Mcap=0.0 roll3min=66.2 roll3max=79.2 PSx=87.3 r3xmin=84.6 r3xmax=89.8 capBV%=0.74 capBO%=5.5
+                                     PS range 68.6-82.4
+n=10000 v2_nocap ALLSHAPES         PS=73.7 PSmin=56.7 PSmax=91.6 PVB=4.19 teamD=3.40 O=0.000 L=0.01 pool=7.60 poolMax=11.94 ret%GMV=1.67 fail%=50.9 act%=49.6 R3=0.44 Aur=0.08 founder=15.1 top1%=30.6 med=39 >5k=0.07 actMed=186 actP90=662 Lcap=0.0 2Mcap=0.0 roll3min=66.2 roll3max=79.2 PSx=87.3 r3xmin=84.6 r3xmax=89.8 capBV%=0.00 capBO%=0.0
+                                     PS range 68.6-82.4
+n=10000 spec+F ALLSHAPES           PS=78.1 PSmin=59.0 PSmax=92.1 PVB=4.19 teamD=2.69 O=0.000 L=0.00 pool=6.88 poolMax=11.20 ret%GMV=1.67 fail%=51.0 act%=49.6 R3=0.44 Aur=0.04 founder=11.6 top1%=26.5 med=39 >5k=0.06 actMed=186 actP90=661 Lcap=0.0 2Mcap=0.0 roll3min=69.6 roll3max=85.8 PSx=88.7 r3xmin=86.9 r3xmax=90.7 capBV%=0.00 capBO%=0.0
+                                     PS range 70.8-83.6
+n=100000 v2 ALLSHAPES              PS=79.0 PSmin=71.7 PSmax=86.4 PVB=4.18 teamD=2.43 O=0.008 L=0.08 pool=6.70 poolMax=7.87 ret%GMV=1.65 fail%=51.6 act%=49.3 R3=2.41 Aur=0.40 founder=4.9 top1%=25.8 med=39 >5k=0.07 actMed=183 actP90=651 Lcap=0.0 2Mcap=5.5 roll3min=75.4 roll3max=82.5 PSx=83.1 r3xmin=79.7 r3xmax=85.7 capBV%=2.74 capBO%=19.7
+                                     PS range 75.8-84.8
+n=100000 v2_arc888 ALLSHAPES       PS=78.3 PSmin=71.2 PSmax=86.1 PVB=4.18 teamD=2.53 O=0.008 L=0.08 pool=6.80 poolMax=7.98 ret%GMV=1.65 fail%=51.6 act%=49.3 R3=2.41 Aur=0.40 founder=5.3 top1%=26.4 med=39 >5k=0.07 actMed=183 actP90=651 Lcap=0.0 2Mcap=6.0 roll3min=74.5 roll3max=82.2 PSx=82.8 r3xmin=79.3 r3xmax=85.7 capBV%=2.74 capBO%=19.7
+                                     PS range 75.8-84.8
+n=100000 v2_arc10 ALLSHAPES        PS=80.2 PSmin=72.5 PSmax=87.6 PVB=4.18 teamD=2.25 O=0.008 L=0.08 pool=6.51 poolMax=7.73 ret%GMV=1.65 fail%=51.6 act%=49.3 R3=2.41 Aur=0.40 founder=5.0 top1%=24.6 med=39 >5k=0.06 actMed=183 actP90=651 Lcap=0.0 2Mcap=5.5 roll3min=76.4 roll3max=83.8 PSx=84.5 r3xmin=80.8 r3xmax=87.0 capBV%=2.74 capBO%=19.7
+                                     PS range 77.4-85.5
+n=100000 v2_arcv1 ALLSHAPES        PS=83.2 PSmin=76.7 PSmax=88.8 PVB=4.18 teamD=1.87 O=0.001 L=0.04 pool=6.10 poolMax=7.04 ret%GMV=1.65 fail%=51.6 act%=49.3 R3=2.41 Aur=0.22 founder=2.7 top1%=21.8 med=39 >5k=0.06 actMed=183 actP90=651 Lcap=0.0 2Mcap=3.1 roll3min=79.8 roll3max=86.0 PSx=85.7 r3xmin=82.8 r3xmax=87.4 capBV%=2.74 capBO%=19.7
+                                     PS range 77.5-89.3
+n=100000 v2_rr40 ALLSHAPES         PS=77.7 PSmin=70.5 PSmax=85.3 PVB=4.18 teamD=2.63 O=0.009 L=0.08 pool=6.90 poolMax=8.10 ret%GMV=1.65 fail%=51.1 act%=49.3 R3=2.41 Aur=0.42 founder=5.1 top1%=26.7 med=39 >5k=0.08 actMed=183 actP90=656 Lcap=0.0 2Mcap=5.8 roll3min=74.6 roll3max=80.8 PSx=82.0 r3xmin=78.6 r3xmax=84.7 capBV%=2.74 capBO%=19.7
+                                     PS range 74.0-83.5
+n=100000 v2_cap25 ALLSHAPES        PS=79.1 PSmin=71.8 PSmax=86.5 PVB=4.18 teamD=2.42 O=0.008 L=0.08 pool=6.68 poolMax=7.86 ret%GMV=1.65 fail%=52.2 act%=49.3 R3=2.41 Aur=0.40 founder=4.9 top1%=25.8 med=39 >5k=0.07 actMed=183 actP90=651 Lcap=0.0 2Mcap=5.5 roll3min=75.5 roll3max=82.5 PSx=83.2 r3xmin=79.8 r3xmax=85.8 capBV%=3.84 capBO%=26.8
+                                     PS range 75.9-84.8
+n=100000 v2_cap40 ALLSHAPES        PS=78.9 PSmin=71.7 PSmax=86.3 PVB=4.18 teamD=2.44 O=0.008 L=0.08 pool=6.71 poolMax=7.88 ret%GMV=1.65 fail%=51.4 act%=49.3 R3=2.41 Aur=0.40 founder=4.9 top1%=25.8 med=39 >5k=0.07 actMed=183 actP90=652 Lcap=0.0 2Mcap=5.5 roll3min=75.3 roll3max=82.4 PSx=83.1 r3xmin=79.6 r3xmax=85.7 capBV%=1.43 capBO%=10.4
+                                     PS range 75.7-84.7
+n=100000 v2_cap50 ALLSHAPES        PS=78.9 PSmin=71.7 PSmax=86.3 PVB=4.18 teamD=2.44 O=0.008 L=0.08 pool=6.71 poolMax=7.88 ret%GMV=1.65 fail%=51.4 act%=49.3 R3=2.41 Aur=0.40 founder=4.9 top1%=25.8 med=39 >5k=0.07 actMed=183 actP90=652 Lcap=0.0 2Mcap=5.5 roll3min=75.3 roll3max=82.4 PSx=83.1 r3xmin=79.6 r3xmax=85.7 capBV%=0.75 capBO%=5.4
+                                     PS range 75.7-84.7
+n=100000 v2_nocap ALLSHAPES        PS=78.9 PSmin=71.7 PSmax=86.3 PVB=4.18 teamD=2.44 O=0.008 L=0.08 pool=6.71 poolMax=7.88 ret%GMV=1.65 fail%=51.4 act%=49.3 R3=2.41 Aur=0.40 founder=4.9 top1%=25.8 med=39 >5k=0.07 actMed=183 actP90=652 Lcap=0.0 2Mcap=5.5 roll3min=75.3 roll3max=82.4 PSx=83.1 r3xmin=79.6 r3xmax=85.7 capBV%=0.00 capBO%=0.0
+                                     PS range 75.7-84.7
+n=100000 spec+F ALLSHAPES          PS=83.2 PSmin=76.7 PSmax=88.8 PVB=4.18 teamD=1.88 O=0.001 L=0.04 pool=6.10 poolMax=7.05 ret%GMV=1.65 fail%=51.5 act%=49.3 R3=2.41 Aur=0.22 founder=2.7 top1%=21.8 med=39 >5k=0.06 actMed=183 actP90=651 Lcap=0.0 2Mcap=3.1 roll3min=79.8 roll3max=85.9 PSx=85.6 r3xmin=82.7 r3xmax=87.3 capBV%=0.00 capBO%=0.0
+                                     PS range 77.5-89.2
+
+## D2 gaming with controls (v2, cap 30%; detect = share of fake accounts caught by verification/audit)
+   modes: 1 everyone splits customer spend into fake accounts; 2 sell-nothing only; 3 everyone 1 family account; 4 sell-nothing 1 account
+n=10000 balanced honest            PS=71.0 teamD=3.79 pool=8.02 fail%=51.0 R3=0.92 founder=14.9 actMed=185 capBO%=19.8 segInc0=31 segInc1=108
+   fake1 detect=0.0                PS=69.8 teamD=9.73 pool=13.92 fail%=0.1 R3=0.83 founder=16.9 actMed=500 capBO%=20.0 segInc0=253 segInc1=341
+   fake1 detect=0.7                PS=62.6 teamD=7.96 pool=12.15 fail%=19.0 R3=0.83 founder=25.6 actMed=290 capBO%=19.9 segInc0=92 segInc1=172
+   fake1 detect=0.9                PS=67.4 teamD=5.18 pool=9.37 fail%=38.5 R3=0.83 founder=20.0 actMed=222 capBO%=19.8 segInc0=52 segInc1=128
+   fake1 detect=0.7 NOCAP          PS=62.6 teamD=7.97 pool=12.16 fail%=18.9 R3=0.83 founder=25.6 actMed=290 capBO%=0.0 segInc0=92 segInc1=172
+   fake2 detect=0.0                PS=75.0 teamD=5.01 pool=9.25 fail%=22.1 R3=1.08 founder=9.6 actMed=321 capBO%=20.1 segInc0=267 segInc1=108
+   fake2 detect=0.7                PS=73.6 teamD=3.94 pool=8.18 fail%=33.9 R3=1.08 founder=12.9 actMed=233 capBO%=20.0 segInc0=95 segInc1=108
+   fake2 detect=0.9                PS=72.0 teamD=3.83 pool=8.07 fail%=44.2 R3=1.08 founder=14.0 actMed=202 capBO%=19.9 segInc0=52 segInc1=108
+   fake2 detect=0.7 NOCAP          PS=73.6 teamD=3.95 pool=8.19 fail%=33.8 R3=1.08 founder=12.9 actMed=233 capBO%=0.0 segInc0=95 segInc1=108
+   fake3 detect=0.0                PS=74.9 teamD=7.50 pool=11.73 fail%=24.8 R3=0.92 founder=17.5 actMed=496 capBO%=87.6 segInc0=228 segInc1=303
+   fake3 detect=0.7                PS=70.5 teamD=5.53 pool=9.76 fail%=43.2 R3=0.92 founder=19.2 actMed=275 capBO%=40.1 segInc0=90 segInc1=167
+   fake3 detect=0.9                PS=68.6 teamD=4.84 pool=9.07 fail%=48.5 R3=0.92 founder=19.4 actMed=211 capBO%=26.3 segInc0=51 segInc1=127
+   fake3 detect=0.7 NOCAP          PS=70.4 teamD=5.56 pool=9.79 fail%=42.7 R3=0.92 founder=19.2 actMed=275 capBO%=0.0 segInc0=90 segInc1=168
+   fake4 detect=0.0                PS=79.2 teamD=3.93 pool=8.16 fail%=40.8 R3=1.00 founder=10.6 actMed=315 capBO%=48.7 segInc0=226 segInc1=108
+   fake4 detect=0.7                PS=73.8 teamD=3.91 pool=8.14 fail%=47.9 R3=1.00 founder=13.5 actMed=225 capBO%=28.6 segInc0=90 segInc1=108
+   fake4 detect=0.9                PS=71.6 teamD=3.90 pool=8.13 fail%=50.0 R3=1.00 founder=14.6 actMed=198 capBO%=22.7 segInc0=51 segInc1=108
+   fake4 detect=0.7 NOCAP          PS=73.7 teamD=3.91 pool=8.14 fail%=47.8 R3=1.00 founder=13.5 actMed=225 capBO%=0.0 segInc0=90 segInc1=108
+n=10000 lopsided_0.9 honest        PS=69.7 teamD=4.13 pool=8.29 fail%=50.6 R3=0.00 founder=23.3 actMed=187 capBO%=20.0 segInc0=31 segInc1=109
+   fake1 detect=0.0                PS=74.1 teamD=7.88 pool=12.04 fail%=0.0 R3=0.08 founder=15.1 actMed=501 capBO%=20.3 segInc0=245 segInc1=331
+   fake1 detect=0.7                PS=67.5 teamD=6.47 pool=10.63 fail%=19.0 R3=0.08 founder=23.0 actMed=293 capBO%=20.2 segInc0=93 segInc1=175
+   fake1 detect=0.9                PS=68.7 teamD=4.92 pool=9.08 fail%=38.4 R3=0.08 founder=22.7 actMed=224 capBO%=20.1 segInc0=52 segInc1=128
+   fake1 detect=0.7 NOCAP          PS=67.5 teamD=6.47 pool=10.63 fail%=18.9 R3=0.08 founder=23.0 actMed=293 capBO%=0.0 segInc0=93 segInc1=176
+   fake2 detect=0.0                PS=75.2 teamD=5.08 pool=9.24 fail%=21.2 R3=0.00 founder=16.5 actMed=321 capBO%=20.3 segInc0=249 segInc1=109
+   fake2 detect=0.7                PS=71.4 teamD=4.52 pool=8.68 fail%=33.3 R3=0.00 founder=21.4 actMed=235 capBO%=20.2 segInc0=95 segInc1=109
+   fake2 detect=0.9                PS=69.6 teamD=4.41 pool=8.57 fail%=43.6 R3=0.00 founder=23.3 actMed=201 capBO%=20.1 segInc0=52 segInc1=109
+   fake2 detect=0.7 NOCAP          PS=71.3 teamD=4.52 pool=8.68 fail%=33.1 R3=0.00 founder=21.4 actMed=235 capBO%=0.0 segInc0=95 segInc1=109
+   fake3 detect=0.0                PS=80.9 teamD=5.33 pool=9.50 fail%=25.1 R3=0.08 founder=13.3 actMed=498 capBO%=87.1 segInc0=227 segInc1=303
+   fake3 detect=0.7                PS=77.3 teamD=3.93 pool=8.10 fail%=42.9 R3=0.08 founder=16.1 actMed=278 capBO%=40.1 segInc0=90 segInc1=167
+   fake3 detect=0.9                PS=73.7 teamD=3.87 pool=8.04 fail%=47.9 R3=0.08 founder=18.9 actMed=214 capBO%=26.8 segInc0=52 segInc1=128
+   fake3 detect=0.7 NOCAP          PS=77.3 teamD=3.94 pool=8.11 fail%=42.5 R3=0.08 founder=16.0 actMed=278 capBO%=0.0 segInc0=90 segInc1=167
+   fake4 detect=0.0                PS=77.4 teamD=4.49 pool=8.65 fail%=40.1 R3=0.08 founder=18.2 actMed=322 capBO%=49.3 segInc0=227 segInc1=108
+   fake4 detect=0.7                PS=71.6 teamD=4.46 pool=8.63 fail%=47.3 R3=0.08 founder=23.0 actMed=228 capBO%=28.8 segInc0=90 segInc1=108
+   fake4 detect=0.9                PS=69.4 teamD=4.45 pool=8.62 fail%=49.4 R3=0.08 founder=24.9 actMed=200 capBO%=23.0 segInc0=52 segInc1=108
+   fake4 detect=0.7 NOCAP          PS=71.6 teamD=4.47 pool=8.63 fail%=47.2 R3=0.08 founder=23.0 actMed=228 capBO%=0.0 segInc0=90 segInc1=108
+n=10000 deep honest                PS=82.6 teamD=2.05 pool=6.38 fail%=51.2 R3=0.00 founder=1.0 actMed=193 capBO%=20.0 segInc0=32 segInc1=111
+   fake1 detect=0.0                PS=78.7 teamD=6.16 pool=10.51 fail%=0.1 R3=0.00 founder=0.3 actMed=505 capBO%=20.3 segInc0=257 segInc1=375
+   fake1 detect=0.7                PS=80.4 teamD=3.31 pool=7.66 fail%=20.3 R3=0.00 founder=0.5 actMed=296 capBO%=20.2 segInc0=95 segInc1=189
+   fake1 detect=0.9                PS=83.4 teamD=2.18 pool=6.52 fail%=39.1 R3=0.00 founder=0.4 actMed=228 capBO%=20.1 segInc0=53 segInc1=134
+   fake1 detect=0.7 NOCAP          PS=80.4 teamD=3.33 pool=7.67 fail%=20.2 R3=0.00 founder=0.5 actMed=297 capBO%=0.0 segInc0=95 segInc1=190
+   fake2 detect=0.0                PS=83.9 teamD=2.99 pool=7.33 fail%=21.9 R3=0.00 founder=0.4 actMed=326 capBO%=20.3 segInc0=262 segInc1=111
+   fake2 detect=0.7                PS=84.9 teamD=2.03 pool=6.37 fail%=34.3 R3=0.00 founder=0.6 actMed=239 capBO%=20.2 segInc0=94 segInc1=111
+   fake2 detect=0.9                PS=84.0 teamD=1.96 pool=6.30 fail%=44.2 R3=0.00 founder=0.7 actMed=205 capBO%=20.1 segInc0=53 segInc1=111
+   fake2 detect=0.7 NOCAP          PS=84.8 teamD=2.05 pool=6.39 fail%=34.1 R3=0.00 founder=0.6 actMed=239 capBO%=0.0 segInc0=94 segInc1=111
+   fake3 detect=0.0                PS=87.4 teamD=3.28 pool=7.62 fail%=25.9 R3=0.00 founder=0.4 actMed=502 capBO%=87.1 segInc0=228 segInc1=310
+   fake3 detect=0.7                PS=84.9 teamD=2.41 pool=6.75 fail%=43.6 R3=0.00 founder=0.4 actMed=283 capBO%=40.1 segInc0=91 segInc1=171
+   fake3 detect=0.9                PS=83.0 teamD=2.25 pool=6.59 fail%=48.6 R3=0.00 founder=0.4 actMed=220 capBO%=26.8 segInc0=53 segInc1=131
+   fake3 detect=0.7 NOCAP          PS=84.7 teamD=2.46 pool=6.80 fail%=43.2 R3=0.00 founder=0.4 actMed=283 capBO%=0.0 segInc0=91 segInc1=173
+   fake4 detect=0.0                PS=87.8 teamD=2.16 pool=6.50 fail%=40.7 R3=0.00 founder=0.4 actMed=325 capBO%=49.3 segInc0=228 segInc1=110
+   fake4 detect=0.7                PS=84.2 teamD=2.14 pool=6.48 fail%=47.9 R3=0.00 founder=0.5 actMed=233 capBO%=28.8 segInc0=91 segInc1=110
+   fake4 detect=0.9                PS=82.8 teamD=2.13 pool=6.47 fail%=50.0 R3=0.00 founder=0.6 actMed=207 capBO%=23.0 segInc0=53 segInc1=110
+   fake4 detect=0.7 NOCAP          PS=84.1 teamD=2.15 pool=6.49 fail%=47.8 R3=0.00 founder=0.5 actMed=233 capBO%=0.0 segInc0=91 segInc1=110
+n=100000 balanced honest           PS=78.2 teamD=2.60 pool=6.76 fail%=51.4 R3=2.75 founder=6.7 actMed=183 capBO%=19.7 segInc0=32 segInc1=109
+   fake1 detect=0.0                PS=77.9 teamD=6.29 pool=10.56 fail%=0.0 R3=4.25 founder=4.3 actMed=498 capBO%=20.0 segInc0=255 segInc1=371
+   fake1 detect=0.7                PS=77.1 teamD=3.91 pool=8.12 fail%=19.3 R3=4.25 founder=6.6 actMed=289 capBO%=19.9 segInc0=93 segInc1=179
+   fake1 detect=0.9                PS=76.9 teamD=3.16 pool=7.37 fail%=39.1 R3=4.25 founder=7.4 actMed=219 capBO%=19.8 segInc0=52 segInc1=132
+   fake1 detect=0.7 NOCAP          PS=77.1 teamD=3.92 pool=8.13 fail%=19.2 R3=4.25 founder=6.6 actMed=289 capBO%=0.0 segInc0=93 segInc1=179
+   fake2 detect=0.0                PS=81.7 teamD=3.44 pool=7.60 fail%=21.6 R3=3.42 founder=4.3 actMed=320 capBO%=20.0 segInc0=256 segInc1=109
+   fake2 detect=0.7                PS=81.0 teamD=2.61 pool=6.77 fail%=33.8 R3=3.42 founder=5.8 actMed=231 capBO%=19.9 segInc0=93 segInc1=109
+   fake2 detect=0.9                PS=79.6 teamD=2.54 pool=6.70 fail%=44.2 R3=3.42 founder=6.4 actMed=198 capBO%=19.8 segInc0=52 segInc1=109
+   fake2 detect=0.7 NOCAP          PS=80.9 teamD=2.62 pool=6.78 fail%=33.7 R3=3.42 founder=5.8 actMed=231 capBO%=0.0 segInc0=93 segInc1=109
+   fake3 detect=0.0                PS=87.8 teamD=3.14 pool=7.31 fail%=25.6 R3=3.50 founder=3.1 actMed=494 capBO%=87.7 segInc0=227 segInc1=308
+   fake3 detect=0.7                PS=84.0 teamD=2.53 pool=6.70 fail%=43.7 R3=3.50 founder=3.6 actMed=272 capBO%=40.1 segInc0=91 segInc1=170
+   fake3 detect=0.9                PS=81.4 teamD=2.43 pool=6.60 fail%=48.8 R3=3.50 founder=4.4 actMed=209 capBO%=26.5 segInc0=51 segInc1=130
+   fake3 detect=0.7 NOCAP          PS=83.9 teamD=2.54 pool=6.71 fail%=43.3 R3=3.50 founder=3.6 actMed=272 capBO%=0.0 segInc0=91 segInc1=170
+   fake4 detect=0.0                PS=85.2 teamD=2.66 pool=6.83 fail%=40.9 R3=3.08 founder=4.4 actMed=318 capBO%=49.4 segInc0=227 segInc1=109
+   fake4 detect=0.7                PS=80.8 teamD=2.64 pool=6.81 fail%=48.2 R3=3.08 founder=5.8 actMed=224 capBO%=28.6 segInc0=90 segInc1=109
+   fake4 detect=0.9                PS=79.0 teamD=2.63 pool=6.80 fail%=50.3 R3=3.08 founder=6.4 actMed=196 capBO%=22.7 segInc0=51 segInc1=109
+   fake4 detect=0.7 NOCAP          PS=80.7 teamD=2.65 pool=6.82 fail%=48.1 R3=3.08 founder=5.8 actMed=224 capBO%=0.0 segInc0=90 segInc1=109
+n=100000 lopsided_0.9 honest       PS=76.6 teamD=2.67 pool=7.01 fail%=51.5 R3=4.92 founder=7.4 actMed=183 capBO%=19.8 segInc0=32 segInc1=109
+   fake1 detect=0.0                PS=75.3 teamD=6.99 pool=11.57 fail%=0.0 R3=4.17 founder=4.5 actMed=497 capBO%=20.1 segInc0=260 segInc1=366
+   fake1 detect=0.7                PS=74.7 teamD=4.18 pool=8.67 fail%=19.4 R3=4.17 founder=7.4 actMed=288 capBO%=20.0 segInc0=94 segInc1=179
+   fake1 detect=0.9                PS=77.8 teamD=2.93 pool=7.20 fail%=39.1 R3=4.17 founder=5.0 actMed=219 capBO%=19.8 segInc0=52 segInc1=129
+   fake1 detect=0.7 NOCAP          PS=74.7 teamD=4.19 pool=8.68 fail%=19.3 R3=4.17 founder=7.4 actMed=288 capBO%=0.0 segInc0=94 segInc1=180
+   fake2 detect=0.0                PS=79.7 teamD=3.72 pool=8.04 fail%=21.9 R3=3.92 founder=4.5 actMed=318 capBO%=20.1 segInc0=255 segInc1=109
+   fake2 detect=0.7                PS=78.4 teamD=2.88 pool=7.21 fail%=34.1 R3=3.92 founder=6.2 actMed=231 capBO%=20.0 segInc0=93 segInc1=109
+   fake2 detect=0.9                PS=76.9 teamD=2.81 pool=7.14 fail%=44.4 R3=3.92 founder=6.8 actMed=198 capBO%=19.9 segInc0=52 segInc1=109
+   fake2 detect=0.7 NOCAP          PS=78.3 teamD=2.90 pool=7.23 fail%=34.0 R3=3.92 founder=6.1 actMed=231 capBO%=0.0 segInc0=93 segInc1=109
+   fake3 detect=0.0                PS=86.6 teamD=3.43 pool=7.66 fail%=25.5 R3=4.17 founder=3.5 actMed=492 capBO%=87.9 segInc0=227 segInc1=306
+   fake3 detect=0.7                PS=82.3 teamD=2.82 pool=7.01 fail%=43.7 R3=4.17 founder=4.3 actMed=272 capBO%=40.2 segInc0=90 segInc1=168
+   fake3 detect=0.9                PS=79.5 teamD=2.72 pool=6.90 fail%=48.9 R3=4.17 founder=5.1 actMed=209 capBO%=26.5 segInc0=51 segInc1=128
+   fake3 detect=0.7 NOCAP          PS=82.3 teamD=2.84 pool=7.03 fail%=43.3 R3=4.17 founder=4.3 actMed=272 capBO%=0.0 segInc0=90 segInc1=168
+   fake4 detect=0.0                PS=85.0 teamD=2.58 pool=6.85 fail%=41.0 R3=3.75 founder=5.0 actMed=316 capBO%=49.5 segInc0=227 segInc1=108
+   fake4 detect=0.7                PS=80.6 teamD=2.56 pool=6.82 fail%=48.3 R3=3.75 founder=6.5 actMed=224 capBO%=28.7 segInc0=90 segInc1=108
+   fake4 detect=0.9                PS=78.8 teamD=2.55 pool=6.82 fail%=50.4 R3=3.75 founder=7.1 actMed=196 capBO%=22.8 segInc0=51 segInc1=108
+   fake4 detect=0.7 NOCAP          PS=80.6 teamD=2.57 pool=6.83 fail%=48.2 R3=3.75 founder=6.5 actMed=224 capBO%=0.0 segInc0=90 segInc1=108
+n=100000 deep honest               PS=76.1 teamD=2.99 pool=7.32 fail%=52.0 R3=0.00 founder=0.1 actMed=189 capBO%=19.8 segInc0=33 segInc1=111
+   fake1 detect=0.0                PS=75.8 teamD=7.28 pool=11.61 fail%=0.1 R3=0.00 founder=0.1 actMed=500 capBO%=20.1 segInc0=269 segInc1=367
+   fake1 detect=0.7                PS=74.4 teamD=4.65 pool=8.97 fail%=20.5 R3=0.00 founder=0.1 actMed=291 capBO%=20.0 segInc0=94 segInc1=187
+   fake1 detect=0.9                PS=74.8 teamD=3.66 pool=7.98 fail%=39.8 R3=0.00 founder=0.1 actMed=222 capBO%=19.8 segInc0=53 segInc1=133
+   fake1 detect=0.7 NOCAP          PS=74.3 teamD=4.67 pool=8.99 fail%=20.4 R3=0.00 founder=0.1 actMed=291 capBO%=0.0 segInc0=94 segInc1=187
+   fake2 detect=0.0                PS=77.0 teamD=4.63 pool=8.95 fail%=22.5 R3=0.00 founder=0.1 actMed=322 capBO%=20.1 segInc0=272 segInc1=111
+   fake2 detect=0.7                PS=77.1 teamD=3.36 pool=7.68 fail%=35.0 R3=0.00 founder=0.1 actMed=234 capBO%=20.0 segInc0=95 segInc1=111
+   fake2 detect=0.9                PS=75.6 teamD=3.25 pool=7.57 fail%=45.0 R3=0.00 founder=0.1 actMed=202 capBO%=19.9 segInc0=53 segInc1=111
+   fake2 detect=0.7 NOCAP          PS=76.9 teamD=3.39 pool=7.71 fail%=34.9 R3=0.00 founder=0.1 actMed=234 capBO%=0.0 segInc0=95 segInc1=111
+   fake3 detect=0.0                PS=85.2 teamD=3.96 pool=8.28 fail%=26.3 R3=0.00 founder=0.1 actMed=495 capBO%=87.9 segInc0=228 segInc1=311
+   fake3 detect=0.7                PS=80.5 teamD=3.26 pool=7.58 fail%=44.3 R3=0.00 founder=0.0 actMed=276 capBO%=40.2 segInc0=91 segInc1=171
+   fake3 detect=0.9                PS=77.9 teamD=3.07 pool=7.39 fail%=49.5 R3=0.00 founder=0.0 actMed=213 capBO%=26.5 segInc0=52 segInc1=131
+   fake3 detect=0.7 NOCAP          PS=80.1 teamD=3.34 pool=7.67 fail%=43.9 R3=0.00 founder=0.0 actMed=277 capBO%=0.0 segInc0=91 segInc1=171
+   fake4 detect=0.0                PS=83.4 teamD=3.08 pool=7.40 fail%=41.5 R3=0.00 founder=0.1 actMed=320 capBO%=49.5 segInc0=228 segInc1=110
+   fake4 detect=0.7                PS=78.7 teamD=3.05 pool=7.37 fail%=48.9 R3=0.00 founder=0.1 actMed=229 capBO%=28.7 segInc0=91 segInc1=110
+   fake4 detect=0.9                PS=76.8 teamD=3.05 pool=7.37 fail%=51.0 R3=0.00 founder=0.1 actMed=202 capBO%=22.8 segInc0=52 segInc1=110
+   fake4 detect=0.7 NOCAP          PS=78.6 teamD=3.07 pool=7.39 fail%=48.7 R3=0.00 founder=0.1 actMed=229 capBO%=0.0 segInc0=91 segInc1=110
+
+## E2 behaviour mix (100k, v2)
+pess balanced                      PS=78.1 PSmin=71.3 PSmax=89.7 PVB=3.85 teamD=1.97 O=0.000 L=0.00 pool=5.82 poolMax=6.67 ret%GMV=1.02 fail%=70.0 act%=41.0 R3=1.50 Aur=0.42 founder=11.0 top1%=30.4 med=0 >5k=0.03 actMed=109 actP90=470 Lcap=0.0 2Mcap=7.0 roll3min=73.2 roll3max=80.6 PSx=87.8 r3xmin=85.4 r3xmax=89.9 capBV%=1.86 capBO%=12.7
+pess deep                          PS=78.7 PSmin=73.7 PSmax=82.2 PVB=4.00 teamD=1.94 O=0.000 L=0.00 pool=5.94 poolMax=6.53 ret%GMV=1.01 fail%=70.5 act%=40.9 R3=0.00 Aur=0.00 founder=0.3 top1%=28.7 med=0 >5k=0.07 actMed=109 actP90=490 Lcap=0.0 2Mcap=0.0 roll3min=76.9 roll3max=80.8 PSx=78.9 r3xmin=77.2 r3xmax=81.2 capBV%=1.85 capBO%=12.6
+opt balanced                       PS=75.5 PSmin=71.1 PSmax=80.6 PVB=4.40 teamD=3.50 O=0.023 L=0.07 pool=7.99 poolMax=8.88 ret%GMV=2.09 fail%=38.4 act%=57.0 R3=7.42 Aur=0.75 founder=4.6 top1%=26.9 med=86 >5k=0.11 actMed=242 actP90=779 Lcap=0.0 2Mcap=9.0 roll3min=73.0 roll3max=78.4 PSx=79.1 r3xmin=76.9 r3xmax=80.8 capBV%=3.09 capBO%=23.8
+opt deep                           PS=75.9 PSmin=73.7 PSmax=78.8 PVB=4.60 teamD=3.56 O=0.000 L=0.00 pool=8.16 poolMax=8.62 ret%GMV=2.09 fail%=39.2 act%=57.0 R3=0.00 Aur=0.00 founder=0.1 top1%=24.2 med=86 >5k=0.20 actMed=247 actP90=839 Lcap=0.0 2Mcap=0.0 roll3min=74.6 roll3max=76.9 PSx=75.9 r3xmin=74.6 r3xmax=77.0 capBV%=3.11 capBO%=23.9
+
+## M2 1M BOs (v2)
+1M balanced                        PS=81.4 PSmin=79.4 PSmax=82.8 PVB=4.17 teamD=2.05 O=0.019 L=0.08 pool=6.32 poolMax=6.61 ret%GMV=1.65 fail%=51.5 act%=49.2 R3=35.50 Aur=1.42 founder=0.5 top1%=23.6 med=38 >5k=0.07 actMed=184 actP90=649 Lcap=8.0 2Mcap=21.0 roll3min=80.3 roll3max=82.1 PSx=81.8 r3xmin=80.6 r3xmax=82.7 capBV%=2.79 capBO%=19.9
+1M deep                            PS=76.3 PSmin=75.2 PSmax=77.3 PVB=4.35 teamD=2.96 O=0.000 L=0.00 pool=7.31 poolMax=7.49 ret%GMV=1.65 fail%=52.1 act%=49.1 R3=0.00 Aur=0.00 founder=0.0 top1%=26.4 med=38 >5k=0.13 actMed=190 actP90=695 Lcap=0.0 2Mcap=2.0 roll3min=75.7 roll3max=76.8 PSx=76.3 r3xmin=75.7 r3xmax=76.8 capBV%=2.78 capBO%=19.9
+
+## v1 (spec as written) vs v2 - same grid cells, mean over churn and seeds
+v1 n=1000 balanced                 PS=69.5 PSmin=50.9 PSmax=93.4 PVB=4.19 teamD=4.20 O=0.000 L=0.00 pool=8.39 poolMax=13.25 ret%GMV=1.66 fail%=50.9 act%=49.3 R3=0.00 Aur=0.00 founder=22.1 top1%=34.3 med=39 >5k=0.11 actMed=186 actP90=656 Lcap=0.0 2Mcap=0.0
+v2 n=1000 balanced                 PS=70.9 PSmin=54.7 PSmax=94.2 PVB=4.19 teamD=3.91 O=0.000 L=0.00 pool=8.10 poolMax=11.91 ret%GMV=1.66 fail%=50.9 act%=49.3 R3=0.00 Aur=0.00 founder=21.6 top1%=33.5 med=39 >5k=0.13 actMed=185 actP90=649 Lcap=0.0 2Mcap=0.0 roll3min=60.9 roll3max=84.4 PSx=89.7 r3xmin=86.6 r3xmax=93.5 capBV%=2.78 capBO%=20.1
+v1 n=1000 lopsided_0.9             PS=71.0 PSmin=57.0 PSmax=93.8 PVB=4.19 teamD=3.90 O=0.000 L=0.00 pool=8.10 poolMax=11.14 ret%GMV=1.65 fail%=51.3 act%=49.0 R3=0.00 Aur=0.00 founder=18.1 top1%=32.8 med=37 >5k=0.11 actMed=186 actP90=661 Lcap=0.0 2Mcap=0.0
+v2 n=1000 lopsided_0.9             PS=74.4 PSmin=59.6 PSmax=94.7 PVB=4.19 teamD=3.27 O=0.000 L=0.00 pool=7.46 poolMax=10.45 ret%GMV=1.65 fail%=51.4 act%=49.0 R3=0.00 Aur=0.00 founder=15.3 top1%=30.2 med=37 >5k=0.12 actMed=185 actP90=654 Lcap=0.0 2Mcap=0.0 roll3min=64.7 roll3max=87.5 PSx=87.5 r3xmin=80.7 r3xmax=92.9 capBV%=2.69 capBO%=19.6
+v1 n=1000 deep                     PS=67.9 PSmin=59.3 PSmax=81.5 PVB=4.37 teamD=4.56 O=0.000 L=0.00 pool=8.94 poolMax=10.82 ret%GMV=1.65 fail%=51.9 act%=49.0 R3=0.00 Aur=0.00 founder=11.8 top1%=31.7 med=38 >5k=0.25 actMed=196 actP90=726 Lcap=0.0 2Mcap=0.0
+v2 n=1000 deep                     PS=77.6 PSmin=67.9 PSmax=91.0 PVB=4.37 teamD=2.83 O=0.000 L=0.00 pool=7.20 poolMax=9.06 ret%GMV=1.65 fail%=52.0 act%=49.0 R3=0.00 Aur=0.00 founder=10.4 top1%=25.1 med=37 >5k=0.13 actMed=191 actP90=701 Lcap=0.0 2Mcap=0.0 roll3min=71.8 roll3max=85.4 PSx=85.9 r3xmin=81.8 r3xmax=89.0 capBV%=2.69 capBO%=19.6
+v1 n=1000 wide                     PS=72.5 PSmin=53.2 PSmax=98.0 PVB=4.07 teamD=3.60 O=0.000 L=0.00 pool=7.67 poolMax=12.00 ret%GMV=1.66 fail%=50.5 act%=49.3 R3=0.00 Aur=0.00 founder=24.6 top1%=33.5 med=38 >5k=0.05 actMed=180 actP90=618 Lcap=0.0 2Mcap=0.0
+v2 n=1000 wide                     PS=70.5 PSmin=54.0 PSmax=97.9 PVB=4.07 teamD=3.94 O=0.000 L=0.00 pool=8.00 poolMax=11.83 ret%GMV=1.66 fail%=50.6 act%=49.3 R3=0.00 Aur=0.00 founder=26.6 top1%=35.3 med=38 >5k=0.06 actMed=180 actP90=618 Lcap=0.0 2Mcap=0.0 roll3min=59.7 roll3max=88.4 PSx=95.3 r3xmin=93.7 r3xmax=97.4 capBV%=2.78 capBO%=20.1
+v1 n=1000 ALL                      PS=70.2 PSmin=55.1 PSmax=91.7 PVB=4.21 teamD=4.07 O=0.000 L=0.00 pool=8.27 poolMax=11.80 ret%GMV=1.65 fail%=51.1 act%=49.2 R3=0.00 Aur=0.00 founder=19.2 top1%=33.1 med=38 >5k=0.13 actMed=187 actP90=665 Lcap=0.0 2Mcap=0.0
+v2 n=1000 ALL                      PS=73.4 PSmin=59.0 PSmax=94.4 PVB=4.21 teamD=3.48 O=0.000 L=0.00 pool=7.69 poolMax=10.81 ret%GMV=1.65 fail%=51.2 act%=49.2 R3=0.00 Aur=0.00 founder=18.5 top1%=31.0 med=38 >5k=0.11 actMed=185 actP90=656 Lcap=0.0 2Mcap=0.0 roll3min=64.3 roll3max=86.4 PSx=89.6 r3xmin=85.7 r3xmax=93.2 capBV%=2.73 capBO%=19.9
+v1 n=10000 balanced                PS=69.1 PSmin=45.8 PSmax=90.6 PVB=4.17 teamD=4.21 O=0.000 L=0.03 pool=8.40 poolMax=15.22 ret%GMV=1.64 fail%=51.4 act%=49.2 R3=0.85 Aur=0.24 founder=19.4 top1%=34.6 med=38 >5k=0.06 actMed=184 actP90=654 Lcap=0.0 2Mcap=0.0
+v2 n=10000 balanced                PS=68.6 PSmin=50.0 PSmax=90.7 PVB=4.17 teamD=4.27 O=0.000 L=0.04 pool=8.48 poolMax=13.48 ret%GMV=1.64 fail%=51.5 act%=49.2 R3=0.85 Aur=0.32 founder=20.3 top1%=35.7 med=38 >5k=0.07 actMed=183 actP90=647 Lcap=0.0 2Mcap=0.0 roll3min=59.0 roll3max=81.8 PSx=85.9 r3xmin=83.2 r3xmax=88.8 capBV%=2.74 capBO%=19.7
+v1 n=10000 lopsided_0.9            PS=68.3 PSmin=47.5 PSmax=90.7 PVB=4.17 teamD=4.43 O=0.000 L=0.00 pool=8.60 poolMax=14.44 ret%GMV=1.65 fail%=51.2 act%=49.4 R3=0.38 Aur=0.03 founder=21.5 top1%=35.3 med=39 >5k=0.07 actMed=185 actP90=655 Lcap=0.0 2Mcap=0.0
+v2 n=10000 lopsided_0.9            PS=70.6 PSmin=53.0 PSmax=92.4 PVB=4.17 teamD=3.94 O=0.000 L=0.00 pool=8.11 poolMax=12.47 ret%GMV=1.65 fail%=51.3 act%=49.4 R3=0.38 Aur=0.05 founder=19.5 top1%=33.7 med=39 >5k=0.07 actMed=184 actP90=648 Lcap=0.0 2Mcap=0.0 roll3min=59.1 roll3max=85.9 PSx=87.7 r3xmin=84.0 r3xmax=90.3 capBV%=2.76 capBO%=19.9
+v1 n=10000 deep                    PS=63.4 PSmin=60.0 PSmax=68.8 PVB=4.34 teamD=5.51 O=0.000 L=0.00 pool=9.85 poolMax=10.68 ret%GMV=1.65 fail%=51.8 act%=49.4 R3=0.00 Aur=0.00 founder=2.0 top1%=36.3 med=39 >5k=0.28 actMed=195 actP90=714 Lcap=0.0 2Mcap=0.0
+v2 n=10000 deep                    PS=79.4 PSmin=74.0 PSmax=85.7 PVB=4.34 teamD=2.48 O=0.000 L=0.00 pool=6.82 poolMax=7.72 ret%GMV=1.65 fail%=51.9 act%=49.4 R3=0.00 Aur=0.00 founder=1.1 top1%=23.5 med=39 >5k=0.12 actMed=189 actP90=689 Lcap=0.0 2Mcap=0.0 roll3min=76.4 roll3max=82.5 PSx=80.2 r3xmin=77.3 r3xmax=83.0 capBV%=2.76 capBO%=19.9
+v1 n=10000 wide                    PS=71.7 PSmin=46.2 PSmax=96.9 PVB=4.04 teamD=3.71 O=0.000 L=0.00 pool=7.76 poolMax=14.78 ret%GMV=1.64 fail%=51.0 act%=49.2 R3=0.38 Aur=0.06 founder=23.4 top1%=34.3 med=38 >5k=0.01 actMed=178 actP90=617 Lcap=0.0 2Mcap=0.0
+v2 n=10000 wide                    PS=69.0 PSmin=49.0 PSmax=96.1 PVB=4.04 teamD=4.20 O=0.000 L=0.00 pool=8.25 poolMax=13.65 ret%GMV=1.64 fail%=51.1 act%=49.2 R3=0.38 Aur=0.08 founder=25.6 top1%=36.8 med=38 >5k=0.01 actMed=178 actP90=617 Lcap=0.0 2Mcap=0.0 roll3min=57.7 roll3max=85.5 PSx=92.7 r3xmin=90.7 r3xmax=94.8 capBV%=2.74 capBO%=19.7
+v1 n=10000 ALL                     PS=68.1 PSmin=49.9 PSmax=86.8 PVB=4.18 teamD=4.47 O=0.000 L=0.01 pool=8.65 poolMax=13.78 ret%GMV=1.64 fail%=51.3 act%=49.3 R3=0.40 Aur=0.08 founder=16.6 top1%=35.1 med=39 >5k=0.11 actMed=185 actP90=660 Lcap=0.0 2Mcap=0.0
+v2 n=10000 ALL                     PS=71.9 PSmin=56.5 PSmax=91.2 PVB=4.18 teamD=3.72 O=0.000 L=0.01 pool=7.91 poolMax=11.83 ret%GMV=1.64 fail%=51.5 act%=49.3 R3=0.40 Aur=0.11 founder=16.6 top1%=32.4 med=39 >5k=0.07 actMed=183 actP90=650 Lcap=0.0 2Mcap=0.0 roll3min=63.1 roll3max=83.9 PSx=86.6 r3xmin=83.8 r3xmax=89.2 capBV%=2.75 capBO%=19.8
+v1 n=100000 balanced               PS=80.7 PSmin=72.4 PSmax=87.0 PVB=4.17 teamD=2.20 O=0.002 L=0.04 pool=6.41 poolMax=7.75 ret%GMV=1.64 fail%=51.5 act%=49.3 R3=4.60 Aur=0.32 founder=3.0 top1%=23.6 med=39 >5k=0.07 actMed=184 actP90=655 Lcap=0.0 2Mcap=3.5
+v2 n=100000 balanced               PS=78.2 PSmin=69.8 PSmax=86.8 PVB=4.17 teamD=2.52 O=0.013 L=0.08 pool=6.78 poolMax=8.23 ret%GMV=1.64 fail%=51.6 act%=49.3 R3=4.60 Aur=0.56 founder=5.4 top1%=26.6 med=39 >5k=0.07 actMed=183 actP90=647 Lcap=0.0 2Mcap=6.0 roll3min=74.4 roll3max=82.3 PSx=82.6 r3xmin=79.2 r3xmax=85.2 capBV%=2.73 capBO%=19.6
+v1 n=100000 lopsided_0.9           PS=79.2 PSmin=71.7 PSmax=86.1 PVB=4.17 teamD=2.37 O=0.004 L=0.08 pool=6.63 poolMax=7.88 ret%GMV=1.65 fail%=51.3 act%=49.3 R3=3.92 Aur=0.36 founder=4.4 top1%=24.9 med=39 >5k=0.07 actMed=185 actP90=655 Lcap=0.0 2Mcap=5.0
+v2 n=100000 lopsided_0.9           PS=77.4 PSmin=69.8 PSmax=85.0 PVB=4.17 teamD=2.60 O=0.013 L=0.13 pool=6.91 poolMax=8.24 ret%GMV=1.65 fail%=51.4 act%=49.3 R3=3.92 Aur=0.50 founder=5.9 top1%=27.3 med=39 >5k=0.07 actMed=184 actP90=648 Lcap=0.0 2Mcap=6.3 roll3min=74.4 roll3max=81.1 PSx=82.2 r3xmin=78.8 r3xmax=85.0 capBV%=2.75 capBO%=19.7
+v1 n=100000 deep                   PS=58.6 PSmin=56.9 PSmax=61.0 PVB=4.34 teamD=6.73 O=0.000 L=0.00 pool=11.07 poolMax=11.54 ret%GMV=1.65 fail%=51.9 act%=49.3 R3=0.00 Aur=0.00 founder=0.1 top1%=41.0 med=39 >5k=0.29 actMed=195 actP90=716 Lcap=0.0 2Mcap=0.3
+v2 n=100000 deep                   PS=76.7 PSmin=73.6 PSmax=80.0 PVB=4.34 teamD=2.89 O=0.000 L=0.00 pool=7.23 poolMax=7.77 ret%GMV=1.65 fail%=52.0 act%=49.3 R3=0.00 Aur=0.00 founder=0.1 top1%=25.9 med=39 >5k=0.14 actMed=189 actP90=692 Lcap=0.0 2Mcap=0.0 roll3min=75.2 roll3max=78.3 PSx=76.8 r3xmin=75.2 r3xmax=78.4 capBV%=2.75 capBO%=19.7
+v1 n=100000 wide                   PS=89.2 PSmin=79.6 PSmax=95.0 PVB=4.04 teamD=1.07 O=0.000 L=0.05 pool=5.17 poolMax=6.43 ret%GMV=1.64 fail%=51.1 act%=49.3 R3=1.69 Aur=0.24 founder=3.4 top1%=18.2 med=38 >5k=0.01 actMed=177 actP90=617 Lcap=0.0 2Mcap=3.7
+v2 n=100000 wide                   PS=85.2 PSmin=76.0 PSmax=94.2 PVB=4.04 teamD=1.51 O=0.003 L=0.09 pool=5.65 poolMax=6.98 ret%GMV=1.64 fail%=51.2 act%=49.3 R3=1.69 Aur=0.42 founder=6.2 top1%=21.9 med=38 >5k=0.01 actMed=177 actP90=617 Lcap=0.0 2Mcap=7.0 roll3min=79.8 roll3max=89.4 PSx=90.8 r3xmin=86.5 r3xmax=93.5 capBV%=2.73 capBO%=19.6
+v1 n=100000 ALL                    PS=76.9 PSmin=70.1 PSmax=82.3 PVB=4.18 teamD=3.09 O=0.002 L=0.04 pool=7.32 poolMax=8.40 ret%GMV=1.65 fail%=51.5 act%=49.3 R3=2.55 Aur=0.23 founder=2.7 top1%=26.9 med=39 >5k=0.11 actMed=185 actP90=661 Lcap=0.0 2Mcap=3.1
+v2 n=100000 ALL                    PS=79.4 PSmin=72.3 PSmax=86.5 PVB=4.18 teamD=2.38 O=0.007 L=0.07 pool=6.64 poolMax=7.80 ret%GMV=1.65 fail%=51.6 act%=49.3 R3=2.55 Aur=0.37 founder=4.4 top1%=25.4 med=39 >5k=0.07 actMed=183 actP90=651 Lcap=0.0 2Mcap=4.8 roll3min=75.9 roll3max=82.8 PSx=83.1 r3xmin=79.9 r3xmax=85.5 capBV%=2.74 capBO%=19.7
+1M v1:
+  balanced spec                    PS=81.8 PSmin=80.3 PSmax=84.0 PVB=4.17 teamD=2.02 O=0.004 L=0.06 pool=6.25 poolMax=6.46 ret%GMV=1.65 fail%=51.4 act%=49.2 R3=35.50 Aur=1.00 founder=0.3 top1%=22.5 med=38 >5k=0.07 actMed=185 actP90=656 Lcap=7.0 2Mcap=12.0
+  balanced spec+F                  PS=85.1 PSmin=83.3 PSmax=86.9 PVB=4.17 teamD=1.57 O=0.004 L=0.06 pool=5.81 poolMax=6.05 ret%GMV=1.65 fail%=51.4 act%=49.2 R3=35.50 Aur=1.00 founder=0.2 top1%=20.1 med=38 >5k=0.06 actMed=184 actP90=648 Lcap=7.0 2Mcap=9.0
+  deep spec                        PS=57.1 PSmin=56.5 PSmax=57.9 PVB=4.35 teamD=7.16 O=0.000 L=0.00 pool=11.50 poolMax=11.68 ret%GMV=1.65 fail%=51.9 act%=49.1 R3=0.00 Aur=0.00 founder=0.0 top1%=42.6 med=38 >5k=0.28 actMed=195 actP90=719 Lcap=0.0 2Mcap=33.0
