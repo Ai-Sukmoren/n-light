@@ -55,6 +55,7 @@ try{
  const page=await ctx.newPage();page.setDefaultTimeout(8500);
  if(process.env.NLIGHT_QA_DEBUG){page.on("response",r=>{if(r.request().method()==="POST")console.log("POST",r.status(),new URL(r.url()).pathname)});page.on("pageerror",e=>console.log("PAGE",e.message));}
  await page.goto(origin+base+"/");await page.waitForURL("**/login");
+ assert.equal(await page.getByTestId("open-customer-display").count(),0);
  const un=page.locator('input[name=username]'),pwd=page.locator('input[name=password]');
  const submit=page.locator('form').filter({has:pwd}).locator("button");
  const isLoginResponse=(r:any)=>r.request().method()==="POST"&&new URL(r.url()).pathname===base+"/login";
@@ -93,17 +94,32 @@ try{
    assert.equal(await page.getByRole("heading",{name:"กะล่าสุดทั้งหมด"}).count(),0);
    await page.goto(origin+base);
  }
+ const openDisplay=page.getByTestId("open-customer-display");
+ const [display]=await Promise.all([page.waitForEvent("popup"),openDisplay.click()]);
+ const customerScreen=display.getByTestId("customer-display");
+ await customerScreen.waitFor();
+ assert.equal(display.url(),"about:blank");
+ assert.match(await customerScreen.innerText(),/กำลังรอรายการ/);
  await search.fill(sku.sku);
 
  await page.getByRole("button").filter({hasText:sku.sku}).click();
+ await customerScreen.getByText(sku.name,{exact:false}).waitFor();
+ assert.match(await customerScreen.innerText(),/ยอดเบื้องต้น/);
+ assert.equal(await display.locator("form, input, a").count(),0);
+ const cashierOnlyCode="QA-PRIVATE-CODE";
+ await page.getByTestId("seller-code").fill(cashierOnlyCode);
+ const displayMarkup=await display.locator("html").innerHTML();
+ for (const value of [cashierOnlyCode,cashier,"QA Cashier",sku.sku]) assert.ok(!displayMarkup.includes(value));
+ await page.getByTestId("seller-code").fill("");
  const wrap=process.env.NLIGHT_QA_RECOVERY==="1";
  if(wrap){
    await page.waitForFunction(()=>Object.keys(sessionStorage).some(k=>k.startsWith("nlight-pos:cart-v1:")&&JSON.parse(sessionStorage.getItem(k)||"{}").lines?.length===1));
-   await page.reload();
+   await Promise.all([display.waitForEvent("close"),page.reload()]);
    await page.getByTestId("cart-recovery").waitFor();
    assert.equal(await page.getByTestId("cash").inputValue(),"");
  }
  const pay=page.getByTestId("checkout");await pay.click();
+ if (!wrap) await customerScreen.getByText("ยอดชำระ",{exact:true}).waitFor();
  const total=page.getByTestId("total");
  const cashSale=sku.priceSatang-(splitTest?10000:0);
  if(splitTest){
@@ -120,7 +136,9 @@ try{
      await route.abort("failed");
    });
  }
+ const closeOnCheckout=wrap ? null : display.waitForEvent("close");
  await pay.click();
+ if(closeOnCheckout) await closeOnCheckout;
  if(wrap){
    await page.getByTestId("recover-receipt").waitFor();
    await page.unroute(origin+base);
@@ -150,7 +168,17 @@ try{
    q.close();
    console.log("PASS cross-module: sale attributed to shift, opening float + net sale, reconciled cash");
  }
- const result={status:"PASS",recovery:wrap,verifiedShift:shiftTest,verifiedSplit:splitTest,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
+ await page.locator('nav a').filter({hasText:/^ขาย$/}).click();
+ await page.getByTestId("pos-search").fill(sku.sku);
+ await page.getByRole("button").filter({hasText:sku.sku}).click();
+ const [offlineDisplay]=await Promise.all([page.waitForEvent("popup"),page.getByTestId("open-customer-display").click()]);
+ await offlineDisplay.getByTestId("customer-display").waitFor();
+ await Promise.all([offlineDisplay.waitForEvent("close"),page.evaluate(() => window.dispatchEvent(new Event("offline")))]);
+ const [logoutDisplay]=await Promise.all([page.waitForEvent("popup"),page.getByTestId("open-customer-display").click()]);
+ await logoutDisplay.getByTestId("customer-display").getByText(sku.name,{exact:false}).waitFor();
+ await Promise.all([logoutDisplay.waitForEvent("close"),page.waitForURL("**/login"),page.locator("header form button").click()]);
+ assert.equal(await page.getByTestId("open-customer-display").count(),0);
+ const result={customerDisplay:"PASS",status:"PASS",recovery:wrap,verifiedShift:shiftTest,verifiedSplit:splitTest,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
  writeFileSync(join(out,"n-light-qa-receipt.json"),JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
 } finally {

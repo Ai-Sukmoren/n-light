@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { CustomerDisplay } from "./CustomerDisplay";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
 import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
@@ -46,6 +47,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   const [visibleCount, setVisibleCount] = useState(24);
   const categoryChoices = useMemo(() => categoriesIn(items), [items]);
   const [query, setQuery] = useState("");
+  const [displayClosed, setDisplayClosed] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [customer, setCustomer] = useState("");
   const [seller, setSeller] = useState("");
@@ -100,6 +102,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   }, [ready, lines, key, recovery, cartSlot]);
 
   function openReceipt(receiptNo: string, duplicate: boolean) {
+    setDisplayClosed(true);
     remember([], key, false);
     router.push("/receipt/" + encodeURIComponent(receiptNo) + "?new=1" + (duplicate ? "&dup=1" : ""));
   }
@@ -281,6 +284,18 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           <a href="#pos-cart" className="flex min-h-11 items-center rounded-xl bg-neutral-950 px-3 text-sm font-bold text-white lg:hidden"
             data-testid="cart-jump">บิล · {lines.length} รายการ</a>
         </div>
+        {!displayClosed && (
+          <div className="mb-3">
+            <CustomerDisplay bill={{
+              lines: lines.flatMap((line) => {
+                const item = bySku.get(line.sku.toUpperCase());
+                return item ? [{ name: item.name, quantity: line.qty, amountSatang: Math.round(item.priceSatang * line.qty) }] : [];
+              }),
+              totalSatang: total,
+              subtotalSatang: Math.round(subtotal),
+            }} />
+          </div>
+        )}
         <label className="block text-sm font-medium">
           ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
           <input
