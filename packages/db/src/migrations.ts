@@ -265,6 +265,36 @@ ALTER TABLE stock_movements_v2 RENAME TO stock_movements;
     expires_ms INTEGER NOT NULL,
     manager_id INTEGER NOT NULL REFERENCES users(id)
   ) STRICT;` },
+  { id: "pos-shifts-v1", sql: `
+CREATE TABLE pos_shifts (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  opened_at TEXT NOT NULL,
+  opening_satang INTEGER NOT NULL CHECK (opening_satang >= 0),
+  closed_at TEXT,
+  counted_satang INTEGER CHECK (counted_satang >= 0),
+  expected_at_close_satang INTEGER,
+  CHECK ((closed_at IS NULL AND counted_satang IS NULL AND expected_at_close_satang IS NULL)
+      OR (closed_at IS NOT NULL AND counted_satang IS NOT NULL AND expected_at_close_satang IS NOT NULL))
+) STRICT;
+CREATE UNIQUE INDEX one_open_pos_shift_per_user ON pos_shifts(user_id) WHERE closed_at IS NULL;
+CREATE INDEX pos_shifts_user_history ON pos_shifts(user_id, id);
+CREATE TABLE pos_shift_cash (
+  id INTEGER PRIMARY KEY,
+  pos_shift_id INTEGER NOT NULL REFERENCES pos_shifts(id),
+  actor_user_id INTEGER NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL CHECK (kind IN ('paid_in', 'paid_out')),
+  amount_satang INTEGER NOT NULL CHECK (amount_satang > 0),
+  reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 250),
+  created_at TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  UNIQUE(pos_shift_id, request_key)
+) STRICT;
+ALTER TABLE sales ADD COLUMN pos_shift_id INTEGER REFERENCES pos_shifts(id);
+ALTER TABLE returns ADD COLUMN pos_shift_id INTEGER REFERENCES pos_shifts(id);
+CREATE INDEX sales_pos_shift ON sales(pos_shift_id);
+CREATE INDEX returns_pos_shift ON returns(pos_shift_id);
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {

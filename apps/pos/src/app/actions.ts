@@ -40,6 +40,7 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
       expectedTotalSatang: req.expectedTotalSatang,
       idempotencyKey: String(req.idempotencyKey),
       cashier: { id: user.id, role: user.role },
+      requireOpenShift: process.env.NLIGHT_REQUIRE_POS_SHIFT === "1",
       lines: (req.lines ?? []).map((l) => ({ sku: String(l.sku), qty: Number(l.qty) })),
       priceOf: await priceLookup(),
       payment: {

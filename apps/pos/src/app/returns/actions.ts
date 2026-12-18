@@ -18,6 +18,7 @@ export async function returnAction(req: ReturnRequest): Promise<{ ok: true; retu
       idempotencyKey: String(req.idempotencyKey),
       receiptNo: String(req.receiptNo),
       userId: user.id,
+      requireOpenShift: process.env.NLIGHT_REQUIRE_POS_SHIFT === "1",
       reason: String(req.reason ?? ""),
       refundMethod: req.refundMethod,
       lines: (req.lines ?? []).map((l) => ({ saleLineId: Number(l.saleLineId), qty: Number(l.qty), restock: Boolean(l.restock) })),
