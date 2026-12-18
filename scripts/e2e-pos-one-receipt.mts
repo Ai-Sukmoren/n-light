@@ -83,7 +83,17 @@ try{
  assert.ok((await page.getByTestId("cart-jump").boundingBox())!.height >= 44);
  await page.getByTestId("cart-jump").tap();
  assert.equal(new URL(page.url()).hash,"#pos-cart");
+ const shiftTest=process.env.NLIGHT_QA_SHIFT==="1";
+ if(shiftTest){
+   await page.goto(origin+base+"/shifts");
+   await page.getByLabel("เงินทอนตั้งต้น (บาท)").fill("100.10");
+   await page.getByRole("button",{name:"เปิดกะ",exact:true}).click();
+   await page.getByText(/เปิดกะอยู่/).waitFor();
+   assert.equal(await page.getByRole("heading",{name:"กะล่าสุดทั้งหมด"}).count(),0);
+   await page.goto(origin+base);
+ }
  await search.fill(sku.sku);
+
  await page.getByRole("button").filter({hasText:sku.sku}).click();
  const wrap=process.env.NLIGHT_QA_RECOVERY==="1";
  if(wrap){
@@ -118,7 +128,20 @@ try{
  assert.equal(sale.total_satang,sku.priceSatang);assert.equal(sale.change_satang,2000);
  assert.equal(stockLevels(db).get(sku.sku),2);assert.equal((db.prepare("select count(*) as count from sales").get() as {count:number}).count,1);db.close();
  await box.screenshot({path:join(out,"n-light-qa-receipt.png")});
- const result={status:"PASS",recovery:wrap,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
+ if(shiftTest){
+   await page.goto(origin+base+"/shifts");
+   await page.getByLabel("เงินสดที่นับได้จริง (บาท)").fill(((10010+sku.priceSatang)/100).toFixed(2));
+   await page.getByRole("button",{name:"ยืนยันปิดกะ",exact:true}).click();
+   await page.getByText(/ยอดตรง/).waitFor();
+   const q=openDb(dbFile);
+   const one=q.prepare("SELECT s.pos_shift_id,s.total_satang,p.expected_at_close_satang,p.counted_satang FROM sales s JOIN pos_shifts p ON p.id=s.pos_shift_id").get() as any;
+   assert.equal(one.total_satang,sku.priceSatang);
+   assert.equal(one.expected_at_close_satang,10010+sku.priceSatang);
+   assert.equal(one.counted_satang,one.expected_at_close_satang);
+   q.close();
+   console.log("PASS cross-module: sale attributed to shift, opening float + net sale, reconciled cash");
+ }
+ const result={status:"PASS",recovery:wrap,verifiedShift:shiftTest,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
  writeFileSync(join(out,"n-light-qa-receipt.json"),JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
 } finally {
