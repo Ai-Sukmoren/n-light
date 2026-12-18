@@ -74,6 +74,13 @@ try{
  assert.ok(cookie?.httpOnly && cookie.secure && cookie.path===base);
  console.log("PASS QA cashier: anonymous denied, wrong password denied, correct login via real form");
  if(process.env.NLIGHT_QA_ITEM_SPLIT==="1"){
+   if(process.env.NLIGHT_REQUIRE_POS_SHIFT==="1"){
+     await page.goto(origin+base+"/shifts");
+     await page.getByLabel("เงินทอนตั้งต้น (บาท)").fill("100");
+     await page.getByRole("button",{name:"เปิดกะ",exact:true}).click();
+     await page.getByText(/เปิดกะอยู่/).waitFor();
+     await page.goto(origin+base);
+   }
    await search.fill(sku.sku);
    await page.getByRole("button").filter({hasText:sku.sku}).click();
    await search.fill("QA-COMB-002");
