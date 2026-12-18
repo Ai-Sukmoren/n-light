@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CustomerDisplay } from "./CustomerDisplay";
+import { ItemSplitSetup } from "./ItemSplitSetup";
 import { ParkedCarts } from "./ParkedCarts";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
@@ -72,6 +73,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   const restoredSlot = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [parkLocked, setParkLocked] = useState(false);
+  const [splitLocked, setSplitLocked] = useState(false);
   const [recovery, setRecovery] = useState<"none" | "restored" | "check" | "retry">("none");
   const cartSlot = "nlight-pos:cart-v1:" + staffId;
 
@@ -223,7 +225,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   }
 
   function submit() {
-    if (submitting.current || !ready || recovery === "check" || parkLocked) return;
+    if (submitting.current || !ready || recovery === "check" || parkLocked || splitLocked) return;
     setError(null);
     if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
     if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
@@ -281,10 +283,14 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   return (
     <>
       <ParkedCarts staffId={staffId} cartId={key} lines={lines}
-        disabled={pending || !ready || recovery === "check" || recovery === "retry"}
+        disabled={pending || !ready || splitLocked || recovery === "check" || recovery === "retry"}
         onLock={setParkLocked} onPark={() => replaceCart([], newKey())} onResume={replaceCart}
         onSold={() => { keepAttempt.current = true; remember(lines, key, true); setRecovery("check"); }} />
-      <fieldset disabled={pending || !ready || parkLocked} className="nl-register grid min-w-0 gap-4">
+      <ItemSplitSetup lines={lines} cartId={key}
+        disabled={pending || !ready || parkLocked || recovery === "check" || recovery === "retry" || Boolean(customer.trim() || seller.trim() || cash.trim())}
+        nameOf={(sku)=>bySku.get(sku.toUpperCase())?.name ?? sku} onLock={setSplitLocked}
+        onSaved={()=>replaceCart([],newKey())} />
+      <fieldset disabled={pending || !ready || parkLocked || splitLocked} className="nl-register grid min-w-0 gap-4">
       {recovery !== "none" && (
         <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
           <p role="status">{recovery === "check"

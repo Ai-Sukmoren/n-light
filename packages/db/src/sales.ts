@@ -8,6 +8,7 @@ import {
 import { linePoints, linePvDeci } from "@nlight/catalog/points";
 import { fromCenti, parseQtyUnits, QTY_SCALE } from "@nlight/catalog/qty";
 import { type Db, nowIso, tx } from "./connection.ts";
+import { validateParkLines } from "./parked-carts.ts";
 import { loadCosts } from "./costs.ts";
 import { accrueForSale } from "./credits.ts";
 import { findMember, memberTier } from "./members.ts";
@@ -33,6 +34,8 @@ export type CheckoutInput = {
   cashier: { id: number; role: Role };
   /** Reject a new sale if the amount shown at the register is no longer current. */
   expectedTotalSatang?: number;
+  /** Internal only: the authenticated split action loads the immutable basket and exact total. */
+  itemSplitChild?: { planId: string };
   requireOpenShift?: boolean;
   lines: { sku: string; qty: number }[];
   /** Authoritative price lookup (the shared product list). Client-sent prices are never used. */
@@ -83,6 +86,15 @@ export { linePoints, linePvDeci };
 export function checkout(db: Db, input: CheckoutInput): { saleId: number; receiptNo: string; duplicate: boolean } {
   if (!KEY_RE.test(input.idempotencyKey)) throw new SaleError("คำขอไม่ถูกต้อง", "bad_key");
 
+  const splitChild = db.prepare(`SELECT c.basket, c.total_satang, p.id AS plan_id, p.cashier_id
+    FROM pos_item_split_children c JOIN pos_item_split_plans p ON p.id=c.plan_id WHERE c.id=?`)
+    .get(input.idempotencyKey) as {basket:string;total_satang:number;plan_id:string;cashier_id:number} | undefined;
+  if ((splitChild || input.itemSplitChild) && (!splitChild || splitChild.plan_id !== input.itemSplitChild?.planId
+      || splitChild.cashier_id !== input.cashier.id || splitChild.total_satang !== input.expectedTotalSatang
+      || (input.payment.method !== "cash" && input.payment.method !== "transfer")
+      || input.customerMemberCode?.trim() || input.sellingMemberCode?.trim()
+      || JSON.stringify(validateParkLines(input.lines)) !== splitChild.basket))
+    throw new SaleError("ต้องชำระบิลย่อยผ่านหน้าแยกบิลโดยใช้รายการและยอดที่บันทึกไว้", "split_child");
   const existing = db.prepare("SELECT id, receipt_no FROM sales WHERE idempotency_key = ?").get(input.idempotencyKey) as
     | { id: number; receipt_no: string }
     | undefined;
@@ -196,6 +208,12 @@ function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discou
 
   try {
     return tx(db, () => {
+      if (db.prepare("SELECT 1 FROM pos_item_split_plans WHERE id = ?").get(input.idempotencyKey))
+        throw new SaleError("บิลนี้ถูกแยกแล้ว กรุณาชำระจากหน้าแยกบิล", "split_parent");
+      if (input.itemSplitChild && !db.prepare(`SELECT 1 FROM pos_item_split_children c
+        JOIN pos_item_split_plans p ON p.id = c.plan_id
+        WHERE c.id = ? AND p.id = ? AND p.cashier_id = ?`).get(input.idempotencyKey,input.itemSplitChild.planId,input.cashier.id))
+        throw new SaleError("ไม่พบบิลย่อยของแคชเชียร์นี้", "split_child");
       // A parked cart's old attempt key may not be used at another till.
       if (db.prepare("SELECT 1 FROM parked_carts WHERE id = ?").get(input.idempotencyKey))
         throw new SaleError("บิลนี้ถูกพักแล้ว เปิดบิลจากรายการบิลพักก่อนรับเงิน", "cart_parked");

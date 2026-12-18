@@ -34,6 +34,7 @@ export function parkCart(db: Db, { owner, id, lines, now = Date.now() }: { owner
     db.prepare("DELETE FROM parked_carts WHERE created_ms < ?").run(now - 7 * PARK_TTL);
     const existing = db.prepare("SELECT basket, claimant FROM parked_carts WHERE id = ? AND owner_id = ?").get(id, owner) as Pick<ParkRow, "basket" | "claimant"> | undefined;
     if (existing) return existing.basket === basket || existing.claimant !== null ? "parked" as const : "invalid" as const;
+    if (db.prepare("SELECT 1 FROM pos_item_split_plans WHERE id = ?").get(id)) return "invalid" as const;
     if (db.prepare("SELECT 1 FROM sales WHERE idempotency_key = ?").get(id)) return "already_sold" as const;
     const count = db.prepare("SELECT COUNT(*) AS n FROM parked_carts WHERE owner_id = ? AND claimant IS NULL AND created_ms >= ?").get(owner, now - PARK_TTL) as { n: number };
     if (count.n >= MAX_CARTS) return "full" as const;
