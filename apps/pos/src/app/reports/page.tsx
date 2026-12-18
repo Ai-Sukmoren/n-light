@@ -36,7 +36,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <div className={card}><p className="text-sm text-ink/70">ยอดขาย ({d.sales.count} บิล, {d.sales.units} ชิ้น)</p><p className="text-xl font-bold">{formatBaht(d.sales.total)}</p></div>
         <div className={card}><p className="text-sm text-ink/70">คืนเงิน ({d.returns.count} ครั้ง, {d.returns.units} ชิ้น)</p><p className="text-xl font-bold text-red-800">−{formatBaht(d.returns.refunds)}</p></div>
         <div className={card}><p className="text-sm text-ink/70">ยอดสุทธิ</p><p className="text-xl font-bold text-forest" data-testid="net">{formatBaht(d.netSatang)}</p></div>
-        <div className={card}><p className="text-sm text-ink/70">เงินสดในลิ้นชัก (ขาย − คืน)</p><p className="text-xl font-bold">{formatBaht(d.cashInDrawerSatang)}</p><p className="text-xs text-ink/60">โอน {formatBaht(d.sales.transfer)} · ส่วนลด {formatBaht(d.sales.discount)}</p></div>
+        <div className={card}><p className="text-sm text-ink/70">เงินสดในลิ้นชัก (ขาย − คืน)</p><p className="text-xl font-bold">{formatBaht(d.cashInDrawerSatang)}</p><p className="text-xs text-ink/60">โอน {formatBaht(d.sales.transfer)} · บัตรเครดิต {formatBaht(d.sales.card)} · ส่วนลด {formatBaht(d.sales.discount)}</p></div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

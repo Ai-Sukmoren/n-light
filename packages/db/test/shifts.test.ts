@@ -52,7 +52,7 @@ test("own shift guard, cash and transfer separation, durable reconciliation, and
   assert.equal(shiftCashHistory(db, first).length, 1);
   assert.throws(() => recordShiftCash(db, 1, first, "paid_in", 300, "retry mismatch", key), ShiftError);
   recordShiftCash(db, 1, first, "paid_out", 100, "test withdrawal", randomUUID());
-  assert.deepEqual(shiftTotals(db, openShiftFor(db, 1)!), { cashSales: 333, transferSales: 333,
+  assert.deepEqual(shiftTotals(db, openShiftFor(db, 1)!), { cashSales: 333, transferSales: 333, cardSales: 0,
     cashRefunds: 0, transferRefunds: 0, paidIn: 200, paidOut: 100, expected: 1433, difference: null });
   assert.equal(shiftTotals(db, openShiftFor(db, 2)!).expected, 167);
   assert.equal(shiftTotals(db, openShiftFor(db, 2)!).transferRefunds, 333);

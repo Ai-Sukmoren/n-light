@@ -27,7 +27,7 @@ export default async function ShiftsPage() {
       <dl className={`${box} grid grid-cols-2 gap-3 sm:grid-cols-4`}>
         {[
           ["เงินทอนตั้งต้น", shift.opening_satang], ["ขายเงินสด", totals.cashSales], ["คืนเงินสด", totals.cashRefunds],
-          ["ขายโอน", totals.transferSales], ["คืนเงินโอน", totals.transferRefunds],
+          ["ขายโอน", totals.transferSales], ["ขายบัตรเครดิต", totals.cardSales], ["คืนเงินโอน", totals.transferRefunds],
           ["เงินเข้า", totals.paidIn], ["เงินออก", totals.paidOut], ["เงินสดที่ควรมี", totals.expected],
         ].map(([label, amount]) => <div key={label}><dt className="text-sm">{label}</dt><dd className="font-bold">{formatBaht(Number(amount))}</dd></div>)}
       </dl>

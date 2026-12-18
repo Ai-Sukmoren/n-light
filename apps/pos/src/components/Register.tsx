@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { CustomerDisplay } from "./CustomerDisplay";
+import { ItemSplitSetup } from "./ItemSplitSetup";
 import { ParkedCarts } from "./ParkedCarts";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
@@ -40,7 +41,7 @@ function toSatang(text: string): number | null {
   return Number(w) * 100 + Number(f.padEnd(2, "0"));
 }
 
-export function Register({ items, isManager, staffId, splitTenderEnabled = false }: { items: Item[]; isManager: boolean; staffId: number; splitTenderEnabled?: boolean }) {
+export function Register({ items, isManager, staffId, splitTenderEnabled = false, cardTenderEnabled = false }: { items: Item[]; isManager: boolean; staffId: number; splitTenderEnabled?: boolean; cardTenderEnabled?: boolean }) {
   const router = useRouter();
   const bySku = useMemo(() => new Map(items.map((i) => [i.sku.toUpperCase(), i])), [items]);
   const [category, setCategory] = useState<CategorySlug | "all">("all");
@@ -53,9 +54,12 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   const [customer, setCustomer] = useState("");
   const [seller, setSeller] = useState("");
   const [names, setNames] = useState<{ customer?: string | null; seller?: string | null }>({});
-  const [method, setMethod] = useState<"cash" | "transfer" | "split">("cash");
+  const [method, setMethod] = useState<"cash" | "transfer" | "split" | "card">("cash");
   const [split, setSplit] = useState(EMPTY_SPLIT_TENDER);
-  const paymentMethods = splitTenderEnabled ? (["cash", "transfer", "split"] as const) : (["cash", "transfer"] as const);
+  const [cardTotal, setCardTotal] = useState<number | null>(null);
+  const paymentMethods: ("cash" | "transfer" | "split" | "card")[] = ["cash", "transfer"];
+  if (cardTenderEnabled) paymentMethods.push("card");
+  if (splitTenderEnabled) paymentMethods.push("split");
   const [cash, setCash] = useState("");
   const [quote, setQuote] = useState<{ subtotal: number; discount: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +73,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   const restoredSlot = useRef<string | null>(null);
   const [ready, setReady] = useState(false);
   const [parkLocked, setParkLocked] = useState(false);
+  const [splitLocked, setSplitLocked] = useState(false);
   const [recovery, setRecovery] = useState<"none" | "restored" | "check" | "retry">("none");
   const cartSlot = "nlight-pos:cart-v1:" + staffId;
 
@@ -123,7 +128,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         setQuote(null);
         setCash("");
         setMethod("cash");
-        setSplit(EMPTY_SPLIT_TENDER);
+        setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null);
         setRecovery("retry");
         setError(null);
       } catch {
@@ -137,7 +142,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
 
   const changed = () => {
     if (!keepAttempt.current) setKey(newKey());
-    setSplit(EMPTY_SPLIT_TENDER);
+    setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null);
     setQuote(null);
     setError(null);
   };
@@ -220,14 +225,15 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   }
 
   function submit() {
-    if (submitting.current || !ready || recovery === "check" || parkLocked) return;
+    if (submitting.current || !ready || recovery === "check" || parkLocked || splitLocked) return;
     setError(null);
     if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
     if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
     if (method === "cash" && (cashSatang === null || !Number.isSafeInteger(cashSatang) || cashSatang < total))
       return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
     if (method === "split" && !splitPayment) return setError("ระบุยอดเงินสดและโอนให้ครบ แล้วยืนยันว่าได้รับยอดโอนแล้ว");
-    const payment = splitPayment ?? (method === "cash" ? { method: "cash" as const, cashReceivedSatang: cashSatang! } : { method: "transfer" as const, cashReceivedSatang: null });
+    if (method === "card" && (!cardTenderEnabled || total <= 0 || cardTotal !== total)) return setError("ยืนยันยอดที่เครื่องรูดบัตรอนุมัติก่อนบันทึก");
+    const payment = method === "card" ? { method: "card" as const, terminalConfirmed: true, terminalTotalSatang: total } : splitPayment ?? (method === "cash" ? { method: "cash" as const, cashReceivedSatang: cashSatang! } : { method: "transfer" as const, cashReceivedSatang: null });
     submitting.current = true;
     keepAttempt.current = true;
     remember(lines, key, true);
@@ -242,7 +248,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           sellingMemberCode: seller,
         });
         if (!r.ok) {
-          if (r.refreshQuote) { setQuote(null); setSplit(EMPTY_SPLIT_TENDER); }
+          if (r.refreshQuote) { setQuote(null); setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null); }
           setRecovery("check");
           return setError(r.error);
         }
@@ -269,7 +275,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
     setNames({});
     setCash("");
     setMethod("cash");
-    setSplit(EMPTY_SPLIT_TENDER);
+    setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null);
     setError(null);
     setRecovery("none");
   }
@@ -277,10 +283,14 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   return (
     <>
       <ParkedCarts staffId={staffId} cartId={key} lines={lines}
-        disabled={pending || !ready || recovery === "check" || recovery === "retry"}
+        disabled={pending || !ready || splitLocked || recovery === "check" || recovery === "retry"}
         onLock={setParkLocked} onPark={() => replaceCart([], newKey())} onResume={replaceCart}
         onSold={() => { keepAttempt.current = true; remember(lines, key, true); setRecovery("check"); }} />
-      <fieldset disabled={pending || !ready || parkLocked} className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,380px)]">
+      <ItemSplitSetup lines={lines} cartId={key}
+        disabled={pending || !ready || parkLocked || recovery === "check" || recovery === "retry" || Boolean(customer.trim() || seller.trim() || cash.trim())}
+        nameOf={(sku)=>bySku.get(sku.toUpperCase())?.name ?? sku} onLock={setSplitLocked}
+        onSaved={()=>replaceCart([],newKey())} />
+      <fieldset disabled={pending || !ready || parkLocked || splitLocked} className="nl-register grid min-w-0 gap-4">
       {recovery !== "none" && (
         <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
           <p role="status">{recovery === "check"
@@ -300,12 +310,12 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           )}
         </aside>
       )}
-      <section aria-label="ค้นหาสินค้า">
-        <div className="mb-4 flex items-end justify-between gap-2">
-          <div><p className="text-xs font-bold tracking-widest text-forest-700">N·LIGHT POS</p>
-            <h1 className="text-2xl font-bold text-neutral-950">ขายหน้าร้าน</h1></div>
-          <a href="#pos-cart" className="flex min-h-11 items-center rounded-xl bg-neutral-950 px-3 text-sm font-bold text-white lg:hidden"
-            data-testid="cart-jump">บิล · {lines.length} รายการ</a>
+      <section className="nl-products" aria-label="ค้นหาสินค้า">
+        <div className="nl-toolbar">
+          <div><p className="text-xs font-bold tracking-widest text-white/85">N·LIGHT POS</p>
+            <h1 className="text-xl font-bold text-white">ขายหน้าร้าน</h1></div>
+          <a href="#pos-cart" className="nl-cart-bar"
+            data-testid="cart-jump"><span>บิล · {lines.length} รายการ</span><span className="tnum">{formatBaht(total ?? Math.round(subtotal))}</span></a>
         </div>
         {!displayClosed && (
           <div className="mb-3">
@@ -319,7 +329,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
             }} />
           </div>
         )}
-        <label className="block text-sm font-medium">
+        <label className="nl-search block text-sm font-medium">
           ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
           <input
             ref={search}
@@ -341,30 +351,30 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           />
         </label>
         {notice && <p className="mt-2 text-sm text-amber-800">{notice}</p>}
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="หมวดสินค้า">
+        <div className="nl-category" role="group" aria-label="หมวดสินค้า">
           {[{ slug: "all" as const, name: "ทั้งหมด" }, ...categoryChoices].map((c) => (
             <button key={c.slug} type="button" onClick={() => changeCategory(c.slug)} aria-pressed={category === c.slug}
-              className={"min-h-11 rounded-xl border px-3 text-sm font-medium " + (category === c.slug ? "border-neutral-950 bg-neutral-950 text-white" : "border-neutral-400 bg-white text-neutral-950")}>
+              className="nl-category-tab">
               {c.name}
             </button>
           ))}
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-neutral-400 bg-white px-3 text-sm">
+          <label className="nl-stock-toggle">
             <input type="checkbox" checked={inStockOnly} onChange={(e) => { setInStockOnly(e.target.checked); setVisibleCount(24); }} className="size-5 accent-neutral-950" />
             มีสต็อก
           </label>
         </div>
-        <p className="mt-3 text-sm text-neutral-700" role="status" data-testid="catalog-count">
+        <p className="nl-result-count" role="status" data-testid="catalog-count">
           {visibleItems.length ? "พบ " + visibleItems.length + " รายการ" : "ไม่พบสินค้า ลองเปลี่ยนคำค้นหาหรือหมวดสินค้า"}
         </p>
-        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+        <ul className="nl-catalog">
           {visibleItems.slice(0, visibleCount).map((i) => (
             <li key={i.sku}>
               <button
                 onClick={() => add(i.sku)}
                 disabled={i.stock <= 0}
-                className="flex min-h-20 w-full items-start justify-between gap-2 rounded-xl border border-neutral-300 bg-white p-3 text-left hover:border-neutral-950 disabled:bg-neutral-100"
+                className="nl-product" data-lane={categoryChoices.findIndex((c) => c.slug === i.category) % 5}
               >
-                <span className="min-w-0 break-words">
+                <span className="nl-product-title min-w-0 break-words">
                   <span className="block font-bold text-neutral-950">{i.name}</span>
                   <span className="block text-xs text-ink/60">
                     {i.sku} · {i.size}
@@ -372,7 +382,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
                     {i.simulationOnly && " · จำลอง"}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="nl-product-meta tnum">
                   <span className="block font-bold">{formatBaht(i.priceSatang)}</span>
                   <span className="block text-xs text-forest-700" data-testid="pick-points">
                     PV {formatPv(i.pvDeci)} · BV {formatBv(i.bv)}
@@ -392,7 +402,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         )}
       </section>
 
-      <section aria-label="ตะกร้า" id="pos-cart" className="min-w-0 scroll-mt-3 rounded-2xl border border-neutral-300 bg-white p-4 lg:sticky lg:top-4 lg:self-start">
+      <section aria-label="ตะกร้า" id="pos-cart" className="nl-ticket min-w-0 scroll-mt-3 bg-white p-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-neutral-950">บิลปัจจุบัน</h2>
           <span className="rounded-lg bg-neutral-100 px-2 py-1 text-xs font-semibold">{lines.length} รายการ</span>
@@ -457,13 +467,19 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
             <div className="mt-1 flex gap-2">
               {paymentMethods.map((m) => (
                 <label key={m} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-3 py-2 text-center ring-1 ${method === m ? "bg-neutral-950 text-white ring-neutral-950" : "ring-forest/30"}`}>
-                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setSplit(EMPTY_SPLIT_TENDER); setError(null); }} className="sr-only" />
-                  {m === "cash" ? "เงินสด" : m === "transfer" ? "โอนเงิน" : "สด + โอน"}
+                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null); setError(null); }} className="sr-only" />
+                  {m === "cash" ? "เงินสด" : m === "transfer" ? "โอนเงิน" : m === "card" ? "บัตรเครดิต" : "สด + โอน"}
                 </label>
               ))}
             </div>
           </fieldset>
           {method === "split" && total !== null && <SplitTender totalSatang={total} draft={split} onChange={setSplit} disabled={pending || recovery === "check"} />}
+          {method === "card" && (total !== null ? <div className="space-y-1 text-sm">
+            <p>รับชำระที่เครื่องรูดบัตรแยกก่อน POS จะบันทึกยอดเท่านั้น ไม่ตัดบัตร</p>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={cardTotal === total} disabled={total <= 0}
+              onChange={(e) => setCardTotal(e.target.checked ? total : null)} /> เครื่องอนุมัติยอด {formatBaht(total)} แล้ว</label>
+            <p className="text-xs text-ink/70">ถ้าบันทึกไม่สำเร็จ ตรวจบิลและเครื่องรูดบัตรก่อน ห้ามรูดซ้ำ</p>
+          </div> : <p className="text-sm">ตรวจยอดสุทธิใน POS ก่อนทำรายการที่เครื่องรูดบัตร</p>)}
           {method === "cash" && (
             <label className="block">
               รับเงินสด (บาท)
@@ -475,7 +491,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
           <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(quote?.subtotal ?? Math.round(subtotal))}</dd></div>
           {quote && <div className="flex justify-between"><dt>ส่วนลด</dt><dd>{formatBaht(quote.discount)}</dd></div>}
-          <div className="flex justify-between text-lg font-bold text-forest"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
+          <div className="nl-amount tnum flex justify-between text-lg font-bold"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(pointTotals.pvDeci)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(pointTotals.bv)}</dd></div>
           <p className="text-xs text-ink/60">PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
@@ -485,7 +501,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <button
           onClick={total === null ? checkTotal : submit}
-          disabled={pending || recovery === "check" || lines.length === 0 || (method === "split" && total !== null && !splitPayment)}
+          disabled={pending || recovery === "check" || lines.length === 0 || (method === "split" && total !== null && !splitPayment) || (method === "card" && total !== null && (total <= 0 || cardTotal !== total))}
           className="mt-4 min-h-12 w-full rounded-xl bg-neutral-950 py-3 text-lg font-bold text-white disabled:opacity-50"
           data-testid="checkout"
         >

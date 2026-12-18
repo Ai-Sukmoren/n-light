@@ -41,7 +41,9 @@ migrate(seeded);
 const cashier = "qa-cashier-only", pass = "fixture-only-" + crypto.randomUUID();
 upsertStaffUser(seeded,{username:cashier,displayName:"QA Cashier",role:"cashier",password:pass});
 const uid=(seeded.prepare("select id from users where username=?").get(cashier) as {id:number}).id;
-receiveStock(seeded,sku.sku,3,uid,"Isolated one-receipt fixture"); seeded.close();
+receiveStock(seeded,sku.sku,3,uid,"Isolated one-receipt fixture");
+if(process.env.NLIGHT_QA_ITEM_SPLIT==="1") receiveStock(seeded,"QA-COMB-002",3,uid,"Isolated item split fixture");
+seeded.close();
 const app=spawn(process.execPath,[join(root,"node_modules","next","dist","bin","next"),"start","-H","127.0.0.1","-p",String(port)],{cwd:join(root,"apps","pos"),env:{...process.env,POS_BASE_PATH:base,NLIGHT_DB:dbFile,NLIGHT_PRODUCTS_XLSX:xlsx,NODE_ENV:"production"},windowsHide:true,stdio:"inherit"});
 let browser;
 try{
@@ -71,6 +73,44 @@ try{
  const cookie=(await ctx.cookies()).find(x=>x.name==="nlight_staff");
  assert.ok(cookie?.httpOnly && cookie.secure && cookie.path===base);
  console.log("PASS QA cashier: anonymous denied, wrong password denied, correct login via real form");
+ if(process.env.NLIGHT_QA_ITEM_SPLIT==="1"){
+   if(process.env.NLIGHT_REQUIRE_POS_SHIFT==="1"){
+     await page.goto(origin+base+"/shifts");
+     await page.getByLabel("เงินทอนตั้งต้น (บาท)").fill("100");
+     await page.getByRole("button",{name:"เปิดกะ",exact:true}).click();
+     await page.getByText(/เปิดกะอยู่/).waitFor();
+     await page.goto(origin+base);
+   }
+   await search.fill(sku.sku);
+   await page.getByRole("button").filter({hasText:sku.sku}).click();
+   await search.fill("QA-COMB-002");
+   await page.getByRole("button").filter({hasText:"QA-COMB-002"}).click();
+   await page.getByTestId("split-items-open").click();
+   await page.getByTestId("split-items-create").click();
+   await page.getByTestId("split-child-1").waitFor();
+   assert.equal(await page.getByTestId("split-child-2").count(),1);
+   const check = openDb(dbFile);
+   assert.equal((check.prepare("SELECT COUNT(*) AS n FROM sales").get() as {n:number}).n,0);
+   assert.equal(stockLevels(check).get(sku.sku),3);
+   check.close();
+   const first = page.getByTestId("split-child-pay-1");
+   await first.locator('input[inputmode="decimal"]').fill("200");
+   assert.equal(await first.locator("button").isDisabled(),true);
+   await first.getByRole("checkbox").check();
+   await first.locator("button").click();
+   await page.getByTestId("split-child-1").getByRole("link").waitFor();
+   await page.reload();
+   const second=page.getByTestId("split-child-pay-2");
+   await second.locator("select").selectOption("transfer");
+   await second.getByRole("checkbox").check();
+   await second.locator("button").click();
+   await page.getByTestId("split-child-2").getByRole("link").waitFor();
+   const paid = openDb(dbFile);
+   assert.deepEqual((paid.prepare("SELECT total_satang,payment_method FROM sales ORDER BY id").all() as {total_satang:number;payment_method:string}[]).map(r=>[r.total_satang,r.payment_method]),[[14900,"cash"],[2000,"transfer"]]);
+   assert.deepEqual([stockLevels(paid).get(sku.sku),stockLevels(paid).get("QA-COMB-002")],[2,2]);
+   paid.close();
+   console.log("PASS durable item split: no charges before explicit tender, reload retains plan, distinct receipts and exact stock");
+ } else {
  assert.equal(await page.locator("nav a[aria-current=page]").count(),1);
  const categoriesUi=page.getByRole("group",{name:"หมวดสินค้า"});
  const comb=page.getByRole("button").filter({hasText:"QA-COMB-002"});
@@ -81,6 +121,18 @@ try{
  await page.getByRole("checkbox",{name:"มีสต็อก"}).uncheck();
  await categoriesUi.getByRole("button",{name:"ทั้งหมด"}).click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth),true);
+ for (const viewport of [{width:360,height:640},{width:1280,height:900}]) {
+   await page.setViewportSize(viewport);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth), true, "till has no horizontal page overflow");
+   const narrow = viewport.width < 740;
+   assert.equal(await page.getByTestId("cart-jump").isVisible(),narrow);
+   const catalog = await page.locator(".nl-products").boundingBox();
+   const ticket = await page.locator("#pos-cart").boundingBox();
+   assert.ok(catalog && ticket);
+   assert.equal(ticket.x >= catalog.x + catalog.width, !narrow, "catalog and cart follow viewport layout");
+   if (!narrow) await page.screenshot({path:join(out,"n-light-register-desktop-qa.png"),fullPage:true});
+ }
+ await page.setViewportSize({width:390,height:844});
  await page.screenshot({path:join(out,"n-light-register-qa.png"),fullPage:true});
  assert.ok((await page.getByTestId("cart-jump").boundingBox())!.height >= 44);
  await page.getByTestId("cart-jump").tap();
@@ -215,6 +267,7 @@ try{
  const result={customerDisplay:"PASS",status:"PASS",recovery:wrap,verifiedShift:shiftTest,verifiedSplit:splitTest,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
  writeFileSync(join(out,"n-light-qa-receipt.json"),JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
+ }
 } finally {
  await browser?.close();
  if(app.exitCode===null&&app.signalCode===null){const closed=new Promise(r=>app.once("exit",r));app.kill();await Promise.race([closed,new Promise(r=>setTimeout(r,3000))]);}

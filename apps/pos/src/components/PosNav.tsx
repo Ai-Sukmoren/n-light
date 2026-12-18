@@ -14,15 +14,15 @@ export function PosNav({ user }: { user: StaffUser }) {
     ...(user.role === "manager" ? [{ href: "/reports", label: "สรุปยอด" }] : []),
   ];
   return (
-    <header className="no-print border-b border-neutral-800 bg-neutral-950 text-white">
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-2 lg:flex lg:gap-5">
-        <span className="whitespace-nowrap font-bold tracking-wide">N·light POS</span>
-        <nav aria-label="เมนู POS" className="col-span-2 row-start-2 flex flex-wrap gap-1 text-sm">
+    <header className="no-print nl-pos-nav text-white">
+      <div className="nl-nav-inner mx-auto">
+        <span className="nl-brand"><svg aria-hidden="true" viewBox="0 0 28 28" width="29" height="29"><rect width="28" height="28" rx="7" fill="white" fillOpacity=".16"/><path d="M6 17l4-7 4 7 4-7 4 5" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>N·LIGHT POS</span>
+        <nav aria-label="เมนู POS" className="nl-nav-links text-sm">
           {links.map((l) => (
             <PosNavLink key={l.href} href={l.href} label={l.label} />
           ))}
         </nav>
-        <form action={logoutAction} className="col-start-2 row-start-1 ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-2 text-xs sm:text-sm">
+        <form action={logoutAction} className="nl-staff flex min-w-0 items-center justify-end gap-x-2 text-xs sm:text-sm">
           <span className="max-w-28 truncate sm:max-w-48">
             {user.display_name} · {user.role === "manager" ? "ผู้จัดการ" : "แคชเชียร์"}
           </span>
