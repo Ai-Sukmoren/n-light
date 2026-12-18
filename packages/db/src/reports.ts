@@ -18,12 +18,13 @@ export function dailySummary(db: Db, date: string) {
     .prepare(
       `SELECT COUNT(*) AS count, COALESCE(SUM(subtotal_satang),0) AS gross, COALESCE(SUM(discount_satang),0) AS discount,
               COALESCE(SUM(total_satang),0) AS total,
-              COALESCE(SUM(CASE WHEN payment_method='cash' THEN total_satang END),0) AS cash,
-              COALESCE(SUM(CASE WHEN payment_method='transfer' THEN total_satang END),0) AS transfer,
+              COALESCE(SUM(CASE WHEN payment_method='cash' THEN total_satang - COALESCE(split_transfer_satang, 0) END),0) AS cash,
+              COALESCE(SUM(CASE WHEN payment_method='transfer' THEN total_satang ELSE COALESCE(split_transfer_satang, 0) END),0) AS transfer,
+              COALESCE(SUM(CASE WHEN payment_method='card' THEN total_satang END),0) AS card,
               COALESCE((SELECT SUM(qty) FROM sale_lines l JOIN sales x ON x.id = l.sale_id WHERE x.created_at >= ? AND x.created_at < ?),0) / 100.0 AS units
        FROM sales WHERE created_at >= ? AND created_at < ?`,
     )
-    .get(from, to, from, to) as { count: number; gross: number; discount: number; total: number; cash: number; transfer: number; units: number };
+    .get(from, to, from, to) as { count: number; gross: number; discount: number; total: number; cash: number; transfer: number; card: number; units: number };
   const r = db
     .prepare(
       `SELECT COUNT(*) AS count, COALESCE(SUM(refund_total_satang),0) AS refunds,
@@ -34,7 +35,7 @@ export function dailySummary(db: Db, date: string) {
     .get(from, to, from, to) as { count: number; refunds: number; cash: number; units: number };
   const sales = db
     .prepare(
-      `SELECT s.receipt_no, s.created_at, s.total_satang, s.payment_method, u.display_name AS cashier, m.member_code AS seller_code
+      `SELECT s.receipt_no, s.created_at, s.total_satang, CASE WHEN s.split_transfer_satang IS NOT NULL THEN 'split' ELSE s.payment_method END AS payment_method, u.display_name AS cashier, m.member_code AS seller_code
        FROM sales s JOIN users u ON u.id = s.cashier_user_id LEFT JOIN members m ON m.id = s.selling_member_id
        WHERE s.created_at >= ? AND s.created_at < ? ORDER BY s.id`,
     )

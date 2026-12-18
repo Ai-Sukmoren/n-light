@@ -159,3 +159,28 @@ PV / BV ("คะแนนสะสมจากการซื้อ") แสด�
 - **3D**: ประติมากรรม N แบบเรียลไทม์ (three.js) โหลดเมื่อเลื่อนมาใกล้ และเฉพาะอุปกรณ์ที่รองรับ ผู้ที่ตั้งค่าลดการเคลื่อนไหว โหมดประหยัดข้อมูล หรือเครื่องหน่วยความจำต่ำ จะเห็นภาพนิ่งพร้อมปุ่ม "ดูแบบ 3D" และหยุดเรนเดอร์เมื่อเลื่อนพ้นจอ
 - **การเคลื่อนไหว**: ใช้ CSS scroll-driven animation และ React `<ViewTransition>` ปิดทั้งหมดเมื่อผู้ใช้ตั้งค่าลดการเคลื่อนไหว
 
+
+## Broccoli stock mirror (N-Light POS managers only)
+
+Stock → **ดูสต็อก Broccoli** is a read-only view of shared physical inventory.
+To enable it, set `NLIGHT_BROCCOLI_STOCK_DB` in the **POS server** environment
+to the absolute path of the Broccoli SQLite database on the same computer.
+Do not add the path, database or balances to Git, or expose the database via the storefront.
+The setting is optional; no path guessing or stock fallback is used.
+SQLite must have OS access to the database and its WAL sidecars. Do not copy a live
+SQLite file without the WAL or put it on a network share; use the same-host file.
+Keep the two POS databases separate.
+
+The view reads committed balances at page load and on **อ่านยอดใหม่**. It
+shows both when N-Light read the data and the timestamp of the most recent
+recorded Broccoli movement; these are not an assertion that a physical count
+recently happened. Broccoli SKU balance records are shown, including explicit zeros;
+missing SKUs are not inferred as zero. Units come from matched N-Light catalog metadata;
+unmatched metadata is marked unknown. Connection or schema failure hides quantities.
+The mirror does not seed or alter N-Light balances, switch checkout to the source,
+publish a product, or change prices; use Broccoli to transact against this shared inventory.
+
+
+Verification: build the staff POS with a migrated temporary `NLIGHT_DB`,
+then run `npm run test:stock-mirror` to check access and refresh against synthetic
+data. This script does not use the configured production databases.

@@ -30,6 +30,11 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <h1 className="text-xl font-bold text-forest">สต็อกสินค้า</h1>
+      {user.role === "manager" && (
+        <Link href="/stock/broccoli" prefetch={false} className="inline-block rounded-lg border border-forest/25 bg-white px-3 py-2 text-sm text-forest">
+          ดูสต็อก Broccoli
+        </Link>
+      )}
       <div className="grid gap-4 md:grid-cols-2">
         <ActionForm action={receiveAction} submit="บันทึกรับเข้า" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-forest/10">
           <h2 className="font-bold">รับสินค้าเข้า</h2>

@@ -1,0 +1,255 @@
+{
+ "input": {
+  "id": "g10_store_pos_e2",
+  "title": "D17 E2 store POS: identified member -> sponsor BV (retail forced 0); sponsor member -> nearest BO upline; suspended BO sponsor -> next BO up; BO self purchase -> Own BV; unidentified member / non-member -> nobody; designated owner admin account store BV logged separately; online retail still pays",
+  "nodes": [
+   {
+    "id": "OWNER",
+    "owner": true,
+    "pos_role": "admin"
+   },
+   {
+    "id": "A",
+    "sponsor": "OWNER"
+   },
+   {
+    "id": "B",
+    "sponsor": "A"
+   },
+   {
+    "id": "SB",
+    "sponsor": "B",
+    "suspended": true
+   }
+  ],
+  "members": {
+   "M1": "B",
+   "M2": "M3",
+   "M3": "A",
+   "M4": "SB",
+   "M5": "OWNER"
+  },
+  "sales": [
+   {
+    "id": "so1",
+    "bv": 1000,
+    "paid_satang": 30000,
+    "buyer": "B",
+    "buyer_tier": "BO",
+    "channel": "store"
+   },
+   {
+    "id": "st1",
+    "bv": 600,
+    "paid_satang": 30000,
+    "buyer": "M1",
+    "buyer_tier": "MEMBER",
+    "channel": "store",
+    "identified": true,
+    "customer": "M1",
+    "retail_satang": 9000
+   },
+   {
+    "id": "st2",
+    "bv": 400,
+    "paid_satang": 30000,
+    "buyer": "M2",
+    "buyer_tier": "MEMBER",
+    "channel": "store",
+    "identified": true,
+    "customer": "M2",
+    "retail_satang": 6000
+   },
+   {
+    "id": "st3",
+    "bv": 500,
+    "paid_satang": 30000,
+    "buyer": "M4",
+    "buyer_tier": "MEMBER",
+    "channel": "store",
+    "identified": true,
+    "customer": "M4",
+    "retail_satang": 7500
+   },
+   {
+    "id": "st4",
+    "bv": 300,
+    "paid_satang": 30000,
+    "buyer": "M5",
+    "buyer_tier": "MEMBER",
+    "channel": "store",
+    "identified": true,
+    "customer": "M5",
+    "retail_satang": 4500
+   },
+   {
+    "id": "st5",
+    "bv": 700,
+    "paid_satang": 30000,
+    "buyer": "M1",
+    "buyer_tier": "MEMBER",
+    "channel": "store",
+    "identified": false,
+    "retail_satang": 10500
+   },
+   {
+    "id": "st6",
+    "bv": 800,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "channel": "store",
+    "retail_satang": 12000
+   },
+   {
+    "id": "on1",
+    "bv": 400,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "sponsor_attr": "B",
+    "customer": "k1",
+    "retail_satang": 6000
+   },
+   {
+    "id": "sa",
+    "bv": 1500,
+    "paid_satang": 30000,
+    "buyer": "A",
+    "buyer_tier": "BO"
+   },
+   {
+    "id": "sai",
+    "bv": 1500,
+    "paid_satang": 30000,
+    "buyer": "OWNER",
+    "buyer_tier": "BO"
+   }
+  ]
+ },
+ "expected": {
+  "fixture": "g10_store_pos_e2",
+  "rules": "spec v2.1",
+  "period_rule": "locks_26_25",
+  "aurum_window": "store_fy",
+  "aurum_window_cycles": 12,
+  "pool_base_bv": 6200,
+  "unattributed_bv": 1500,
+  "units": {
+   "bv": "BV (int)",
+   "money": "satang (int)"
+  },
+  "bos": {
+   "OWNER": {
+    "stats": {
+     "rank": "N1",
+     "team_ok": false,
+     "own_bv": 1500,
+     "customer_bv": 300,
+     "pcv": 1800,
+     "pcv_raw": 1800,
+     "capped_bv": 0,
+     "gbv": 6200,
+     "arc": 1,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 7200,
+      "payable": true
+     }
+    ],
+    "paid_satang": 7200
+   },
+   "A": {
+    "stats": {
+     "rank": "N1",
+     "team_ok": false,
+     "own_bv": 1500,
+     "customer_bv": 400,
+     "pcv": 1900,
+     "pcv_raw": 1900,
+     "capped_bv": 0,
+     "gbv": 4400,
+     "arc": 1,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 7600,
+      "payable": true
+     }
+    ],
+    "paid_satang": 7600
+   },
+   "B": {
+    "stats": {
+     "rank": "N1",
+     "team_ok": true,
+     "own_bv": 1000,
+     "customer_bv": 1500,
+     "pcv": 2500,
+     "pcv_raw": 2500,
+     "capped_bv": 0,
+     "gbv": 2500,
+     "arc": 3,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "RETAIL",
+      "satang": 6000,
+      "payable": true
+     },
+     {
+      "type": "PVB",
+      "satang": 10000,
+      "payable": true
+     }
+    ],
+    "paid_satang": 16000
+   },
+   "SB": {
+    "stats": {
+     "rank": null,
+     "team_ok": false,
+     "own_bv": 0,
+     "customer_bv": 0,
+     "pcv": 0,
+     "pcv_raw": 0,
+     "capped_bv": 0,
+     "gbv": 0,
+     "arc": 0,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [],
+    "paid_satang": 0
+   }
+  },
+  "store_sourced_bv": {
+   "A": {
+    "customer_bv_raw": 400,
+    "own_bv": 0,
+    "owner": false
+   },
+   "B": {
+    "customer_bv_raw": 1100,
+    "own_bv": 1000,
+    "owner": false
+   },
+   "OWNER": {
+    "customer_bv_raw": 300,
+    "own_bv": 0,
+    "owner": true
+   }
+  }
+ }
+}

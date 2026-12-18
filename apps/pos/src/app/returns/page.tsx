@@ -26,14 +26,14 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
             {formatBaht(sale.total_satang)}
             {sale.seller_code && ` · สมาชิกผู้แนะนำ ${sale.seller_code}`}
           </p>
-          <ReturnForm
+          {sale.payment_method === "card" ? <p role="status" className="mt-4 text-sm text-red-800">บิลบัตรเครดิตยังคืนผ่าน POS ไม่ได้ กรุณาติดต่อผู้จัดการ และไม่คืนเป็นเงินสดหรือเงินโอน</p> : sale.payment_method === "split" ? <p role="status" className="mt-4 text-sm text-red-800">บิลเงินสดร่วมกับเงินโอนยังคืนผ่าน POS ไม่ได้ กรุณาติดต่อผู้จัดการก่อนคืนเงิน</p> : <ReturnForm
             receiptNo={sale.receipt_no}
             lines={sale.lines.map((l) => ({
               id: l.id, name: l.name, size: l.size, sku: l.sku,
               qty: l.qty / 100, returned: l.returned_qty / 100,
               paidSatang: l.line_total_satang,
             }))}
-          />
+          />}
           {sale.returns.length > 0 && (
             <div className="mt-4 border-t border-forest/10 pt-3 text-sm">
               <p className="font-medium">การคืนก่อนหน้า</p>

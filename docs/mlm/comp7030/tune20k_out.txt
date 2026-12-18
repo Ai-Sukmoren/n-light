@@ -1,0 +1,5 @@
+v2         n=20k runs=24 in-band=6 below65=16 above85=9 PS12m mean=71.7 roll3min=52.0 roll3max=94.4 founder mean=15.8 pool=7.96
+v2_arc888  n=20k runs=24 in-band=8 below65=16 above85=7 PS12m mean=71.3 roll3min=52.0 roll3max=94.4 founder mean=15.9 pool=8.02
+v2_arc10   n=20k runs=24 in-band=6 below65=16 above85=10 PS12m mean=72.7 roll3min=52.7 roll3max=95.7 founder mean=15.9 pool=7.78
+v2_arcv1   n=20k runs=24 in-band=6 below65=14 above85=17 PS12m mean=76.7 roll3min=54.8 roll3max=96.1 founder mean=11.8 pool=7.07
+v2_rr40    n=20k runs=24 in-band=6 below65=18 above85=3 PS12m mean=68.6 roll3min=51.6 roll3max=94.1 founder mean=18.3 pool=8.56

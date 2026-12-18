@@ -35,14 +35,18 @@ export function staffLogin(db: Db, username: string, password: string): LoginRes
   return { ok: true, token };
 }
 
-export function staffFromSession(db: Db, token: string | undefined): StaffUser | null {
+export function staffFromSession(db: Db, token: string | undefined, allowPin = true): StaffUser | null {
   if (!token) return null;
   return (
     (db.prepare(
       `SELECT u.id, u.username, u.display_name, u.role, u.member_id FROM staff_sessions s
        JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1`,
-    ).get(hashToken(token), new Date().toISOString()) as StaffUser | undefined) ?? null
+       WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1
+         AND (s.pin_device_id IS NULL OR (? = 1 AND u.role = 'cashier' AND EXISTS (
+           SELECT 1 FROM pos_pin_devices d JOIN users m ON m.id = d.paired_by
+           WHERE d.id = s.pin_device_id AND d.expires_at > ? AND m.role = 'manager' AND m.active = 1
+         )))`,
+    ).get(hashToken(token), new Date().toISOString(), Number(allowPin), new Date().toISOString()) as StaffUser | undefined) ?? null
   );
 }
 

@@ -1,11 +1,13 @@
 import { type Db, nowIso, tx } from "./connection.ts";
 import { reverseForReturnLine } from "./credits.ts";
 import { SaleError } from "./sales.ts";
+import { openShiftFor } from "./shifts.ts";
 
 export type ReturnInput = {
   idempotencyKey: string;
   receiptNo: string;
   userId: number;
+  requireOpenShift?: boolean;
   reason: string;
   refundMethod: "cash" | "transfer";
   /** qty is in display units (pieces or grams); converted to centi-units internally. */
@@ -50,9 +52,14 @@ export function createReturn(db: Db, input: ReturnInput): { returnId: number; re
     const again = found(input.idempotencyKey);
     if (again) return { returnId: again.id, returnNo: again.return_no, duplicate: true };
 
-    const sale = db.prepare("SELECT id FROM sales WHERE receipt_no = ?").get(input.receiptNo.trim().toUpperCase()) as { id: number } | undefined;
+    const sale = db.prepare("SELECT id, payment_method, split_transfer_satang FROM sales WHERE receipt_no = ?").get(input.receiptNo.trim().toUpperCase()) as { id: number; payment_method: string; split_transfer_satang: number | null } | undefined;
     if (!sale) throw new SaleError("ไม่พบใบเสร็จนี้", "no_sale");
 
+    if (sale.payment_method === "card") throw new SaleError("บิลบัตรเครดิตยังคืนผ่าน POS ไม่ได้ กรุณาติดต่อผู้จัดการและอย่าคืนเป็นเงินสดหรือเงินโอน", "card_refund_unsupported");
+    if (sale.split_transfer_satang !== null) throw new SaleError("บิลเงินสดร่วมกับเงินโอนยังคืนผ่าน POS ไม่ได้ กรุณาติดต่อผู้จัดการก่อนคืนเงิน", "split_refund_unsupported");
+
+    const shift = openShiftFor(db, input.userId);
+    if (!shift && input.requireOpenShift) throw new SaleError("กรุณาเปิดกะก่อนคืนเงิน", "shift_required");
     const at = nowIso();
     const lines = wanted.map((w) => {
       const l = db
@@ -92,10 +99,10 @@ export function createReturn(db: Db, input: ReturnInput): { returnId: number; re
 
     const { lastInsertRowid } = db
       .prepare(
-        `INSERT INTO returns (idempotency_key, sale_id, handled_by_user_id, reason, refund_method, refund_total_satang, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO returns (idempotency_key, sale_id, handled_by_user_id, reason, refund_method, refund_total_satang, created_at, pos_shift_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(input.idempotencyKey, sale.id, input.userId, input.reason.trim(), input.refundMethod, total, at);
+      .run(input.idempotencyKey, sale.id, input.userId, input.reason.trim(), input.refundMethod, total, at, shift?.id ?? null);
     const returnId = Number(lastInsertRowid);
     const no = returnNo(returnId);
     db.prepare("UPDATE returns SET return_no = ? WHERE id = ?").run(no, returnId);

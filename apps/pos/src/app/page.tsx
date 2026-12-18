@@ -13,6 +13,7 @@ export default async function SellPage({ searchParams }: { searchParams: Promise
   const items = products.map((p) => ({
     sku: p.sku,
     name: p.name,
+    category: p.category,
     size: p.size,
     priceSatang: p.priceSatang,
     bv: p.bv,
@@ -31,7 +32,7 @@ export default async function SellPage({ searchParams }: { searchParams: Promise
           ไฟล์รายการสินค้ามีแถวที่ไม่ครบ {errors.length} แถว แถวเหล่านั้นยังขายไม่ได้ (ตรวจด้วย npm run products:check)
         </p>
       )}
-      <Register items={items} isManager={user.role === "manager"} />
+      <Register key={user.id} items={items} isManager={user.role === "manager"} staffId={user.id} splitTenderEnabled={process.env.NLIGHT_ENABLE_SPLIT_TENDER === "1"} cardTenderEnabled={process.env.NLIGHT_ENABLE_CARD_TENDER === "1"} />
     </>
   );
 }

@@ -73,8 +73,12 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
           <dt>รวม</dt><dd className="text-right">{formatBaht(sale.subtotal_satang)}</dd>
           {sale.discount_satang > 0 && (<><dt>ส่วนลด</dt><dd className="text-right">−{formatBaht(sale.discount_satang)}</dd></>)}
           <dt className="font-bold">ยอดชำระ</dt><dd className="text-right font-bold" data-testid="receipt-total">{formatBaht(sale.total_satang)}</dd>
-          <dt>{sale.payment_method === "cash" ? "รับเงินสด" : "ชำระโดยโอนเงิน"}</dt>
+          <dt>{sale.payment_method === "card" ? "ชำระด้วยบัตรเครดิต" : sale.payment_method === "transfer" ? "ชำระโดยโอนเงิน" : "รับเงินสด"}</dt>
           <dd className="text-right">{formatBaht(sale.cash_received_satang ?? sale.total_satang)}</dd>
+          {sale.split_transfer_satang !== null && <>
+            <dt>ส่วนเงินสด</dt><dd className="text-right">{formatBaht(sale.total_satang - sale.split_transfer_satang)}</dd>
+            <dt>ส่วนเงินโอน</dt><dd className="text-right">{formatBaht(sale.split_transfer_satang)}</dd>
+          </>}
           {sale.change_satang !== null && (<><dt>เงินทอน</dt><dd className="text-right">{formatBaht(sale.change_satang)}</dd></>)}
         </dl>
         {returned && (

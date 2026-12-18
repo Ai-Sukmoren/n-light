@@ -1,15 +1,23 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { CustomerDisplay } from "./CustomerDisplay";
+import { ItemSplitSetup } from "./ItemSplitSetup";
+import { ParkedCarts } from "./ParkedCarts";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
 import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
+import { categoriesIn, type CategorySlug } from "@nlight/catalog/categories";
 import { normalize } from "@nlight/catalog/search";
-import { checkoutAction, lookupMemberAction, quoteAction } from "@/app/actions";
+import { checkoutAction, lookupMemberAction, quoteAction, recoverCheckoutAction } from "@/app/actions";
+import { decodeCartDraft } from "@/lib/cart-recovery";
+import { SplitTender } from "./SplitTender";
+import { deriveSplitTender, EMPTY_SPLIT_TENDER } from "@/lib/splitTender";
 
 type Item = {
   sku: string;
   name: string;
+  category: CategorySlug;
   size: string;
   priceSatang: number;
   /** Purchase points per unit (per gram for flowers), same snapshot the sale stores. PV is in tenths. */
@@ -33,15 +41,25 @@ function toSatang(text: string): number | null {
   return Number(w) * 100 + Number(f.padEnd(2, "0"));
 }
 
-export function Register({ items, isManager }: { items: Item[]; isManager: boolean }) {
+export function Register({ items, isManager, staffId, splitTenderEnabled = false, cardTenderEnabled = false }: { items: Item[]; isManager: boolean; staffId: number; splitTenderEnabled?: boolean; cardTenderEnabled?: boolean }) {
   const router = useRouter();
   const bySku = useMemo(() => new Map(items.map((i) => [i.sku.toUpperCase(), i])), [items]);
+  const [category, setCategory] = useState<CategorySlug | "all">("all");
+  const [inStockOnly, setInStockOnly] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(24);
+  const categoryChoices = useMemo(() => categoriesIn(items), [items]);
   const [query, setQuery] = useState("");
+  const [displayClosed, setDisplayClosed] = useState(false);
   const [lines, setLines] = useState<Line[]>([]);
   const [customer, setCustomer] = useState("");
   const [seller, setSeller] = useState("");
   const [names, setNames] = useState<{ customer?: string | null; seller?: string | null }>({});
-  const [method, setMethod] = useState<"cash" | "transfer">("cash");
+  const [method, setMethod] = useState<"cash" | "transfer" | "split" | "card">("cash");
+  const [split, setSplit] = useState(EMPTY_SPLIT_TENDER);
+  const [cardTotal, setCardTotal] = useState<number | null>(null);
+  const paymentMethods: ("cash" | "transfer" | "split" | "card")[] = ["cash", "transfer"];
+  if (cardTenderEnabled) paymentMethods.push("card");
+  if (splitTenderEnabled) paymentMethods.push("split");
   const [cash, setCash] = useState("");
   const [quote, setQuote] = useState<{ subtotal: number; discount: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -50,9 +68,81 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const [key, setKey] = useState(newKey);
   const [pending, start] = useTransition();
   const search = useRef<HTMLInputElement>(null);
+  const submitting = useRef(false);
+  const keepAttempt = useRef(false);
+  const restoredSlot = useRef<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [parkLocked, setParkLocked] = useState(false);
+  const [splitLocked, setSplitLocked] = useState(false);
+  const [recovery, setRecovery] = useState<"none" | "restored" | "check" | "retry">("none");
+  const cartSlot = "nlight-pos:cart-v1:" + staffId;
+
+  function remember(savedLines: Line[], attemptKey: string, submitted: boolean) {
+    try {
+      if (savedLines.length || submitted) sessionStorage.setItem(cartSlot, JSON.stringify({
+        key: attemptKey, lines: savedLines, submitted, savedAt: Date.now(),
+      }));
+      else sessionStorage.removeItem(cartSlot);
+    } catch { /* The register can still be used if browser storage is disabled. */ }
+  }
+
+  useEffect(() => {
+    if (restoredSlot.current === cartSlot) return;
+    restoredSlot.current = cartSlot;
+    try {
+      const recovered = decodeCartDraft(sessionStorage.getItem(cartSlot));
+      if (recovered) {
+        const validLines = recovered.lines.filter(l => bySku.has(l.sku.toUpperCase()));
+        setKey(recovered.key);
+        setLines(validLines);
+        keepAttempt.current = recovered.submitted;
+        setRecovery(recovered.submitted ? "check" : validLines.length ? "restored" : "none");
+      } else sessionStorage.removeItem(cartSlot);
+    } catch { /* Continue without restore for this tab. */ }
+    setReady(true);
+  }, [cartSlot, bySku]);
+
+  useEffect(() => {
+    if (ready && !submitting.current) remember(lines, key, recovery === "check" || recovery === "retry");
+    // Storage is deliberately scoped to this authenticated cashier and browser tab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, lines, key, recovery, cartSlot]);
+
+  function openReceipt(receiptNo: string, duplicate: boolean) {
+    setDisplayClosed(true);
+    remember([], key, false);
+    router.push("/receipt/" + encodeURIComponent(receiptNo) + "?new=1" + (duplicate ? "&dup=1" : ""));
+  }
+
+  function verifyAttempt() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setError(null);
+    start(async () => {
+      try {
+        const r = await recoverCheckoutAction(key);
+        if (r.receiptNo) {
+          openReceipt(r.receiptNo, true);
+          return;
+        }
+        setQuote(null);
+        setCash("");
+        setMethod("cash");
+        setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null);
+        setRecovery("retry");
+        setError(null);
+      } catch {
+        setError("ยังตรวจสถานะไม่ได้ โปรดตรวจอีกครั้งก่อนรับเงินซ้ำ");
+      } finally {
+        submitting.current = false;
+      }
+    });
+  }
+
 
   const changed = () => {
-    setKey(newKey());
+    if (!keepAttempt.current) setKey(newKey());
+    setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null);
     setQuote(null);
     setError(null);
   };
@@ -60,8 +150,14 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const matches = useMemo(() => {
     const q = normalize(query);
     if (!q) return [];
-    return items.filter((i) => normalize(i.name).includes(q) || normalize(i.sku).includes(q)).slice(0, 8);
+    return items.filter((i) => normalize(i.name).includes(q) || normalize(i.sku).includes(q));
   }, [query, items]);
+
+  const visibleItems = (normalize(query) ? matches : items).filter((i) =>
+    (category === "all" || i.category === category) && (!inStockOnly || i.stock > 0));
+  const changeCategory = (value: CategorySlug | "all") => {
+    setCategory(value); setVisibleCount(24); setNotice(null);
+  };
 
   function add(sku: string) {
     const item = bySku.get(sku.toUpperCase());
@@ -76,7 +172,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
     setQuery("");
     setNotice(null);
     changed();
-    search.current?.focus();
+    if (window.matchMedia("(pointer: fine)").matches) search.current?.focus();
   }
 
   function setQty(sku: string, qty: number) {
@@ -87,9 +183,13 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   /** Enter in the search box: an exact SKU (typed or scanned) or a single match is added. */
   function onEnter() {
     const exact = bySku.get(query.trim().toUpperCase());
-    if (exact) return add(exact.sku);
-    if (matches.length === 1) return add(matches[0].sku);
-    setNotice(matches.length ? "พบหลายรายการ แตะเลือกสินค้าจากรายการด้านล่าง" : `ไม่พบสินค้า “${query.trim()}”`);
+    if (exact) {
+      if (exact.stock <= 0) return setNotice("สินค้านี้หมดสต็อก");
+      changeCategory("all"); // Scanned SKUs always resolve, even with another category selected.
+      return add(exact.sku);
+    }
+    if (visibleItems.length === 1 && visibleItems[0].stock > 0 && normalize(query)) return add(visibleItems[0].sku);
+    setNotice(visibleItems.length ? "พบหลายรายการ แตะเลือกสินค้าจากรายการด้านล่าง" : `ไม่พบสินค้า “${query.trim()}”`);
   }
 
   const subtotal = lines.reduce((a, l) => a + (bySku.get(l.sku.toUpperCase())?.priceSatang ?? 0) * l.qty, 0);
@@ -103,6 +203,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const pointTotals = cartPointsTotals(pointLines);
   const hasSimulation = lines.some((l) => bySku.get(l.sku.toUpperCase())?.simulationOnly);
   const cashSatang = toSatang(cash);
+  const splitPayment = method === "split" && splitTenderEnabled && total !== null ? deriveSplitTender(total, split).payment : null;
   const change = method === "cash" && cashSatang !== null && total !== null && Number.isSafeInteger(cashSatang) ? cashSatang - total : null;
 
   function checkTotal() {
@@ -124,46 +225,118 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   }
 
   function submit() {
+    if (submitting.current || !ready || recovery === "check" || parkLocked || splitLocked) return;
     setError(null);
     if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
     if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
     if (method === "cash" && (cashSatang === null || !Number.isSafeInteger(cashSatang) || cashSatang < total))
       return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
+    if (method === "split" && !splitPayment) return setError("ระบุยอดเงินสดและโอนให้ครบ แล้วยืนยันว่าได้รับยอดโอนแล้ว");
+    if (method === "card" && (!cardTenderEnabled || total <= 0 || cardTotal !== total)) return setError("ยืนยันยอดที่เครื่องรูดบัตรอนุมัติก่อนบันทึก");
+    const payment = method === "card" ? { method: "card" as const, terminalConfirmed: true, terminalTotalSatang: total } : splitPayment ?? (method === "cash" ? { method: "cash" as const, cashReceivedSatang: cashSatang! } : { method: "transfer" as const, cashReceivedSatang: null });
+    submitting.current = true;
+    keepAttempt.current = true;
+    remember(lines, key, true);
     start(async () => {
       try {
         const r = await checkoutAction({
           idempotencyKey: key,
           expectedTotalSatang: total,
           lines,
-          payment: { method, cashReceivedSatang: method === "cash" ? cashSatang : null },
+          payment,
           customerMemberCode: customer,
           sellingMemberCode: seller,
         });
         if (!r.ok) {
-          if (r.refreshQuote) setQuote(null);
+          if (r.refreshQuote) { setQuote(null); setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null); }
+          setRecovery("check");
           return setError(r.error);
         }
-        router.push(`/receipt/${r.receiptNo}?new=1${r.duplicate ? "&dup=1" : ""}`);
+        openReceipt(r.receiptNo, r.duplicate);
       } catch {
-        // Network or server failure: the cart and its key are kept, so pressing again cannot double-charge.
-        setError("เชื่อมต่อไม่สำเร็จ ตะกร้ายังอยู่ กดยืนยันอีกครั้งได้ ระบบจะไม่บันทึกซ้ำ");
+        setRecovery("check");
+        setError("การเชื่อมต่อสะดุด โปรดตรวจบิลเดิมก่อนรับเงินซ้ำ");
+      } finally {
+        submitting.current = false;
       }
     });
   }
 
-  const input = "mt-1 w-full rounded-lg border border-forest/25 bg-white px-3 py-2";
+  const input = "mt-1 min-h-11 w-full rounded-lg border border-neutral-400 bg-white px-3 py-2 text-base";
+
+  function replaceCart(cart: Line[], newCartKey: string) {
+    keepAttempt.current = false;
+    remember(cart, newCartKey, false);
+    setKey(newCartKey);
+    setLines(cart);
+    setQuote(null);
+    setCustomer("");
+    setSeller("");
+    setNames({});
+    setCash("");
+    setMethod("cash");
+    setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null);
+    setError(null);
+    setRecovery("none");
+  }
 
   return (
-    <fieldset disabled={pending} className="grid min-w-0 gap-5 lg:grid-cols-[1fr_380px]">
-      <section aria-label="ค้นหาสินค้า">
-        <label className="block text-sm font-medium">
+    <>
+      <ParkedCarts staffId={staffId} cartId={key} lines={lines}
+        disabled={pending || !ready || splitLocked || recovery === "check" || recovery === "retry"}
+        onLock={setParkLocked} onPark={() => replaceCart([], newKey())} onResume={replaceCart}
+        onSold={() => { keepAttempt.current = true; remember(lines, key, true); setRecovery("check"); }} />
+      <ItemSplitSetup lines={lines} cartId={key}
+        disabled={pending || !ready || parkLocked || recovery === "check" || recovery === "retry" || Boolean(customer.trim() || seller.trim() || cash.trim())}
+        nameOf={(sku)=>bySku.get(sku.toUpperCase())?.name ?? sku} onLock={setSplitLocked}
+        onSaved={()=>replaceCart([],newKey())} />
+      <fieldset disabled={pending || !ready || parkLocked || splitLocked} className="nl-register grid min-w-0 gap-4">
+      {recovery !== "none" && (
+        <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
+          <p role="status">{recovery === "check"
+            ? "มีบิลที่ยังไม่ยืนยันสถานะ ตรวจใบเสร็จก่อนรับเงินซ้ำ"
+            : recovery === "retry"
+              ? "ยังไม่พบใบเสร็จของบิลนี้ ตรวจยอดใหม่และยืนยันการชำระเอง ระบบจะใช้รหัสบิลเดิม"
+              : "กู้ตะกร้าค้างแล้ว กรุณาตรวจยอดและกรอกข้อมูลสมาชิกหรือการชำระใหม่"}</p>
+          {recovery === "check" && (
+            <button type="button" onClick={verifyAttempt} className="mt-2 rounded-lg border px-3 py-2 font-semibold" data-testid="recover-receipt">
+              ตรวจใบเสร็จเดิม
+            </button>
+          )}
+          {recovery === "restored" && (
+            <button type="button" className="mt-2 underline" onClick={() => {
+              setLines([]); setRecovery("none"); setQuote(null); setKey(newKey());
+            }}>ล้างตะกร้า</button>
+          )}
+        </aside>
+      )}
+      <section className="nl-products" aria-label="ค้นหาสินค้า">
+        <div className="nl-toolbar">
+          <div><p className="text-xs font-bold tracking-widest text-white/85">N·LIGHT POS</p>
+            <h1 className="text-xl font-bold text-white">ขายหน้าร้าน</h1></div>
+          <a href="#pos-cart" className="nl-cart-bar"
+            data-testid="cart-jump"><span>บิล · {lines.length} รายการ</span><span className="tnum">{formatBaht(total ?? Math.round(subtotal))}</span></a>
+        </div>
+        {!displayClosed && (
+          <div className="mb-3">
+            <CustomerDisplay bill={{
+              lines: lines.flatMap((line) => {
+                const item = bySku.get(line.sku.toUpperCase());
+                return item ? [{ name: item.name, quantity: line.qty, amountSatang: Math.round(item.priceSatang * line.qty) }] : [];
+              }),
+              totalSatang: total,
+              subtotalSatang: Math.round(subtotal),
+            }} />
+          </div>
+        )}
+        <label className="nl-search block text-sm font-medium">
           ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
           <input
             ref={search}
-            autoFocus
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
+              setVisibleCount(24);
               setNotice(null);
             }}
             onKeyDown={(e) => {
@@ -173,28 +346,43 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
               }
             }}
             placeholder="เช่น สบู่ หรือ SAMPLE-S001"
-            className="mt-1 w-full rounded-xl border border-forest/30 bg-white px-4 py-3 text-lg"
+            className="mt-1 w-full rounded-xl border border-neutral-400 bg-white px-4 py-3 text-base"
             data-testid="pos-search"
           />
         </label>
         {notice && <p className="mt-2 text-sm text-amber-800">{notice}</p>}
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-          {(query ? matches : items.slice(0, 12)).map((i) => (
+        <div className="nl-category" role="group" aria-label="หมวดสินค้า">
+          {[{ slug: "all" as const, name: "ทั้งหมด" }, ...categoryChoices].map((c) => (
+            <button key={c.slug} type="button" onClick={() => changeCategory(c.slug)} aria-pressed={category === c.slug}
+              className="nl-category-tab">
+              {c.name}
+            </button>
+          ))}
+          <label className="nl-stock-toggle">
+            <input type="checkbox" checked={inStockOnly} onChange={(e) => { setInStockOnly(e.target.checked); setVisibleCount(24); }} className="size-5 accent-neutral-950" />
+            มีสต็อก
+          </label>
+        </div>
+        <p className="nl-result-count" role="status" data-testid="catalog-count">
+          {visibleItems.length ? "พบ " + visibleItems.length + " รายการ" : "ไม่พบสินค้า ลองเปลี่ยนคำค้นหาหรือหมวดสินค้า"}
+        </p>
+        <ul className="nl-catalog">
+          {visibleItems.slice(0, visibleCount).map((i) => (
             <li key={i.sku}>
               <button
                 onClick={() => add(i.sku)}
                 disabled={i.stock <= 0}
-                className="flex w-full items-start justify-between gap-3 rounded-xl bg-white p-3 text-left ring-1 ring-forest/10 hover:ring-forest/40 disabled:opacity-50"
+                className="nl-product" data-lane={categoryChoices.findIndex((c) => c.slug === i.category) % 5}
               >
-                <span>
-                  <span className="block font-medium">{i.name}</span>
+                <span className="nl-product-title min-w-0 break-words">
+                  <span className="block font-bold text-neutral-950">{i.name}</span>
                   <span className="block text-xs text-ink/60">
                     {i.sku} · {i.size}
                     {!i.public && " · ขายเฉพาะหน้าร้าน"}
                     {i.simulationOnly && " · จำลอง"}
                   </span>
                 </span>
-                <span className="shrink-0 text-right">
+                <span className="nl-product-meta tnum">
                   <span className="block font-bold">{formatBaht(i.priceSatang)}</span>
                   <span className="block text-xs text-forest-700" data-testid="pick-points">
                     PV {formatPv(i.pvDeci)} · BV {formatBv(i.bv)}
@@ -208,10 +396,17 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
             </li>
           ))}
         </ul>
+        {visibleCount < visibleItems.length && (
+          <button type="button" className="mt-3 min-h-11 w-full rounded-xl border border-neutral-400 bg-white font-semibold"
+            onClick={() => setVisibleCount((n) => n + 24)}>ดูสินค้าเพิ่ม ({visibleItems.length - visibleCount})</button>
+        )}
       </section>
 
-      <section aria-label="ตะกร้า" className="rounded-2xl bg-white p-4 ring-1 ring-forest/10 lg:sticky lg:top-4 lg:self-start">
-        <h2 className="font-bold text-forest">ตะกร้า</h2>
+      <section aria-label="ตะกร้า" id="pos-cart" className="nl-ticket min-w-0 scroll-mt-3 bg-white p-4">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-neutral-950">บิลปัจจุบัน</h2>
+          <span className="rounded-lg bg-neutral-100 px-2 py-1 text-xs font-semibold">{lines.length} รายการ</span>
+        </div>
         {isManager && (
           <p className="mt-1 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
         )}
@@ -229,8 +424,8 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
                     <span>{i.name}</span>
                     <span className="font-medium">{formatBaht(Math.round(i.priceSatang * l.qty))}</span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-sm">
-                    <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty - step).toFixed(2)))} className="size-8 rounded-full ring-1 ring-forest/30">−</button>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                    <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty - step).toFixed(2)))} className="size-11 shrink-0 rounded-xl border border-neutral-400 font-bold">−</button>
                     <input
                       aria-label={`จำนวน ${i.name}`}
                       inputMode="decimal"
@@ -239,9 +434,9 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
                         const v = Number(e.target.value);
                         setQty(l.sku, Number.isFinite(v) ? v : 0);
                       }}
-                      className="w-16 rounded border border-forest/25 py-1 text-center"
+                      className="h-11 w-14 rounded-lg border border-neutral-400 text-center text-base"
                     />
-                    <button aria-label={`เพิ่ม ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty + step).toFixed(2)))} className="size-8 rounded-full ring-1 ring-forest/30">+</button>
+                    <button aria-label={`เพิ่ม ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty + step).toFixed(2)))} className="size-11 shrink-0 rounded-xl border border-neutral-400 font-bold">+</button>
                     <span className="text-xs text-ink/60">× {formatBaht(i.priceSatang)}</span>
                     {l.qty > i.stock && <span className="text-xs text-red-700">เกินสต็อก ({i.stock})</span>}
                   </div>
@@ -270,14 +465,21 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
           <fieldset>
             <legend>ชำระเงิน</legend>
             <div className="mt-1 flex gap-2">
-              {(["cash", "transfer"] as const).map((m) => (
-                <label key={m} className={`flex-1 cursor-pointer rounded-full px-3 py-2 text-center ring-1 ${method === m ? "bg-forest text-ivory ring-forest" : "ring-forest/30"}`}>
-                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setError(null); }} className="sr-only" />
-                  {m === "cash" ? "เงินสด" : "โอนเงิน"}
+              {paymentMethods.map((m) => (
+                <label key={m} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-3 py-2 text-center ring-1 ${method === m ? "bg-neutral-950 text-white ring-neutral-950" : "ring-forest/30"}`}>
+                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null); setError(null); }} className="sr-only" />
+                  {m === "cash" ? "เงินสด" : m === "transfer" ? "โอนเงิน" : m === "card" ? "บัตรเครดิต" : "สด + โอน"}
                 </label>
               ))}
             </div>
           </fieldset>
+          {method === "split" && total !== null && <SplitTender totalSatang={total} draft={split} onChange={setSplit} disabled={pending || recovery === "check"} />}
+          {method === "card" && (total !== null ? <div className="space-y-1 text-sm">
+            <p>รับชำระที่เครื่องรูดบัตรแยกก่อน POS จะบันทึกยอดเท่านั้น ไม่ตัดบัตร</p>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={cardTotal === total} disabled={total <= 0}
+              onChange={(e) => setCardTotal(e.target.checked ? total : null)} /> เครื่องอนุมัติยอด {formatBaht(total)} แล้ว</label>
+            <p className="text-xs text-ink/70">ถ้าบันทึกไม่สำเร็จ ตรวจบิลและเครื่องรูดบัตรก่อน ห้ามรูดซ้ำ</p>
+          </div> : <p className="text-sm">ตรวจยอดสุทธิใน POS ก่อนทำรายการที่เครื่องรูดบัตร</p>)}
           {method === "cash" && (
             <label className="block">
               รับเงินสด (บาท)
@@ -289,7 +491,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
           <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(quote?.subtotal ?? Math.round(subtotal))}</dd></div>
           {quote && <div className="flex justify-between"><dt>ส่วนลด</dt><dd>{formatBaht(quote.discount)}</dd></div>}
-          <div className="flex justify-between text-lg font-bold text-forest"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
+          <div className="nl-amount tnum flex justify-between text-lg font-bold"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(pointTotals.pvDeci)}</dd></div>
           <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(pointTotals.bv)}</dd></div>
           <p className="text-xs text-ink/60">PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
@@ -299,13 +501,14 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <button
           onClick={total === null ? checkTotal : submit}
-          disabled={pending || lines.length === 0}
-          className="mt-4 w-full rounded-full bg-forest py-3 text-lg font-medium text-ivory disabled:opacity-50"
+          disabled={pending || recovery === "check" || lines.length === 0 || (method === "split" && total !== null && !splitPayment) || (method === "card" && total !== null && (total <= 0 || cardTotal !== total))}
+          className="mt-4 min-h-12 w-full rounded-xl bg-neutral-950 py-3 text-lg font-bold text-white disabled:opacity-50"
           data-testid="checkout"
         >
           {pending ? "กำลังดำเนินการ…" : total === null ? "ตรวจยอดชำระ" : "ยืนยันการขาย"}
         </button>
       </section>
-    </fieldset>
+      </fieldset>
+    </>
   );
 }

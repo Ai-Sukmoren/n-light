@@ -265,6 +265,140 @@ ALTER TABLE stock_movements_v2 RENAME TO stock_movements;
     expires_ms INTEGER NOT NULL,
     manager_id INTEGER NOT NULL REFERENCES users(id)
   ) STRICT;` },
+  { id: "pos-shifts-v1", sql: `
+CREATE TABLE pos_shifts (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  opened_at TEXT NOT NULL,
+  opening_satang INTEGER NOT NULL CHECK (opening_satang >= 0),
+  closed_at TEXT,
+  counted_satang INTEGER CHECK (counted_satang >= 0),
+  expected_at_close_satang INTEGER,
+  CHECK ((closed_at IS NULL AND counted_satang IS NULL AND expected_at_close_satang IS NULL)
+      OR (closed_at IS NOT NULL AND counted_satang IS NOT NULL AND expected_at_close_satang IS NOT NULL))
+) STRICT;
+CREATE UNIQUE INDEX one_open_pos_shift_per_user ON pos_shifts(user_id) WHERE closed_at IS NULL;
+CREATE INDEX pos_shifts_user_history ON pos_shifts(user_id, id);
+CREATE TABLE pos_shift_cash (
+  id INTEGER PRIMARY KEY,
+  pos_shift_id INTEGER NOT NULL REFERENCES pos_shifts(id),
+  actor_user_id INTEGER NOT NULL REFERENCES users(id),
+  kind TEXT NOT NULL CHECK (kind IN ('paid_in', 'paid_out')),
+  amount_satang INTEGER NOT NULL CHECK (amount_satang > 0),
+  reason TEXT NOT NULL CHECK (length(reason) BETWEEN 1 AND 250),
+  created_at TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  UNIQUE(pos_shift_id, request_key)
+) STRICT;
+ALTER TABLE sales ADD COLUMN pos_shift_id INTEGER REFERENCES pos_shifts(id);
+ALTER TABLE returns ADD COLUMN pos_shift_id INTEGER REFERENCES pos_shifts(id);
+CREATE INDEX sales_pos_shift ON sales(pos_shift_id);
+CREATE INDEX returns_pos_shift ON returns(pos_shift_id);
+` },
+  { id: "pos-split-tender-v1", sql: `
+-- Keep historical cash/transfer rows intact. For mixed tenders, payment_method is the
+-- legacy cash marker; split_transfer_satang is the authoritative mixed-tender flag.
+ALTER TABLE sales ADD COLUMN split_transfer_satang INTEGER CHECK (
+  split_transfer_satang IS NULL OR (
+    payment_method = 'cash' AND split_transfer_satang > 0 AND split_transfer_satang < total_satang
+    AND cash_received_satang IS NOT NULL AND change_satang IS NOT NULL AND change_satang >= 0
+    AND cash_received_satang - change_satang = total_satang - split_transfer_satang
+  )
+);
+` },
+  { id: "pos-paired-staff-pin-v1", sql: `
+CREATE TABLE pos_pin_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash TEXT NOT NULL UNIQUE,
+  paired_by INTEGER NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX pos_pin_devices_owner ON pos_pin_devices(paired_by);
+CREATE TABLE pos_staff_pins (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  pin_digest TEXT NOT NULL UNIQUE,
+  updated_at TEXT NOT NULL
+) STRICT;
+ALTER TABLE staff_sessions ADD COLUMN pin_device_id INTEGER REFERENCES pos_pin_devices(id) ON DELETE CASCADE;
+CREATE INDEX staff_sessions_pin_device ON staff_sessions(pin_device_id);
+CREATE TRIGGER revoke_pin_device_attempts AFTER DELETE ON pos_pin_devices
+BEGIN
+  DELETE FROM login_attempts WHERE key = 'staff-pin-device:' || OLD.id
+    OR key LIKE ('staff-pin-device:' || OLD.id || ':user:%');
+END;
+CREATE TRIGGER revoke_staff_pin_on_account_change AFTER UPDATE OF password_hash, role, active ON users
+WHEN OLD.password_hash IS NOT NEW.password_hash OR OLD.role IS NOT NEW.role OR OLD.active IS NOT NEW.active
+BEGIN
+  DELETE FROM pos_staff_pins WHERE user_id = NEW.id;
+  DELETE FROM pos_pin_devices WHERE paired_by = NEW.id;
+  DELETE FROM staff_sessions WHERE user_id = NEW.id AND pin_device_id IS NOT NULL;
+END;
+` },
+  { id: "pos-parked-carts-v1", sql: `CREATE TABLE parked_carts (
+    id TEXT PRIMARY KEY,
+    owner_id INTEGER NOT NULL REFERENCES users(id),
+    basket TEXT NOT NULL CHECK (json_valid(basket)),
+    created_ms INTEGER NOT NULL,
+    claimant TEXT
+  ) STRICT;
+  CREATE INDEX parked_carts_owner ON parked_carts (owner_id, created_ms) WHERE claimant IS NULL;` },
+  { id: "pos-card-tender-v1", sql: `
+CREATE TABLE sales_card_v1 (
+  id INTEGER PRIMARY KEY,
+  receipt_no TEXT UNIQUE,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  cashier_user_id INTEGER NOT NULL REFERENCES users(id),
+  customer_member_id INTEGER REFERENCES members(id),
+  selling_member_id INTEGER REFERENCES members(id),
+  subtotal_satang INTEGER NOT NULL CHECK (subtotal_satang >= 0),
+  discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (discount_satang >= 0),
+  total_satang INTEGER NOT NULL CHECK (total_satang >= 0),
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('cash', 'transfer', 'card')),
+  cash_received_satang INTEGER,
+  change_satang INTEGER,
+  created_at TEXT NOT NULL,
+  pos_shift_id INTEGER REFERENCES pos_shifts(id),
+  split_transfer_satang INTEGER CHECK (
+    split_transfer_satang IS NULL OR (
+      payment_method = 'cash' AND split_transfer_satang > 0 AND split_transfer_satang < total_satang
+      AND cash_received_satang IS NOT NULL AND change_satang IS NOT NULL AND change_satang >= 0
+      AND cash_received_satang - change_satang = total_satang - split_transfer_satang
+    )
+  ),
+  CHECK (total_satang = subtotal_satang - discount_satang),
+  CHECK (payment_method <> 'card' OR (
+    total_satang > 0 AND cash_received_satang IS NULL AND change_satang IS NULL AND split_transfer_satang IS NULL
+  ))
+) STRICT;
+INSERT INTO sales_card_v1 (id, receipt_no, idempotency_key, cashier_user_id, customer_member_id, selling_member_id,
+  subtotal_satang, discount_satang, total_satang, payment_method, cash_received_satang, change_satang,
+  created_at, pos_shift_id, split_transfer_satang)
+SELECT id, receipt_no, idempotency_key, cashier_user_id, customer_member_id, selling_member_id,
+  subtotal_satang, discount_satang, total_satang, payment_method, cash_received_satang, change_satang,
+  created_at, pos_shift_id, split_transfer_satang FROM sales;
+DROP TABLE sales;
+ALTER TABLE sales_card_v1 RENAME TO sales;
+CREATE INDEX sales_created_at ON sales(created_at);
+CREATE INDEX sales_selling_member ON sales(selling_member_id);
+CREATE INDEX sales_pos_shift ON sales(pos_shift_id);
+CREATE TEMP TABLE card_fk_guard (bad INTEGER CHECK (bad = 0));
+INSERT INTO card_fk_guard SELECT COUNT(*) FROM pragma_foreign_key_check;
+DROP TABLE card_fk_guard;
+` },
+  { id: "pos-item-split-v1", sql: `CREATE TABLE pos_item_split_plans (
+    id TEXT PRIMARY KEY,
+    cashier_id INTEGER NOT NULL REFERENCES users(id),
+    created_at TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE pos_item_split_children (
+    id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL REFERENCES pos_item_split_plans(id),
+    ordinal INTEGER NOT NULL CHECK (ordinal BETWEEN 1 AND 10),
+    basket TEXT NOT NULL CHECK (json_valid(basket)),
+    total_satang INTEGER NOT NULL CHECK (total_satang > 0),
+    UNIQUE(plan_id,ordinal)
+  ) STRICT;
+  CREATE INDEX pos_item_split_owner ON pos_item_split_plans(cashier_id,created_at);` },
 ];
 
 function ensureTable(db: DatabaseSync) {

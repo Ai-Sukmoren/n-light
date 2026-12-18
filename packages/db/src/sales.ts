@@ -8,10 +8,12 @@ import {
 import { linePoints, linePvDeci } from "@nlight/catalog/points";
 import { fromCenti, parseQtyUnits, QTY_SCALE } from "@nlight/catalog/qty";
 import { type Db, nowIso, tx } from "./connection.ts";
+import { validateParkLines } from "./parked-carts.ts";
 import { loadCosts } from "./costs.ts";
 import { accrueForSale } from "./credits.ts";
 import { findMember, memberTier } from "./members.ts";
 import type { Role } from "./staff.ts";
+import { openShiftFor } from "./shifts.ts";
 
 /** What the POS knows about a SKU from the product list at checkout time. */
 export type PricedItem = {
@@ -32,15 +34,29 @@ export type CheckoutInput = {
   cashier: { id: number; role: Role };
   /** Reject a new sale if the amount shown at the register is no longer current. */
   expectedTotalSatang?: number;
+  /** Internal only: the authenticated split action loads the immutable basket and exact total. */
+  itemSplitChild?: { planId: string };
+  requireOpenShift?: boolean;
   lines: { sku: string; qty: number }[];
   /** Authoritative price lookup (the shared product list). Client-sent prices are never used. */
   priceOf: (sku: string) => PricedItem | undefined;
-  payment: { method: "cash" | "transfer"; cashReceivedSatang?: number | null };
+  payment: SaleTender;
   customerMemberCode?: string | null;
   sellingMemberCode?: string | null;
   /** Optional cost map for profit floor; defaults to gitignored costs.local.csv when present. */
   costs?: Map<string, number>;
 };
+
+export type SaleTender =
+  | { method: "cash" | "transfer"; cashReceivedSatang?: number | null }
+  | { method: "card"; terminalConfirmed: boolean; terminalTotalSatang: number }
+  | {
+    method: "split";
+    cashAmountSatang: number;
+    transferAmountSatang: number;
+    cashReceivedSatang: number;
+    transferConfirmed: boolean;
+  };
 
 export class SaleError extends Error {
   code: string;
@@ -70,6 +86,15 @@ export { linePoints, linePvDeci };
 export function checkout(db: Db, input: CheckoutInput): { saleId: number; receiptNo: string; duplicate: boolean } {
   if (!KEY_RE.test(input.idempotencyKey)) throw new SaleError("คำขอไม่ถูกต้อง", "bad_key");
 
+  const splitChild = db.prepare(`SELECT c.basket, c.total_satang, p.id AS plan_id, p.cashier_id
+    FROM pos_item_split_children c JOIN pos_item_split_plans p ON p.id=c.plan_id WHERE c.id=?`)
+    .get(input.idempotencyKey) as {basket:string;total_satang:number;plan_id:string;cashier_id:number} | undefined;
+  if ((splitChild || input.itemSplitChild) && (!splitChild || splitChild.plan_id !== input.itemSplitChild?.planId
+      || splitChild.cashier_id !== input.cashier.id || splitChild.total_satang !== input.expectedTotalSatang
+      || (input.payment.method !== "cash" && input.payment.method !== "transfer")
+      || input.customerMemberCode?.trim() || input.sellingMemberCode?.trim()
+      || JSON.stringify(validateParkLines(input.lines)) !== splitChild.basket))
+    throw new SaleError("ต้องชำระบิลย่อยผ่านหน้าแยกบิลโดยใช้รายการและยอดที่บันทึกไว้", "split_child");
   const existing = db.prepare("SELECT id, receipt_no FROM sales WHERE idempotency_key = ?").get(input.idempotencyKey) as
     | { id: number; receipt_no: string }
     | undefined;
@@ -146,12 +171,36 @@ function priceCheckout(db: Db, input: SaleQuoteInput) {
 }
 
 function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discount, total }: ReturnType<typeof priceCheckout>) {
-  const { method } = input.payment;
-  if (method !== "cash" && method !== "transfer") throw new SaleError("วิธีชำระเงินไม่ถูกต้อง", "bad_payment");
+  const { payment } = input;
+  const { method } = payment;
+  if (method !== "cash" && method !== "transfer" && method !== "split" && method !== "card") {
+    throw new SaleError("วิธีชำระเงินไม่ถูกต้อง", "bad_payment");
+  }
   let cashReceived: number | null = null;
-  if (method === "cash") {
-    cashReceived = input.payment.cashReceivedSatang ?? total;
-    if (!Number.isInteger(cashReceived) || cashReceived < total) throw new SaleError("รับเงินสดไม่พอกับยอดชำระ", "short_cash");
+  let cashAmount: number | null = null;
+  let splitTransfer: number | null = null;
+  if (method === "card") {
+    if (payment.terminalConfirmed !== true) throw new SaleError("กรุณายืนยันว่าเครื่องรูดบัตรอนุมัติยอดนี้แล้ว", "card_unconfirmed");
+    if (!Number.isSafeInteger(payment.terminalTotalSatang) || total <= 0 || payment.terminalTotalSatang !== total) {
+      throw new SaleError("ยอดที่เครื่องรูดบัตรไม่ตรงกับยอดสุทธิ กรุณาตรวจสอบก่อนบันทึก", "card_amount");
+    }
+  } else if (method === "split") {
+    const cash = payment.cashAmountSatang;
+    const transfer = payment.transferAmountSatang;
+    if (!Number.isSafeInteger(total) || !Number.isSafeInteger(cash) || !Number.isSafeInteger(transfer)
+        || cash <= 0 || transfer <= 0 || transfer >= total || cash !== total - transfer) {
+      throw new SaleError("ยอดเงินสดและยอดโอนต้องรวมเท่ากับยอดสุทธิพอดี", "split_balance");
+    }
+    if (payment.transferConfirmed !== true) throw new SaleError("กรุณาตรวจสอบและยืนยันยอดโอนจริงก่อน", "split_transfer_unconfirmed");
+    cashReceived = payment.cashReceivedSatang;
+    cashAmount = cash;
+    splitTransfer = transfer;
+  } else if (method === "cash") {
+    cashReceived = payment.cashReceivedSatang ?? total;
+    cashAmount = total;
+  }
+  if (cashAmount !== null && (cashReceived === null || !Number.isSafeInteger(cashReceived) || cashReceived < cashAmount)) {
+    throw new SaleError("จำนวนเงินสดที่รับไม่พอ", "short_cash");
   }
 
   // Manager role still required for elevated POS actions; tier discounts apply for any cashier.
@@ -159,6 +208,15 @@ function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discou
 
   try {
     return tx(db, () => {
+      if (db.prepare("SELECT 1 FROM pos_item_split_plans WHERE id = ?").get(input.idempotencyKey))
+        throw new SaleError("บิลนี้ถูกแยกแล้ว กรุณาชำระจากหน้าแยกบิล", "split_parent");
+      if (input.itemSplitChild && !db.prepare(`SELECT 1 FROM pos_item_split_children c
+        JOIN pos_item_split_plans p ON p.id = c.plan_id
+        WHERE c.id = ? AND p.id = ? AND p.cashier_id = ?`).get(input.idempotencyKey,input.itemSplitChild.planId,input.cashier.id))
+        throw new SaleError("ไม่พบบิลย่อยของแคชเชียร์นี้", "split_child");
+      // A parked cart's old attempt key may not be used at another till.
+      if (db.prepare("SELECT 1 FROM parked_carts WHERE id = ?").get(input.idempotencyKey))
+        throw new SaleError("บิลนี้ถูกพักแล้ว เปิดบิลจากรายการบิลพักก่อนรับเงิน", "cart_parked");
       const again = db.prepare("SELECT id, receipt_no FROM sales WHERE idempotency_key = ?").get(input.idempotencyKey) as
         | { id: number; receipt_no: string }
         | undefined;
@@ -173,15 +231,17 @@ function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discou
       const customerId = memberId(input.customerMemberCode, "สมาชิกผู้ซื้อ");
       const sellerId = memberId(input.sellingMemberCode, "สมาชิกผู้ขาย");
 
+      const shift = openShiftFor(db, input.cashier.id);
+      if (!shift && input.requireOpenShift) throw new SaleError("กรุณาเปิดกะก่อนขาย", "shift_required");
       const at = nowIso();
       const { lastInsertRowid } = db
         .prepare(
           `INSERT INTO sales (idempotency_key, cashier_user_id, customer_member_id, selling_member_id, subtotal_satang,
-             discount_satang, total_satang, payment_method, cash_received_satang, change_satang, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             discount_satang, total_satang, payment_method, cash_received_satang, change_satang, created_at, pos_shift_id, split_transfer_satang)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
-        .run(input.idempotencyKey, input.cashier.id, customerId, sellerId, subtotal, discount, total, method, cashReceived,
-          cashReceived === null ? null : cashReceived - total, at);
+        .run(input.idempotencyKey, input.cashier.id, customerId, sellerId, subtotal, discount, total, method === "split" ? "cash" : method, cashReceived,
+          cashReceived === null || cashAmount === null ? null : cashReceived - cashAmount, at, shift?.id ?? null, splitTransfer);
       const saleId = Number(lastInsertRowid);
       const no = receiptNo(saleId);
       db.prepare("UPDATE sales SET receipt_no = ? WHERE id = ?").run(no, saleId);
@@ -227,7 +287,7 @@ function recordCheckout(db: Db, input: CheckoutInput, { priced, subtotal, discou
 
 export type SaleDetail = {
   id: number; receipt_no: string; created_at: string; subtotal_satang: number; discount_satang: number; total_satang: number;
-  payment_method: "cash" | "transfer"; cash_received_satang: number | null; change_satang: number | null;
+  payment_method: "cash" | "transfer" | "split" | "card"; split_transfer_satang: number | null; cash_received_satang: number | null; change_satang: number | null;
   cashier_name: string; customer_code: string | null; seller_code: string | null; seller_name: string | null;
   lines: {
     id: number; line_no: number; sku: string; name: string; size: string;
@@ -241,8 +301,8 @@ export type SaleDetail = {
 export function getSale(db: Db, receipt: string): SaleDetail | null {
   const sale = db
     .prepare(
-      `SELECT s.id, s.receipt_no, s.created_at, s.subtotal_satang, s.discount_satang, s.total_satang, s.payment_method,
-              s.cash_received_satang, s.change_satang, u.display_name AS cashier_name,
+      `SELECT s.id, s.receipt_no, s.created_at, s.subtotal_satang, s.discount_satang, s.total_satang, CASE WHEN s.split_transfer_satang IS NOT NULL THEN 'split' ELSE s.payment_method END AS payment_method,
+              s.split_transfer_satang, s.cash_received_satang, s.change_satang, u.display_name AS cashier_name,
               c.member_code AS customer_code, m.member_code AS seller_code, m.display_name AS seller_name
        FROM sales s JOIN users u ON u.id = s.cashier_user_id
        LEFT JOIN members c ON c.id = s.customer_member_id LEFT JOIN members m ON m.id = s.selling_member_id
