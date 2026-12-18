@@ -306,6 +306,34 @@ ALTER TABLE sales ADD COLUMN split_transfer_satang INTEGER CHECK (
   )
 );
 ` },
+  { id: "pos-paired-staff-pin-v1", sql: `
+CREATE TABLE pos_pin_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token_hash TEXT NOT NULL UNIQUE,
+  paired_by INTEGER NOT NULL REFERENCES users(id),
+  expires_at TEXT NOT NULL
+) STRICT;
+CREATE INDEX pos_pin_devices_owner ON pos_pin_devices(paired_by);
+CREATE TABLE pos_staff_pins (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  pin_digest TEXT NOT NULL UNIQUE,
+  updated_at TEXT NOT NULL
+) STRICT;
+ALTER TABLE staff_sessions ADD COLUMN pin_device_id INTEGER REFERENCES pos_pin_devices(id) ON DELETE CASCADE;
+CREATE INDEX staff_sessions_pin_device ON staff_sessions(pin_device_id);
+CREATE TRIGGER revoke_pin_device_attempts AFTER DELETE ON pos_pin_devices
+BEGIN
+  DELETE FROM login_attempts WHERE key = 'staff-pin-device:' || OLD.id
+    OR key LIKE ('staff-pin-device:' || OLD.id || ':user:%');
+END;
+CREATE TRIGGER revoke_staff_pin_on_account_change AFTER UPDATE OF password_hash, role, active ON users
+WHEN OLD.password_hash IS NOT NEW.password_hash OR OLD.role IS NOT NEW.role OR OLD.active IS NOT NEW.active
+BEGIN
+  DELETE FROM pos_staff_pins WHERE user_id = NEW.id;
+  DELETE FROM pos_pin_devices WHERE paired_by = NEW.id;
+  DELETE FROM staff_sessions WHERE user_id = NEW.id AND pin_device_id IS NOT NULL;
+END;
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {

@@ -1,5 +1,6 @@
 import { PosNavLink } from "./PosNavLink";
 import type { StaffUser } from "@nlight/db";
+import { staffPinKey } from "@/lib/staffPin";
 import { logoutAction } from "@/app/login/actions";
 
 export function PosNav({ user }: { user: StaffUser }) {
@@ -9,6 +10,7 @@ export function PosNav({ user }: { user: StaffUser }) {
     { href: "/stock", label: "สต็อก" },
     { href: "/members", label: "สมาชิก" },
     { href: "/shifts", label: "กะขาย" },
+    ...(staffPinKey() ? [{ href: "/staff-pin", label: "PIN เครื่องขาย" }] : []),
     ...(user.role === "manager" ? [{ href: "/reports", label: "สรุปยอด" }] : []),
   ];
   return (
