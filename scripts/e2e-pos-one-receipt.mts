@@ -86,9 +86,11 @@ try{
  assert.equal(new URL(page.url()).hash,"#pos-cart");
  const shiftTest=process.env.NLIGHT_QA_SHIFT==="1";
  const splitTest=process.env.NLIGHT_QA_SPLIT==="1";
+ const denom=process.env.NLIGHT_QA_DENOM==="1";
+ const float=denom?10025:10010;
  if(shiftTest){
    await page.goto(origin+base+"/shifts");
-   await page.getByLabel("เงินทอนตั้งต้น (บาท)").fill("100.10");
+   await page.getByLabel("เงินทอนตั้งต้น (บาท)").fill((float/100).toFixed(2));
    await page.getByRole("button",{name:"เปิดกะ",exact:true}).click();
    await page.getByText(/เปิดกะอยู่/).waitFor();
    assert.equal(await page.getByRole("heading",{name:"กะล่าสุดทั้งหมด"}).count(),0);
@@ -157,13 +159,17 @@ try{
  await box.screenshot({path:join(out,"n-light-qa-receipt.png")});
  if(shiftTest){
    await page.goto(origin+base+"/shifts");
-   await page.getByLabel("เงินสดที่นับได้จริง (บาท)").fill(((10010+cashSale)/100).toFixed(2));
+   if(denom&&splitTest){
+     await page.getByRole("button",{name:"นับแยกธนบัตรและเหรียญ"}).click();
+     for(const [label,count] of [["ธนบัตร 100 บาท",1],["ธนบัตร 20 บาท",2],["เหรียญ 5 บาท",1],["เหรียญ 2 บาท",2],["เหรียญ 25 สตางค์",1]] as const)
+       await page.getByLabel(label,{exact:true}).fill(String(count));
+   }else await page.getByLabel("เงินสดที่นับได้จริง (บาท)").fill(((float+cashSale)/100).toFixed(2));
    await page.getByRole("button",{name:"ยืนยันปิดกะ",exact:true}).click();
    await page.getByText(/ยอดตรง/).waitFor();
    const q=openDb(dbFile);
    const one=q.prepare("SELECT s.pos_shift_id,s.total_satang,p.expected_at_close_satang,p.counted_satang FROM sales s JOIN pos_shifts p ON p.id=s.pos_shift_id").get() as any;
    assert.equal(one.total_satang,sku.priceSatang);
-   assert.equal(one.expected_at_close_satang,10010+cashSale);
+   assert.equal(one.expected_at_close_satang,float+cashSale);
    assert.equal(one.counted_satang,one.expected_at_close_satang);
    q.close();
    console.log("PASS cross-module: sale attributed to shift, opening float + net sale, reconciled cash");

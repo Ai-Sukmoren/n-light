@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { db, openShiftFor, shiftCashHistory, shiftHistory, shiftTotals } from "@nlight/db";
 import { ActionForm } from "@/components/FormStatus";
+import { ShiftCashCount } from "@/components/ShiftCashCount";
 import { formatBaht, thaiDateTime } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
 import { cashAction, closeAction, openAction } from "./actions";
@@ -37,7 +38,7 @@ export default async function ShiftsPage() {
           <Amount label="จำนวนเงิน (บาท)" /><label className="block text-sm">เหตุผล<input className={field} name="reason" required maxLength={250} /></label>
         </ActionForm>
         <ActionForm key={`close-${shift.id}`} action={closeAction} className={`${box} space-y-3`} submit="ยืนยันปิดกะ">
-          <input type="hidden" name="id" value={shift.id} /><Amount label="เงินสดที่นับได้จริง (บาท)" />
+          <input type="hidden" name="id" value={shift.id} /><ShiftCashCount />
           <p className="text-sm">ระบบบันทึกยอดขาดหรือเกิน ณ เวลาปิดกะ</p>
         </ActionForm>
       </div>
