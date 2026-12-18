@@ -31,7 +31,7 @@ export default async function SellPage({ searchParams }: { searchParams: Promise
           ไฟล์รายการสินค้ามีแถวที่ไม่ครบ {errors.length} แถว แถวเหล่านั้นยังขายไม่ได้ (ตรวจด้วย npm run products:check)
         </p>
       )}
-      <Register items={items} isManager={user.role === "manager"} />
+      <Register key={user.id} items={items} isManager={user.role === "manager"} staffId={user.id} />
     </>
   );
 }

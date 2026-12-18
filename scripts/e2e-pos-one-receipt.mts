@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { openDb, migrate, upsertStaffUser, receiveStock, stockLevels, getSale } from "@nlight/db";
+import { readProducts, COLUMNS, SHEET, categories } from "@nlight/catalog";
+import ExcelJS from "exceljs";
+
+const root = resolve(import.meta.dirname, "..");
+const out = join(root, "fixtures-local"); mkdirSync(out, { recursive: true });
+const fixture = mkdtempSync(join(tmpdir(),"nlight-receipt-fixture-"));
+const dbFile = join(fixture,"only-synthetic.sqlite");
+const xlsx = join(fixture,"only-synthetic-products.xlsx");
+process.env.NLIGHT_DB = dbFile;
+process.env.NLIGHT_PRODUCTS_XLSX = xlsx;
+const port = Number(process.env.NLIGHT_QA_PORT || 49582), base = "/n-light-qa";
+const origin = "http://127.0.0.1:" + port;
+assert.equal(await fetch(origin,{ signal:AbortSignal.timeout(300) }).then(()=>false,()=>true),true,"fixture port already occupied");
+const manifest = JSON.parse(readFileSync(join(root,"apps/pos/.next/routes-manifest.json"),"utf8"));
+assert.equal(manifest.basePath,base,"Build with POS_BASE_PATH=/n-light-qa first");
+const workbook=new ExcelJS.Workbook();
+const sheet=workbook.addWorksheet(SHEET);
+sheet.addRow(Object.values(COLUMNS));
+sheet.addRow(Object.keys(COLUMNS).map(k=>({
+  sku:"QA-SOAP-001", name:"QA Soap", category:categories[0].slug, size:"1 unit", price:149,
+  public:"yes", sample:"no", cannabisFlower:"no", simulationOnly:"no", bv:0, pv:0
+})[k]??""));
+await workbook.xlsx.writeFile(xlsx);
+const { products } = await readProducts();
+
+const sku = products.find(x=>x.public&&!x.simulationOnly&&x.priceSatang>0);
+assert.ok(sku,"a non-simulation catalog fixture is required");
+const seeded = openDb(dbFile);
+migrate(seeded);
+const cashier = "qa-cashier-only", pass = "fixture-only-" + crypto.randomUUID();
+upsertStaffUser(seeded,{username:cashier,displayName:"QA Cashier",role:"cashier",password:pass});
+const uid=(seeded.prepare("select id from users where username=?").get(cashier) as {id:number}).id;
+receiveStock(seeded,sku.sku,3,uid,"Isolated one-receipt fixture"); seeded.close();
+const app=spawn(process.execPath,[join(root,"node_modules","next","dist","bin","next"),"start","-H","127.0.0.1","-p",String(port)],{cwd:join(root,"apps","pos"),env:{...process.env,POS_BASE_PATH:base,NLIGHT_DB:dbFile,NLIGHT_PRODUCTS_XLSX:xlsx,NODE_ENV:"production"},windowsHide:true,stdio:"inherit"});
+let browser;
+try{
+ for(let i=0;i<70;i++){try{if((await fetch(origin+base+"/login")).ok)break;}catch{} if(i===69)throw Error("Fixture server unavailable");await new Promise(r=>setTimeout(r,150));}
+ const links=join(process.env.LOCALAPPDATA!,"ms-playwright",".links");
+ const pw = process.env.PLAYWRIGHT_DIR || readdirSync(links).map(n=>readFileSync(join(links,n),"utf8").trim()).find(n=>n.endsWith("playwright-core"));
+ assert.ok(pw,"Playwright is required for this smoke test");
+ const { chromium }=await import(pathToFileURL(join(pw,"index.mjs")).href);
+ browser=await chromium.launch({headless:true});
+ const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
+ const page=await ctx.newPage();page.setDefaultTimeout(8500);
+ if(process.env.NLIGHT_QA_DEBUG){page.on("response",r=>{if(r.request().method()==="POST")console.log("POST",r.status(),new URL(r.url()).pathname)});page.on("pageerror",e=>console.log("PAGE",e.message));}
+ await page.goto(origin+base+"/");await page.waitForURL("**/login");
+ const un=page.locator('input[name=username]'),pwd=page.locator('input[name=password]');
+ const submit=page.locator('form').filter({has:pwd}).locator("button");
+ const isLoginResponse=(r:any)=>r.request().method()==="POST"&&new URL(r.url()).pathname===base+"/login";
+ await un.fill(cashier);await pwd.fill("wrong-fixture-password");
+ await Promise.all([page.waitForResponse(isLoginResponse),submit.click()]);
+ await page.locator("form [role=alert]").waitFor();
+ await page.waitForFunction(()=>{const f=document.querySelector("form [name=password]") as HTMLInputElement|null;return f?.value===""&&!f.form?.querySelector("button")?.disabled;});
+ assert.equal((await ctx.cookies()).some(x=>x.name==="nlight_staff"),false);
+ await un.fill(cashier);await pwd.fill(pass);
+ assert.ok((await pwd.inputValue())===pass,"entered synthetic password");
+ await Promise.all([page.waitForResponse(isLoginResponse),submit.click()]);
+ const search=page.getByTestId("pos-search");try{await search.waitFor();}catch(e){console.log("QA diagnostics",{url:page.url(),alerts:await page.getByRole("alert").allTextContents(),cookies:(await ctx.cookies()).map(({name,secure,path})=>({name,secure,path})),assetScripts:await page.locator("script[src]").count()});throw e;}
+ const cookie=(await ctx.cookies()).find(x=>x.name==="nlight_staff");
+ assert.ok(cookie?.httpOnly && cookie.secure && cookie.path===base);
+ console.log("PASS QA cashier: anonymous denied, wrong password denied, correct login via real form");
+ await search.fill(sku.sku);
+ await page.getByRole("button").filter({hasText:sku.sku}).click();
+ const wrap=process.env.NLIGHT_QA_RECOVERY==="1";
+ if(wrap){
+   await page.waitForFunction(()=>Object.keys(sessionStorage).some(k=>k.startsWith("nlight-pos:cart-v1:")&&JSON.parse(sessionStorage.getItem(k)||"{}").lines?.length===1));
+   await page.reload();
+   await page.getByTestId("cart-recovery").waitFor();
+   assert.equal(await page.getByTestId("cash").inputValue(),"");
+ }
+ const pay=page.getByTestId("checkout");await pay.click();
+ const total=page.getByTestId("total");
+ const paid=(sku.priceSatang+2000)/100;await page.getByTestId("cash").fill(paid.toFixed(2));
+ if(wrap){
+   await page.route(origin+base,async route=>{
+     if(route.request().method()!=="POST"){await route.continue();return;}
+     const response=await route.fetch();assert.equal(response.status(),200);
+     await route.abort("failed");
+   });
+ }
+ await pay.click();
+ if(wrap){
+   await page.getByTestId("recover-receipt").waitFor();
+   await page.unroute(origin+base);
+   await page.reload();
+   await page.getByTestId("recover-receipt").click();
+ }
+ await page.getByTestId("receipt").waitFor();
+ if(wrap)assert.equal(new URL(page.url()).searchParams.get("dup"),"1");
+ const no=(await page.getByTestId("receipt-no").innerText()).trim();assert.ok(no);
+ const box=page.getByTestId("receipt");assert.ok((await box.innerText()).includes(sku.sku));
+ const db=openDb(dbFile);const sale=getSale(db,no);
+ assert.ok(sale);assert.equal(sale.lines.length,1);assert.equal(sale.lines[0].sku,sku.sku);
+ assert.equal(sale.total_satang,sku.priceSatang);assert.equal(sale.change_satang,2000);
+ assert.equal(stockLevels(db).get(sku.sku),2);assert.equal((db.prepare("select count(*) as count from sales").get() as {count:number}).count,1);db.close();
+ await box.screenshot({path:join(out,"n-light-qa-receipt.png")});
+ const result={status:"PASS",recovery:wrap,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
+ writeFileSync(join(out,"n-light-qa-receipt.json"),JSON.stringify(result,null,2));
+ console.log(JSON.stringify(result));
+} finally {
+ await browser?.close();
+ if(app.exitCode===null&&app.signalCode===null){const closed=new Promise(r=>app.once("exit",r));app.kill();await Promise.race([closed,new Promise(r=>setTimeout(r,3000))]);}
+}

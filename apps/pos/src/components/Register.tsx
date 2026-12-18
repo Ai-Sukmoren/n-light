@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
 import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
 import { normalize } from "@nlight/catalog/search";
-import { checkoutAction, lookupMemberAction, quoteAction } from "@/app/actions";
+import { checkoutAction, lookupMemberAction, quoteAction, recoverCheckoutAction } from "@/app/actions";
+import { decodeCartDraft } from "@/lib/cart-recovery";
 
 type Item = {
   sku: string;
@@ -33,7 +34,7 @@ function toSatang(text: string): number | null {
   return Number(w) * 100 + Number(f.padEnd(2, "0"));
 }
 
-export function Register({ items, isManager }: { items: Item[]; isManager: boolean }) {
+export function Register({ items, isManager, staffId }: { items: Item[]; isManager: boolean; staffId: number }) {
   const router = useRouter();
   const bySku = useMemo(() => new Map(items.map((i) => [i.sku.toUpperCase(), i])), [items]);
   const [query, setQuery] = useState("");
@@ -50,9 +51,76 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const [key, setKey] = useState(newKey);
   const [pending, start] = useTransition();
   const search = useRef<HTMLInputElement>(null);
+  const submitting = useRef(false);
+  const keepAttempt = useRef(false);
+  const restoredSlot = useRef<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [recovery, setRecovery] = useState<"none" | "restored" | "check" | "retry">("none");
+  const cartSlot = "nlight-pos:cart-v1:" + staffId;
+
+  function remember(savedLines: Line[], attemptKey: string, submitted: boolean) {
+    try {
+      if (savedLines.length || submitted) sessionStorage.setItem(cartSlot, JSON.stringify({
+        key: attemptKey, lines: savedLines, submitted, savedAt: Date.now(),
+      }));
+      else sessionStorage.removeItem(cartSlot);
+    } catch { /* The register can still be used if browser storage is disabled. */ }
+  }
+
+  useEffect(() => {
+    if (restoredSlot.current === cartSlot) return;
+    restoredSlot.current = cartSlot;
+    try {
+      const recovered = decodeCartDraft(sessionStorage.getItem(cartSlot));
+      if (recovered) {
+        const validLines = recovered.lines.filter(l => bySku.has(l.sku.toUpperCase()));
+        setKey(recovered.key);
+        setLines(validLines);
+        keepAttempt.current = recovered.submitted;
+        setRecovery(recovered.submitted ? "check" : validLines.length ? "restored" : "none");
+      } else sessionStorage.removeItem(cartSlot);
+    } catch { /* Continue without restore for this tab. */ }
+    setReady(true);
+  }, [cartSlot, bySku]);
+
+  useEffect(() => {
+    if (ready && !submitting.current) remember(lines, key, recovery === "check" || recovery === "retry");
+    // Storage is deliberately scoped to this authenticated cashier and browser tab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, lines, key, recovery, cartSlot]);
+
+  function openReceipt(receiptNo: string, duplicate: boolean) {
+    remember([], key, false);
+    router.push("/receipt/" + encodeURIComponent(receiptNo) + "?new=1" + (duplicate ? "&dup=1" : ""));
+  }
+
+  function verifyAttempt() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setError(null);
+    start(async () => {
+      try {
+        const r = await recoverCheckoutAction(key);
+        if (r.receiptNo) {
+          openReceipt(r.receiptNo, true);
+          return;
+        }
+        setQuote(null);
+        setCash("");
+        setMethod("cash");
+        setRecovery("retry");
+        setError(null);
+      } catch {
+        setError("ยังตรวจสถานะไม่ได้ โปรดตรวจอีกครั้งก่อนรับเงินซ้ำ");
+      } finally {
+        submitting.current = false;
+      }
+    });
+  }
+
 
   const changed = () => {
-    setKey(newKey());
+    if (!keepAttempt.current) setKey(newKey());
     setQuote(null);
     setError(null);
   };
@@ -124,11 +192,15 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   }
 
   function submit() {
+    if (submitting.current || !ready || recovery === "check") return;
     setError(null);
     if (lines.length === 0) return setError("ยังไม่มีสินค้าในตะกร้า");
     if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
     if (method === "cash" && (cashSatang === null || !Number.isSafeInteger(cashSatang) || cashSatang < total))
       return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
+    submitting.current = true;
+    keepAttempt.current = true;
+    remember(lines, key, true);
     start(async () => {
       try {
         const r = await checkoutAction({
@@ -141,12 +213,15 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         });
         if (!r.ok) {
           if (r.refreshQuote) setQuote(null);
+          setRecovery("check");
           return setError(r.error);
         }
-        router.push(`/receipt/${r.receiptNo}?new=1${r.duplicate ? "&dup=1" : ""}`);
+        openReceipt(r.receiptNo, r.duplicate);
       } catch {
-        // Network or server failure: the cart and its key are kept, so pressing again cannot double-charge.
-        setError("เชื่อมต่อไม่สำเร็จ ตะกร้ายังอยู่ กดยืนยันอีกครั้งได้ ระบบจะไม่บันทึกซ้ำ");
+        setRecovery("check");
+        setError("การเชื่อมต่อสะดุด โปรดตรวจบิลเดิมก่อนรับเงินซ้ำ");
+      } finally {
+        submitting.current = false;
       }
     });
   }
@@ -154,7 +229,26 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
   const input = "mt-1 w-full rounded-lg border border-forest/25 bg-white px-3 py-2";
 
   return (
-    <fieldset disabled={pending} className="grid min-w-0 gap-5 lg:grid-cols-[1fr_380px]">
+    <fieldset disabled={pending || !ready} className="grid min-w-0 gap-5 lg:grid-cols-[1fr_380px]">
+      {recovery !== "none" && (
+        <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
+          <p role="status">{recovery === "check"
+            ? "มีบิลที่ยังไม่ยืนยันสถานะ ตรวจใบเสร็จก่อนรับเงินซ้ำ"
+            : recovery === "retry"
+              ? "ยังไม่พบใบเสร็จของบิลนี้ ตรวจยอดใหม่และยืนยันการชำระเอง ระบบจะใช้รหัสบิลเดิม"
+              : "กู้ตะกร้าค้างแล้ว กรุณาตรวจยอดและกรอกข้อมูลสมาชิกหรือการชำระใหม่"}</p>
+          {recovery === "check" && (
+            <button type="button" onClick={verifyAttempt} className="mt-2 rounded-lg border px-3 py-2 font-semibold" data-testid="recover-receipt">
+              ตรวจใบเสร็จเดิม
+            </button>
+          )}
+          {recovery === "restored" && (
+            <button type="button" className="mt-2 underline" onClick={() => {
+              setLines([]); setRecovery("none"); setQuote(null); setKey(newKey());
+            }}>ล้างตะกร้า</button>
+          )}
+        </aside>
+      )}
       <section aria-label="ค้นหาสินค้า">
         <label className="block text-sm font-medium">
           ค้นหาชื่อสินค้า หรือสแกน/พิมพ์รหัสสินค้า
@@ -299,7 +393,7 @@ export function Register({ items, isManager }: { items: Item[]; isManager: boole
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <button
           onClick={total === null ? checkTotal : submit}
-          disabled={pending || lines.length === 0}
+          disabled={pending || recovery === "check" || lines.length === 0}
           className="mt-4 w-full rounded-full bg-forest py-3 text-lg font-medium text-ivory disabled:opacity-50"
           data-testid="checkout"
         >

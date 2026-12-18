@@ -63,3 +63,14 @@ export async function lookupMemberAction(code: string): Promise<string | null> {
   const m = code.trim() ? findMember(db(), code) : null;
   return m && m.status === "active" ? `${m.display_name} (${m.member_code} · ${m.tier})` : null;
 }
+
+// A till may check only its own attempt after a disconnect; never expose another cashier's receipt.
+export async function recoverCheckoutAction(key: string): Promise<{ receiptNo: string | null }> {
+  const user = await requireStaff();
+  if (typeof key !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) {
+    return { receiptNo: null };
+  }
+  const row = db().prepare("SELECT receipt_no FROM sales WHERE idempotency_key = ? AND cashier_user_id = ?")
+    .get(key, user.id) as { receipt_no: string } | undefined;
+  return { receiptNo: row?.receipt_no ?? null };
+}
