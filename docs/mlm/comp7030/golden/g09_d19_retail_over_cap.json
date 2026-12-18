@@ -1,0 +1,127 @@
+{
+ "input": {
+  "id": "g09_d19_retail_over_cap",
+  "title": "D19: customer 'big' BV 2,500 > lim = floor(30% x 3,833) = 1,149 -> excess 1,351 Own BV, no retail on it; retail kept = floor(retail x 1,149 / 2,500). 'small' 333 < lim keeps full retail. big's second bill has its return window open at close -> its kept retail carries to next cycle",
+  "nodes": [
+   {
+    "id": "A"
+   },
+   {
+    "id": "B",
+    "sponsor": "A"
+   }
+  ],
+  "sales": [
+   {
+    "id": "s1",
+    "bv": 1000,
+    "paid_satang": 30000,
+    "buyer": "B",
+    "buyer_tier": "BO"
+   },
+   {
+    "id": "c1",
+    "bv": 1500,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "sponsor_attr": "B",
+    "customer": "big",
+    "retail_satang": 22500
+   },
+   {
+    "id": "c1b",
+    "bv": 1000,
+    "paid_satang": 30000,
+    "buyer_tier": "MEMBER",
+    "sponsor_attr": "B",
+    "customer": "big",
+    "retail_satang": 1000,
+    "return_window_open_at_close": true
+   },
+   {
+    "id": "c2",
+    "bv": 333,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "sponsor_attr": "B",
+    "customer": "small",
+    "retail_satang": 5000
+   },
+   {
+    "id": "s2",
+    "bv": 2000,
+    "paid_satang": 30000,
+    "buyer": "A",
+    "buyer_tier": "BO"
+   }
+  ]
+ },
+ "expected": {
+  "fixture": "g09_d19_retail_over_cap",
+  "rules": "spec v2.1",
+  "period_rule": "locks_26_25",
+  "aurum_window": "store_fy",
+  "aurum_window_cycles": 12,
+  "pool_base_bv": 5833,
+  "unattributed_bv": 0,
+  "units": {
+   "bv": "BV (int)",
+   "money": "satang (int)"
+  },
+  "bos": {
+   "A": {
+    "stats": {
+     "rank": "N1",
+     "team_ok": false,
+     "own_bv": 2000,
+     "customer_bv": 0,
+     "pcv": 2000,
+     "pcv_raw": 2000,
+     "capped_bv": 0,
+     "gbv": 5833,
+     "arc": 0,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 8000,
+      "payable": true
+     }
+    ],
+    "paid_satang": 8000
+   },
+   "B": {
+    "stats": {
+     "rank": "N2",
+     "team_ok": false,
+     "own_bv": 2351,
+     "customer_bv": 1482,
+     "pcv": 3833,
+     "pcv_raw": 3833,
+     "capped_bv": 1351,
+     "gbv": 3833,
+     "arc": 2,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 459
+    },
+    "lines": [
+     {
+      "type": "RETAIL",
+      "satang": 15341,
+      "payable": true
+     },
+     {
+      "type": "PVB",
+      "satang": 19165,
+      "payable": true
+     }
+    ],
+    "paid_satang": 34506
+   }
+  }
+ }
+}

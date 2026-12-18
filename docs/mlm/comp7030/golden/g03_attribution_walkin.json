@@ -1,0 +1,142 @@
+{
+ "input": {
+  "id": "g03_attribution_walkin",
+  "title": "D2: My Shop > referral > sponsor (no POS tag, v2.1.2); MEMBER unattributed -> nearest BO upline; NONE with no link -> nobody",
+  "nodes": [
+   {
+    "id": "A"
+   },
+   {
+    "id": "B",
+    "sponsor": "A"
+   }
+  ],
+  "members": {
+   "M1": "B",
+   "M2": "M3",
+   "M3": "A"
+  },
+  "sales": [
+   {
+    "id": "m1",
+    "bv": 300,
+    "paid_satang": 30000,
+    "buyer": "M1",
+    "buyer_tier": "MEMBER"
+   },
+   {
+    "id": "m2",
+    "bv": 200,
+    "paid_satang": 30000,
+    "buyer": "M2",
+    "buyer_tier": "MEMBER"
+   },
+   {
+    "id": "n1",
+    "bv": 900,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE"
+   },
+   {
+    "id": "n2",
+    "bv": 700,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE"
+   },
+   {
+    "id": "o1",
+    "bv": 600,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "my_shop": "A",
+    "customer": "k1"
+   },
+   {
+    "id": "o2",
+    "bv": 250,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "referral": "A",
+    "customer": "k2"
+   },
+   {
+    "id": "o3",
+    "bv": 350,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "sponsor_attr": "B",
+    "check": "OWN_MATCH",
+    "retail_satang": 5000
+   },
+   {
+    "id": "s1",
+    "bv": 1000,
+    "paid_satang": 30000,
+    "buyer": "A",
+    "buyer_tier": "BO"
+   }
+  ]
+ },
+ "expected": {
+  "fixture": "g03_attribution_walkin",
+  "rules": "spec v2.1",
+  "period_rule": "locks_26_25",
+  "aurum_window": "store_fy",
+  "aurum_window_cycles": 12,
+  "pool_base_bv": 2700,
+  "unattributed_bv": 1600,
+  "units": {
+   "bv": "BV (int)",
+   "money": "satang (int)"
+  },
+  "bos": {
+   "A": {
+    "stats": {
+     "rank": "N1",
+     "team_ok": true,
+     "own_bv": 1000,
+     "customer_bv": 1050,
+     "pcv": 2050,
+     "pcv_raw": 2050,
+     "capped_bv": 0,
+     "gbv": 2700,
+     "arc": 3,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 8200,
+      "payable": true
+     },
+     {
+      "type": "DIFF",
+      "satang": 2600,
+      "payable": true
+     }
+    ],
+    "paid_satang": 10800
+   },
+   "B": {
+    "stats": {
+     "rank": null,
+     "team_ok": false,
+     "own_bv": 455,
+     "customer_bv": 195,
+     "pcv": 650,
+     "pcv_raw": 650,
+     "capped_bv": 105,
+     "gbv": 650,
+     "arc": 1,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [],
+    "paid_satang": 0
+   }
+  }
+ }
+}

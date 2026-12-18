@@ -1,0 +1,118 @@
+{
+ "input": {
+  "id": "g08_retail_carry_returns",
+  "title": "Retail on bills whose 15-day window is open at close (25th) carries to next cycle; returned-before-close bill absent",
+  "nodes": [
+   {
+    "id": "A"
+   },
+   {
+    "id": "B",
+    "sponsor": "A"
+   }
+  ],
+  "sales": [
+   {
+    "id": "r1",
+    "bv": 600,
+    "paid_satang": 30000,
+    "buyer_tier": "NONE",
+    "sponsor_attr": "B",
+    "customer": "k1",
+    "retail_satang": 9000
+   },
+   {
+    "id": "r2",
+    "bv": 800,
+    "paid_satang": 30000,
+    "buyer_tier": "MEMBER",
+    "sponsor_attr": "B",
+    "customer": "k2",
+    "retail_satang": 800,
+    "return_window_open_at_close": true
+   },
+   {
+    "id": "s1",
+    "bv": 1500,
+    "paid_satang": 30000,
+    "buyer": "B",
+    "buyer_tier": "BO"
+   },
+   {
+    "id": "s2",
+    "bv": 1500,
+    "paid_satang": 30000,
+    "buyer": "A",
+    "buyer_tier": "BO"
+   }
+  ]
+ },
+ "expected": {
+  "fixture": "g08_retail_carry_returns",
+  "rules": "spec v2.1",
+  "period_rule": "locks_26_25",
+  "aurum_window": "store_fy",
+  "aurum_window_cycles": 12,
+  "pool_base_bv": 4400,
+  "unattributed_bv": 0,
+  "units": {
+   "bv": "BV (int)",
+   "money": "satang (int)"
+  },
+  "bos": {
+   "A": {
+    "stats": {
+     "rank": "N1",
+     "team_ok": false,
+     "own_bv": 1500,
+     "customer_bv": 0,
+     "pcv": 1500,
+     "pcv_raw": 1500,
+     "capped_bv": 0,
+     "gbv": 4400,
+     "arc": 0,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 0
+    },
+    "lines": [
+     {
+      "type": "PVB",
+      "satang": 6000,
+      "payable": true
+     }
+    ],
+    "paid_satang": 6000
+   },
+   "B": {
+    "stats": {
+     "rank": "N1",
+     "team_ok": true,
+     "own_bv": 1500,
+     "customer_bv": 1400,
+     "pcv": 2900,
+     "pcv_raw": 2900,
+     "capped_bv": 0,
+     "gbv": 2900,
+     "arc": 2,
+     "ql": 0,
+     "aurum": false,
+     "retail_carry_next_cycle_satang": 800
+    },
+    "lines": [
+     {
+      "type": "RETAIL",
+      "satang": 9000,
+      "payable": true
+     },
+     {
+      "type": "PVB",
+      "satang": 11600,
+      "payable": true
+     }
+    ],
+    "paid_satang": 20600
+   }
+  }
+ }
+}
