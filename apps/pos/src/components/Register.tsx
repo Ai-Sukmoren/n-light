@@ -8,6 +8,8 @@ import { categoriesIn, type CategorySlug } from "@nlight/catalog/categories";
 import { normalize } from "@nlight/catalog/search";
 import { checkoutAction, lookupMemberAction, quoteAction, recoverCheckoutAction } from "@/app/actions";
 import { decodeCartDraft } from "@/lib/cart-recovery";
+import { SplitTender } from "./SplitTender";
+import { deriveSplitTender, EMPTY_SPLIT_TENDER } from "@/lib/splitTender";
 
 type Item = {
   sku: string;
@@ -36,7 +38,7 @@ function toSatang(text: string): number | null {
   return Number(w) * 100 + Number(f.padEnd(2, "0"));
 }
 
-export function Register({ items, isManager, staffId }: { items: Item[]; isManager: boolean; staffId: number }) {
+export function Register({ items, isManager, staffId, splitTenderEnabled = false }: { items: Item[]; isManager: boolean; staffId: number; splitTenderEnabled?: boolean }) {
   const router = useRouter();
   const bySku = useMemo(() => new Map(items.map((i) => [i.sku.toUpperCase(), i])), [items]);
   const [category, setCategory] = useState<CategorySlug | "all">("all");
@@ -48,7 +50,9 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
   const [customer, setCustomer] = useState("");
   const [seller, setSeller] = useState("");
   const [names, setNames] = useState<{ customer?: string | null; seller?: string | null }>({});
-  const [method, setMethod] = useState<"cash" | "transfer">("cash");
+  const [method, setMethod] = useState<"cash" | "transfer" | "split">("cash");
+  const [split, setSplit] = useState(EMPTY_SPLIT_TENDER);
+  const paymentMethods = splitTenderEnabled ? (["cash", "transfer", "split"] as const) : (["cash", "transfer"] as const);
   const [cash, setCash] = useState("");
   const [quote, setQuote] = useState<{ subtotal: number; discount: number; total: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -114,6 +118,7 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
         setQuote(null);
         setCash("");
         setMethod("cash");
+        setSplit(EMPTY_SPLIT_TENDER);
         setRecovery("retry");
         setError(null);
       } catch {
@@ -127,6 +132,7 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
 
   const changed = () => {
     if (!keepAttempt.current) setKey(newKey());
+    setSplit(EMPTY_SPLIT_TENDER);
     setQuote(null);
     setError(null);
   };
@@ -187,6 +193,7 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
   const pointTotals = cartPointsTotals(pointLines);
   const hasSimulation = lines.some((l) => bySku.get(l.sku.toUpperCase())?.simulationOnly);
   const cashSatang = toSatang(cash);
+  const splitPayment = method === "split" && splitTenderEnabled && total !== null ? deriveSplitTender(total, split).payment : null;
   const change = method === "cash" && cashSatang !== null && total !== null && Number.isSafeInteger(cashSatang) ? cashSatang - total : null;
 
   function checkTotal() {
@@ -214,6 +221,8 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
     if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
     if (method === "cash" && (cashSatang === null || !Number.isSafeInteger(cashSatang) || cashSatang < total))
       return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
+    if (method === "split" && !splitPayment) return setError("ระบุยอดเงินสดและโอนให้ครบ แล้วยืนยันว่าได้รับยอดโอนแล้ว");
+    const payment = splitPayment ?? (method === "cash" ? { method: "cash" as const, cashReceivedSatang: cashSatang! } : { method: "transfer" as const, cashReceivedSatang: null });
     submitting.current = true;
     keepAttempt.current = true;
     remember(lines, key, true);
@@ -223,12 +232,12 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
           idempotencyKey: key,
           expectedTotalSatang: total,
           lines,
-          payment: { method, cashReceivedSatang: method === "cash" ? cashSatang : null },
+          payment,
           customerMemberCode: customer,
           sellingMemberCode: seller,
         });
         if (!r.ok) {
-          if (r.refreshQuote) setQuote(null);
+          if (r.refreshQuote) { setQuote(null); setSplit(EMPTY_SPLIT_TENDER); }
           setRecovery("check");
           return setError(r.error);
         }
@@ -408,14 +417,15 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
           <fieldset>
             <legend>ชำระเงิน</legend>
             <div className="mt-1 flex gap-2">
-              {(["cash", "transfer"] as const).map((m) => (
+              {paymentMethods.map((m) => (
                 <label key={m} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-3 py-2 text-center ring-1 ${method === m ? "bg-neutral-950 text-white ring-neutral-950" : "ring-forest/30"}`}>
-                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setError(null); }} className="sr-only" />
-                  {m === "cash" ? "เงินสด" : "โอนเงิน"}
+                  <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setSplit(EMPTY_SPLIT_TENDER); setError(null); }} className="sr-only" />
+                  {m === "cash" ? "เงินสด" : m === "transfer" ? "โอนเงิน" : "สด + โอน"}
                 </label>
               ))}
             </div>
           </fieldset>
+          {method === "split" && total !== null && <SplitTender totalSatang={total} draft={split} onChange={setSplit} disabled={pending || recovery === "check"} />}
           {method === "cash" && (
             <label className="block">
               รับเงินสด (บาท)
@@ -437,7 +447,7 @@ export function Register({ items, isManager, staffId }: { items: Item[]; isManag
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         <button
           onClick={total === null ? checkTotal : submit}
-          disabled={pending || recovery === "check" || lines.length === 0}
+          disabled={pending || recovery === "check" || lines.length === 0 || (method === "split" && total !== null && !splitPayment)}
           className="mt-4 min-h-12 w-full rounded-xl bg-neutral-950 py-3 text-lg font-bold text-white disabled:opacity-50"
           data-testid="checkout"
         >

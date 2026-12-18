@@ -84,6 +84,7 @@ try{
  await page.getByTestId("cart-jump").tap();
  assert.equal(new URL(page.url()).hash,"#pos-cart");
  const shiftTest=process.env.NLIGHT_QA_SHIFT==="1";
+ const splitTest=process.env.NLIGHT_QA_SPLIT==="1";
  if(shiftTest){
    await page.goto(origin+base+"/shifts");
    await page.getByLabel("เงินทอนตั้งต้น (บาท)").fill("100.10");
@@ -104,7 +105,14 @@ try{
  }
  const pay=page.getByTestId("checkout");await pay.click();
  const total=page.getByTestId("total");
- const paid=(sku.priceSatang+2000)/100;await page.getByTestId("cash").fill(paid.toFixed(2));
+ const cashSale=sku.priceSatang-(splitTest?10000:0);
+ if(splitTest){
+   await page.getByText("สด + โอน",{exact:true}).click();
+   await page.getByLabel("ยอดโอน (บาท)").fill("100");
+   await page.getByLabel("รับเงินสด (บาท)").fill(((cashSale+2000)/100).toFixed(2));
+   assert.equal(await pay.isEnabled(),false);
+   await page.getByLabel("ตรวจสอบว่าได้รับยอดโอนนี้แล้ว").check();
+ }else await page.getByTestId("cash").fill(((cashSale+2000)/100).toFixed(2));
  if(wrap){
    await page.route(origin+base,async route=>{
      if(route.request().method()!=="POST"){await route.continue();return;}
@@ -126,22 +134,23 @@ try{
  const db=openDb(dbFile);const sale=getSale(db,no);
  assert.ok(sale);assert.equal(sale.lines.length,1);assert.equal(sale.lines[0].sku,sku.sku);
  assert.equal(sale.total_satang,sku.priceSatang);assert.equal(sale.change_satang,2000);
+ if(splitTest){assert.equal(sale.payment_method,"split");assert.ok((await box.innerText()).includes("100"));}
  assert.equal(stockLevels(db).get(sku.sku),2);assert.equal((db.prepare("select count(*) as count from sales").get() as {count:number}).count,1);db.close();
  await box.screenshot({path:join(out,"n-light-qa-receipt.png")});
  if(shiftTest){
    await page.goto(origin+base+"/shifts");
-   await page.getByLabel("เงินสดที่นับได้จริง (บาท)").fill(((10010+sku.priceSatang)/100).toFixed(2));
+   await page.getByLabel("เงินสดที่นับได้จริง (บาท)").fill(((10010+cashSale)/100).toFixed(2));
    await page.getByRole("button",{name:"ยืนยันปิดกะ",exact:true}).click();
    await page.getByText(/ยอดตรง/).waitFor();
    const q=openDb(dbFile);
    const one=q.prepare("SELECT s.pos_shift_id,s.total_satang,p.expected_at_close_satang,p.counted_satang FROM sales s JOIN pos_shifts p ON p.id=s.pos_shift_id").get() as any;
    assert.equal(one.total_satang,sku.priceSatang);
-   assert.equal(one.expected_at_close_satang,10010+sku.priceSatang);
+   assert.equal(one.expected_at_close_satang,10010+cashSale);
    assert.equal(one.counted_satang,one.expected_at_close_satang);
    q.close();
    console.log("PASS cross-module: sale attributed to shift, opening float + net sale, reconciled cash");
  }
- const result={status:"PASS",recovery:wrap,verifiedShift:shiftTest,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
+ const result={status:"PASS",recovery:wrap,verifiedShift:shiftTest,verifiedSplit:splitTest,testOnly:true,receipt:no,totalSatang:sale.total_satang,changeSatang:sale.change_satang,stockBefore:3,stockAfter:2,saleCount:1};
  writeFileSync(join(out,"n-light-qa-receipt.json"),JSON.stringify(result,null,2));
  console.log(JSON.stringify(result));
 } finally {
