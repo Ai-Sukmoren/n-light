@@ -8,7 +8,7 @@
 > ส่วนที่ติด **[v2.1.4]** คือข้อที่ตัดสินเมื่อ 11 ธ.ค. 2026 (สมาชิกที่อีเมลยังไม่ยืนยันที่ POS ขณะ SMS OTP ปิดอยู่: แต้มและ BV ที่ถูกพัก) ดู §1.3
 > ส่วนที่ติด **[v2.1.5]** คือข้อที่ตัดสินเมื่อ 19 ธ.ค. 2026 (ค่าต่ออายุ BO รายปี ฿300 และเงื่อนไขเวฟฟรี, Paid-Spend Mission เป็นชั้น Loyalty นอก Pool, ยืนค่า default ของ D9, วิธียืนยันตัวตอนอัปเกรดเป็น BO ขณะ SMS OTP ปิด, แคตตาล็อก Smooth BV สาธารณะ) ดู §1, §2.1.1, §5
 > ส่วนที่ติด **[v2.1.6]** คือข้อที่ตัดสินเมื่อ 20 ธ.ค. 2026 (อัตรา Differential 13 ขั้นเลื่อนขึ้นขั้นละ 2% จาก 3%–15% เป็น **5%–17%** และเพดาน pool รวมจาก ≤19% เป็น **≤21%** ของ BV โดย Leadership GO-12 คง ≤4% และปรับ Smooth BV ใหม่ทั้ง 121 SKU เพื่อคงเกณฑ์กันชนของร้านตามที่ล็อกไว้ ในกรณี BO ใช้ส่วนลดเต็มเพดาน) กติกาอื่นทั้งหมดคงตาม v2.1.5
-> ตัวเลข LOCKS ทุกตัวไม่เปลี่ยน ผล sim ของ v2 อยู่ใน `comp-70-30-sim-report-v2-2026-12-10.md`
+> ตัวเลข LOCKS ปรับตาม v2.1.6 (pool ≤21%, D+O ≤17%, L ≤4%, เพดาน ฿2M, GO-12 volB) ส่วนค่าอื่นคงเดิม ผล sim ของ v2 อยู่ใน `comp-70-30-sim-report-v2-2026-12-10.md`
 
 ## Changelog v2 → v2.1
 
@@ -491,7 +491,7 @@ model Rank {
   id               Int     @id            // 0..12
   code             String  @unique        // NIGREDO_0 ... RUBEDO_3
   name             String
-  dPct             Decimal @db.Decimal(5,4)  // 0.0300 .. 0.1500
+  dPct             Decimal @db.Decimal(5,4)  // 0.0500 .. 0.1700
   minPersonalPv    Decimal @db.Decimal(10,1)
   minGroupBv       Int
   minRetailRatio   Decimal @db.Decimal(4,3)  // 0.500
@@ -695,7 +695,7 @@ const mulBp = (bv: number, bp: number): bigint => (BigInt(bv) * BigInt(bp) * 100
 // (breakawayDBp = 1650 และ overrideBp = 50 เป็นค่าคงที่ของ soft breakaway ไม่อยู่ในตาราง rank)
 function assertRankTable(ranks: RankRow[]): void {
   for (const r of ranks) {
-    if (!Number.isInteger(r.dBp) || r.dBp % 100 !== 0 || r.dBp < 300 || r.dBp > 1500)
+    if (!Number.isInteger(r.dBp) || r.dBp % 100 !== 0 || r.dBp < 500 || r.dBp > 1700)
       throw new Error(`RANK_TABLE_DBP_INVALID: rank ${r.id} dBp=${r.dBp}`);
   }
 }
