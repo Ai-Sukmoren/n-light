@@ -1,0 +1,122 @@
+sku,name,category,subcategory,list_price_thb,smooth_bv,pv,member_cap_pct,bo_cap_pct,status
+BCL-FNB-001,Coca Cola,F&B,Beverages,30,11,1.1,10,10,Active
+BCL-FNB-002,Coca Cola Zero,F&B,Beverages,30,14,1.4,10,10,Active
+BCL-FNB-003,Dhong Gua Cha,F&B,Beverages,40,24,2.4,10,10,Active
+BCL-FNB-004,Lipton iced tea,F&B,Beverages,25,9,0.9,10,10,Active
+BCL-FNB-005,Nestle water,F&B,Beverages,15,14,1.4,10,15,Active
+BCL-FNB-006,Rock Mountain soda,F&B,Beverages,20,14,1.4,10,10,Active
+BCL-FNB-007,Schweppes Lime,F&B,Beverages,35,22,2.2,10,10,Active
+BCL-FNB-008,Singha Lemon Soda,F&B,Beverages,30,11,1.1,10,10,Active
+BCL-FNB-009,Singha Red Lemon Soda,F&B,Beverages,30,11,1.1,10,10,Active
+BCL-FNB-010,Yen Yen Herbal Drink,F&B,Beverages,20,10,1,10,10,Active
+BCL-FNB-011,Brownie Fudge,F&B,Snacks,550,450,45,10,15,Active
+BCL-FNB-012,Collon Chocolate,F&B,Snacks,30,15,1.5,10,10,Active
+BCL-FNB-013,Collon Cream,F&B,Snacks,30,15,1.5,10,10,Active
+BCL-FNB-014,Kit Kat,F&B,Snacks,25,12,1.2,10,10,Active
+BCL-FNB-015,Lays Original,F&B,Snacks,10,4,0.4,10,10,Active
+BCL-FNB-016,Nerd Jelly (Lemon Berry),F&B,Snacks,450,170,17,10,10,Active
+BCL-FNB-017,Nerd Jelly (Pineapple),F&B,Snacks,450,170,17,10,10,Active
+BCL-FNB-018,Oreo Cookies,F&B,Snacks,10,6,0.6,10,10,Active
+BCL-FNB-019,Pocky Chocolate,F&B,Snacks,45,24,2.4,10,10,Active
+BCL-FNB-020,Pocky Strawberry,F&B,Snacks,45,24,2.4,10,10,Active
+BCL-FNB-021,Pringles Original,F&B,Snacks,50,22,2.2,10,10,Active
+BCL-FNB-022,Pringles Sour Cream,F&B,Snacks,50,22,2.2,10,10,Active
+BCL-FNB-023,Rice Krispies,F&B,Snacks,550,420,42,10,10,Active
+BCL-FNB-024,Snickers,F&B,Snacks,60,25,2.5,10,10,Active
+BCL-FNB-025,Tao Kae Noi Seaweed,F&B,Snacks,10,5,0.5,10,10,Active
+BCL-FNB-026,Thin Brownies,F&B,Snacks,450,316,31.6,10,15,Active
+BCL-ACC-001,BOSS Bong (Blue),Accessories,Accessories,690,388,38.8,10,10,Active
+BCL-ACC-002,Bowl (Clear),Accessories,Accessories,80,80,8,10,15,Active
+BCL-ACC-003,Ceramic Ashtray,Accessories,Accessories,180,68,6.8,10,10,Active
+BCL-ACC-004,CLIPPER Jet Flame,Accessories,Accessories,115,48,4.8,10,10,Active
+BCL-ACC-005,CLIPPER Lighter,Accessories,Accessories,79,79,7.9,10,15,Active
+BCL-ACC-006,Colored Glass Bong (Blue),Accessories,Accessories,690,151,15.1,10,15,Active
+BCL-ACC-007,Colored Glass Bong (Green),Accessories,Accessories,690,151,15.1,10,15,Active
+BCL-ACC-008,Colored Glass Bong (Pink),Accessories,Accessories,690,151,15.1,10,15,Active
+BCL-ACC-009,Down stem M,Accessories,Accessories,60,42,4.2,10,15,Active
+BCL-ACC-010,Down stem S,Accessories,Accessories,50,29,2.9,10,10,Active
+BCL-ACC-011,Glass Bong L,Accessories,Accessories,690,531,53.1,10,10,Active
+BCL-ACC-012,Pastic Grinder,Accessories,Accessories,100,100,10,10,15,Active
+BCL-ACC-013,Pastic Jar Grinder,Accessories,Accessories,120,120,12,10,15,Active
+BCL-ACC-014,Ashtray (Grey),Merch,Broccolli Merch,349,242,24.2,10,10,Active
+BCL-ACC-015,Ashtray (Pink),Merch,Broccolli Merch,349,242,24.2,10,10,Active
+BCL-ACC-016,Ashtray (Purple),Merch,Broccolli Merch,349,242,24.2,10,10,Active
+BCL-ACC-017,Ashtray (Black),Merch,Broccolli Merch,349,242,24.2,10,10,Active
+BCL-ACC-018,Broccolli Polo Shirt (2L),Merch,Broccolli Merch,1020,359,35.9,10,10,Active
+BCL-ACC-019,Broccolli Polo Shirt (L),Merch,Broccolli Merch,1020,359,35.9,10,10,Active
+BCL-ACC-020,Cannapuck 1.0 (Black),Merch,Broccolli Merch,480,169,16.9,10,10,Active
+BCL-ACC-021,Cannapuck 1.0 (Grey),Merch,Broccolli Merch,480,169,16.9,10,10,Active
+BCL-ACC-022,Cannapuck 2.0 (Black),Merch,Broccolli Merch,560,206,20.6,10,10,Active
+BCL-ACC-023,Ceramic Grinder (Black),Merch,Broccolli Merch,1060,383,38.3,10,10,Active
+BCL-ACC-024,Ceramic Grinder (Pink),Merch,Broccolli Merch,1060,383,38.3,10,10,Active
+BCL-ACC-025,Ceramic Grinder (Purple),Merch,Broccolli Merch,1060,383,38.3,10,10,Active
+BCL-ACC-026,Ceramic Grinder (White),Merch,Broccolli Merch,1060,383,38.3,10,10,Active
+BCL-ACC-027,Cupro (Black),Merch,Broccolli Merch,800,281,28.1,10,10,Active
+BCL-ACC-028,Cupro (White),Merch,Broccolli Merch,800,281,28.1,10,10,Active
+BCL-ACC-029,J-Case (Black),Merch,Broccolli Merch,345,122,12.2,10,10,Active
+BCL-ACC-030,J-Case (Grey),Merch,Broccolli Merch,345,122,12.2,10,10,Active
+BCL-ACC-031,J-Case (Pink),Merch,Broccolli Merch,345,122,12.2,10,10,Active
+BCL-ACC-032,J-Case (White),Merch,Broccolli Merch,345,122,12.2,10,10,Active
+BCL-ACC-033,Mars Grinder (Black),Merch,Broccolli Merch,800,281,28.1,10,10,Active
+BCL-ACC-034,Mars Grinder (Grey),Merch,Broccolli Merch,800,281,28.1,10,10,Active
+BCL-ACC-035,Rolling Tray (Black),Merch,Broccolli Merch,2030,722,72.2,10,10,Active
+BCL-ACC-036,Stainless Steel Grinder (Black),Merch,Broccolli Merch,2240,798,79.8,10,10,Active
+BCL-ACC-037,Stainless Steel Grinder (Chrome),Merch,Broccolli Merch,2240,798,79.8,10,10,Active
+BCL-ACC-038,Stainless Steel Grinder (Silver matte),Merch,Broccolli Merch,2240,798,79.8,10,10,Active
+BCL-ACC-039,ELEMENTS 5m Roll King size,Accessories,Rolling papers,250,195,19.5,10,10,Active
+BCL-ACC-040,ELEMENTS Ultra thin Paper + Tips,Accessories,Rolling papers,125,45,4.5,10,10,Active
+BCL-ACC-041,ELEMENTS Ultra thin Paper + Tips Pink,Accessories,Rolling papers,125,45,4.5,10,10,Active
+BCL-ACC-042,MARIE Rolls Slim,Accessories,Rolling papers,200,70,7,10,10,Active
+BCL-ACC-043,MONKEY KING Cone Tips,Accessories,Rolling papers,135,51,5.1,10,10,Active
+BCL-ACC-044,RAW Black Kingsize Slim + Tips,Accessories,Rolling papers,145,52,5.2,10,10,Active
+BCL-ACC-045,RAW Classic Connoisseur Kingsize Slim + Tips,Accessories,Rolling papers,120,85,8.5,10,10,Active
+BCL-ACC-046,RAW Organic Connoisseur Kingsize Slim + Tips,Accessories,Rolling papers,120,85,8.5,10,10,Active
+BCL-ACC-047,RAW Tips,Accessories,Rolling papers,50,43,4.3,10,15,Active
+BCL-ACC-048,PANNANA CBD Borneol Mixture,Accessories,CBD,150,60,6,10,10,Active
+BCL-ACC-049,PANNANA CBD Massage Oil Spray,Accessories,CBD,215,79,7.9,10,10,Active
+BCL-ACC-050,PANNANA CBD Moisturizing Body Spray,Accessories,CBD,390,144,14.4,10,10,Active
+BCL-ACC-051,PANNANA CBD Perfect Parfum,Accessories,CBD,200,70,7,10,10,Active
+BCL-ACC-052,VTRUS CBD Extract 5F (Full Spectrum),Accessories,CBD,1135,403,40.3,10,10,Active
+BCL-ACC-053,VTRUS CBD Extract 5I (THC Free),Accessories,CBD,1190,426,42.6,10,10,Active
+BCL-ACC-054,HOLEN Inhaler Blue (Lotus),Accessories,Herbal Inhaler,350,130,13,10,10,Active
+BCL-ACC-055,HOLEN Inhaler Green (Lemongrass),Accessories,Herbal Inhaler,350,130,13,10,10,Active
+BCL-ACC-056,HOLEN Inhaler Red (Cinnamon),Accessories,Herbal Inhaler,350,130,13,10,10,Active
+BCL-ACC-057,HOLEN Inhaler White (Water jasmine),Accessories,Herbal Inhaler,350,130,13,10,10,Active
+BCL-ACC-058,HONGTHAI Inhaler,Accessories,Herbal Inhaler,85,35,3.5,10,10,Active
+BCL-ACC-059,YOMDA Inhaler Box Set,Accessories,Herbal Inhaler,980,354,35.4,10,10,Active
+BCL-ACC-060,YOMDA Inhaler Gold,Accessories,Herbal Inhaler,535,196,19.6,10,10,Active
+BCL-ACC-061,YOMDA Inhaler Silver,Accessories,Herbal Inhaler,535,196,19.6,10,10,Active
+BCL-ACC-062,PANNANA CBD Herbal Balm,Accessories,Herbal Balm,220,77,7.7,10,10,Active
+BCL-ACC-063,PANNANA CBD Moisturizing Gel Balm,Accessories,Herbal Balm,255,93,9.3,10,10,Active
+BCL-ACC-064,YOMDA Herbal Balm,Accessories,Herbal Balm,125,50,5,10,10,Active
+BCL-FLW-001,Rainbow Ringz,Flowers,Flower Strain,550,550,55,10,15,Simulation Only
+BCL-FLW-002,Sundae Punch,Flowers,Flower Strain,550,550,55,10,15,Simulation Only
+BCL-FLW-003,Longan,Flowers,Flower Strain,550,550,55,10,15,Simulation Only
+BCL-FLW-004,King Juice,Flowers,Flower Strain,450,450,45,10,15,Simulation Only
+BCL-FLW-005,Mind Melter,Flowers,Flower Strain,450,450,45,10,15,Simulation Only
+BCL-FLW-006,Permanent Chimera,Flowers,Flower Strain,450,450,45,10,15,Simulation Only
+BCL-FLW-007,Zsunami,Flowers,Flower Strain,450,450,45,10,15,Simulation Only
+BCL-FLW-008,Jokers Candy,Flowers,Flower Strain,450,450,45,10,15,Simulation Only
+BCL-FLW-009,Killy Runtz,Flowers,Flower Strain,450,450,45,10,15,Simulation Only
+BCL-FLW-010,Rodeo,Flowers,Flower Strain,350,350,35,10,15,Simulation Only
+BCL-FLW-011,Super Lemon Cherry Gelato,Flowers,Flower Strain,350,350,35,10,15,Simulation Only
+BCL-BLD-001,Caramel Frappe,F&B,Brocco Blend (Frappe),165,67,6.7,10,10,Active
+BCL-BLD-002,Chocolate Frappe,F&B,Brocco Blend (Frappe),155,58,5.8,10,10,Active
+BCL-BLD-003,Cream Soda,F&B,Brocco Blend (Soda),100,40,4,10,10,Active
+BCL-BLD-004,Green Honey Lime Soda,F&B,Brocco Blend (Soda),80,33,3.3,10,10,Active
+BCL-BLD-005,Green Lime Soda,F&B,Brocco Blend (Soda),60,37,3.7,10,10,Active
+BCL-BLD-006,Green Soda,F&B,Brocco Blend (Soda),60,36,3.6,10,15,Active
+BCL-BLD-007,Honey Lemon Soda,F&B,Brocco Blend (Soda),75,30,3,10,10,Active
+BCL-BLD-008,Honey Milk Frappe,F&B,Brocco Blend (Frappe),155,61,6.1,10,10,Active
+BCL-BLD-009,Mango Frappe,F&B,Brocco Blend (Frappe),175,71,7.1,10,10,Active
+BCL-BLD-010,Mango Soda,F&B,Brocco Blend (Soda),115,43,4.3,10,10,Active
+BCL-BLD-011,Oreo Frappe,F&B,Brocco Blend (Frappe),165,60,6,10,10,Active
+BCL-BLD-012,Passion Fruit Soda,F&B,Brocco Blend (Soda),115,43,4.3,10,10,Active
+BCL-BLD-013,Passion Mango Soda,F&B,Brocco Blend (Soda),115,43,4.3,10,10,Active
+BCL-BLD-014,Pink Frappe,F&B,Brocco Blend (Frappe),130,49,4.9,10,10,Active
+BCL-BLD-015,Red Honey Lime Soda,F&B,Brocco Blend (Soda),80,33,3.3,10,10,Active
+BCL-BLD-016,Red Lime Soda,F&B,Brocco Blend (Soda),60,37,3.7,10,10,Active
+BCL-BLD-017,Red Soda,F&B,Brocco Blend (Soda),60,36,3.6,10,15,Active
+BCL-BLD-018,Strawberry Frappe,F&B,Brocco Blend (Frappe),175,71,7.1,10,10,Active
+BCL-BLD-019,Strawberry Soda,F&B,Brocco Blend (Soda),115,43,4.3,10,10,Active
+BCL-BLD-020,Vanilla Frappe,F&B,Brocco Blend (Frappe),155,59,5.9,10,10,Active
