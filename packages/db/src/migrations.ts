@@ -399,6 +399,26 @@ DROP TABLE card_fk_guard;
     UNIQUE(plan_id,ordinal)
   ) STRICT;
   CREATE INDEX pos_item_split_owner ON pos_item_split_plans(cashier_id,created_at);` },
+  {
+    // Website v1 compliance: date of birth for the age >= 20 check (nullable for members created before
+    // this migration) and an append-only record of Privacy Notice acknowledgement and Marketing Consent.
+    id: "website-v1-compliance-v1",
+    sql: `
+ALTER TABLE members ADD COLUMN date_of_birth TEXT
+  CHECK (date_of_birth IS NULL OR date_of_birth GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');
+
+CREATE TABLE member_consents (
+  id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  privacy_notice_version TEXT NOT NULL CHECK (length(privacy_notice_version) > 0),
+  privacy_accepted_at TEXT NOT NULL,
+  marketing_opt_in INTEGER NOT NULL DEFAULT 0 CHECK (marketing_opt_in IN (0, 1)),
+  marketing_updated_at TEXT,
+  channel TEXT NOT NULL DEFAULT 'activate'
+) STRICT;
+CREATE INDEX member_consents_member ON member_consents(member_id, id);
+`,
+  },
 ];
 
 function ensureTable(db: DatabaseSync) {

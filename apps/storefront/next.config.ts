@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
   poweredByHeader: false,
   images: { qualities: [75, 85] },
+  // Website v1 aliases: /catalog and /auth are not separate pages.
+  async redirects() {
+    return [
+      { source: "/catalog", destination: "/products", permanent: true },
+      { source: "/auth", destination: "/member/login", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

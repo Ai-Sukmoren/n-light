@@ -1,10 +1,11 @@
-import { memberRankReference } from "@nlight/comp/rank-reference";
+import { compV216RankReference } from "./comp-display-v216";
 import type { Lang } from "./i18n/shared";
 
 /**
  * N-Light Academy copy (Thai and English). Teaching text only: nothing here reads or changes a member's
  * sales, credit, rank or payout. Numeric rank gates are never written here; they come from
  * memberRankReference in @nlight/comp so the Academy and the POS show the same table.
+ * Displayed D% uses the Comp Plan v2.1.6 display rates (see comp-display-v216.ts).
  */
 
 export type Lesson = { id: string; stage: string; title: string; summary: string; points: string[] };
@@ -302,7 +303,8 @@ export function rankViews(lang: Lang): RankView[] {
   const c = academyCopy(lang).rank;
   const n = new Intl.NumberFormat(lang === "th" ? "th-TH" : "en-US");
   const pct = (v: number) => (v === 0 ? c.none : `${v}%`);
-  return memberRankReference.map((r) => ({
+  // Display rates follow Comp Plan v2.1.6 (5%-17%); gates come from the shared rank reference.
+  return compV216RankReference().map((r) => ({
     label: r.label,
     gates: {
       ppv: n.format(r.ppv),

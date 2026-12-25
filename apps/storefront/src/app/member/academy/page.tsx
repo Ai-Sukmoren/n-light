@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { academyCopy, rankViews } from "@/lib/academy";
+import { COMP_DISPLAY_VERSION, compV216RankReference, compV216Summary } from "@/lib/comp-display-v216";
 import { getLang } from "@/lib/i18n/server";
 import { requireMember } from "@/lib/member";
 import { Practice } from "./Practice";
@@ -62,6 +63,7 @@ export default async function Academy() {
 
       <div className="mt-10">
         <RankCriteria views={rankViews(lang)} copy={A.rank} />
+        <CompV216Table lang={lang} />
       </div>
     </div>
   );
@@ -81,5 +83,36 @@ function OpusWheel({ className }: { className?: string }) {
       <circle cx="58" cy="62" r="1.6" fill="#c5ae80" />
       <circle cx="63" cy="56" r="1.1" fill="#c5ae80" />
     </svg>
+  );
+}
+
+/** Full Comp Plan v2.1.6 differential table (display only), so every rank and its D% is visible at once. */
+function CompV216Table({ lang }: { lang: "th" | "en" }) {
+  const th = lang === "th";
+  return (
+    <section className="mt-6 rounded-2xl border border-forest/10 bg-white/80 p-5 sm:p-6" data-testid="comp-v216" aria-labelledby="comp-v216-title">
+      <h2 id="comp-v216-title" className="text-lg font-bold text-forest">
+        {th ? `อัตรา Differential ตามแผนค่าตอบแทน ${COMP_DISPLAY_VERSION} (5%–17%)` : `Differential rates, Compensation Plan ${COMP_DISPLAY_VERSION} (5%–17%)`}
+      </h2>
+      <p className="mt-1 text-sm text-ink/75">{compV216Summary[lang]}</p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[280px] text-sm">
+          <thead>
+            <tr className="text-left text-ink/65">
+              <th scope="col" className="p-2 font-normal">{th ? "ยศ" : "Rank"}</th>
+              <th scope="col" className="p-2 text-right font-normal">D%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {compV216RankReference().map((r) => (
+              <tr key={r.label} className="border-t border-ivory-300">
+                <th scope="row" className="p-2 text-left font-normal">{r.label}</th>
+                <td className="p-2 text-right">{r.differentialPct}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
