@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { formatBaht } from "@nlight/catalog/money";
+import type { RefundMethod } from "@nlight/db";
 import { returnAction } from "./actions";
 
 type Line = { id: number; name: string; size: string; sku: string; qty: number; returned: number; paidSatang: number };
@@ -15,12 +16,20 @@ const refundFor = (l: Line, n: number) => {
   return Math.floor((l.paidSatang * (retC + nC)) / qtyC) - Math.floor((l.paidSatang * retC) / qtyC);
 };
 
-export function ReturnForm({ receiptNo, lines }: { receiptNo: string; lines: Line[] }) {
+export function ReturnForm({
+  receiptNo,
+  lines,
+  defaultMethod = "cash",
+}: {
+  receiptNo: string;
+  lines: Line[];
+  defaultMethod?: RefundMethod;
+}) {
   const router = useRouter();
   const [qty, setQty] = useState<Record<number, number>>({});
   const [restock, setRestock] = useState<Record<number, boolean>>({});
   const [reason, setReason] = useState("");
-  const [method, setMethod] = useState<"cash" | "transfer">("cash");
+  const [method, setMethod] = useState<RefundMethod>(defaultMethod);
   const [error, setError] = useState<string | null>(null);
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [pending, start] = useTransition();
@@ -55,7 +64,7 @@ export function ReturnForm({ receiptNo, lines }: { receiptNo: string; lines: Lin
             const left = l.qty - l.returned;
             return (
               <tr key={l.id} className="border-t border-forest/10">
-                <td className="py-2">{l.name} <span className="text-ink/60">({l.size})</span><br /><span className="text-xs text-ink/60">ซื้อ {l.qty} · จ่าย {formatBaht(l.paidSatang)}</span></td>
+                <td className="py-2">{l.name} <span className="text-ink/60">({l.size})</span><br /><span className="text-xs text-ink/60">ซื้อ {l.qty} · จ่ายสุทธิ {formatBaht(l.paidSatang)}</span></td>
                 <td>{left}</td>
                 <td>
                   <input
@@ -82,15 +91,16 @@ export function ReturnForm({ receiptNo, lines }: { receiptNo: string; lines: Lin
         </label>
         <label className="text-sm">
           คืนเงินโดย
-          <select value={method} onChange={(e) => { setMethod(e.target.value as "cash" | "transfer"); touch(); }} className="mt-1 w-full rounded-lg border border-forest/25 px-3 py-2">
+          <select value={method} onChange={(e) => { setMethod(e.target.value as RefundMethod); touch(); }} className="mt-1 w-full rounded-lg border border-forest/25 px-3 py-2">
             <option value="cash">เงินสด</option>
-            <option value="transfer">โอนเงิน</option>
+            <option value="transfer">QR</option>
+            <option value="card">บัตรเครดิต (Card)</option>
           </select>
         </label>
       </div>
       <p className="mt-3 font-bold text-forest">ยอดคืนเงิน {formatBaht(refund)}</p>
       {error && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-      <button onClick={submit} disabled={pending || refund === 0 && !Object.values(qty).some(Boolean)} className="mt-3 rounded-full bg-forest px-6 py-2.5 text-ivory disabled:opacity-50" data-testid="confirm-return">
+      <button onClick={submit} disabled={pending || (refund === 0 && !Object.values(qty).some(Boolean))} className="mt-3 rounded-full bg-forest px-6 py-2.5 text-ivory disabled:opacity-50" data-testid="confirm-return">
         {pending ? "กำลังบันทึก…" : "ยืนยันการคืนสินค้า"}
       </button>
     </div>
