@@ -14,8 +14,8 @@ export function SplitTender({
   const { cashAmountSatang, changeSatang } = deriveSplitTender(totalSatang, draft);
   const field = "mt-1 w-full rounded-lg border border-forest/25 bg-white px-3 py-2";
   return <fieldset disabled={disabled} className="space-y-3 text-sm">
-    <legend className="font-semibold">เงินสด + โอน</legend>
-    <label className="block">ยอดโอน (บาท)
+    <legend className="font-semibold">เงินสด + QR</legend>
+    <label className="block">ยอด QR (บาท)
       <input type="text" inputMode="decimal" maxLength={12} className={field} placeholder="0.00"
         value={draft.transfer} onChange={(e) => onChange({ ...draft, transfer: e.target.value, transferConfirmed: false })} />
     </label>
@@ -28,8 +28,7 @@ export function SplitTender({
     <label className="flex items-center gap-2">
       <input type="checkbox" checked={draft.transferConfirmed} disabled={cashAmountSatang === null}
         onChange={(e) => onChange({ ...draft, transferConfirmed: e.target.checked })} />
-      ตรวจสอบว่าได้รับยอดโอนนี้แล้ว
+      ตรวจสอบว่าได้รับยอด QR นี้แล้ว
     </label>
-    <p>บิลแบบนี้ยังคืนเงินผ่าน POS ไม่ได้</p>
   </fieldset>;
 }
