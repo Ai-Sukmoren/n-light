@@ -40,7 +40,7 @@ export default async function ReturnSlip({ params }: { params: Promise<{ no: str
             ))}
           </tbody>
         </table>
-        <p className="mt-2 flex justify-between font-bold"><span>คืนเงิน ({r.refund_method === "cash" ? "เงินสด" : "โอนเงิน"})</span><span data-testid="refund-total">{formatBaht(r.refund_total_satang)}</span></p>
+        <p className="mt-2 flex justify-between font-bold"><span>คืนเงิน ({r.refund_method === "cash" ? "เงินสด" : r.refund_method === "card" ? "บัตรเครดิต" : "QR"})</span><span data-testid="refund-total">{formatBaht(r.refund_total_satang)}</span></p>
       </article>
     </div>
   );
