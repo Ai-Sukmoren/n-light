@@ -49,20 +49,24 @@ test("upgrade preserves child rows and card pays exact satang without drawer/tra
   assert.equal(r.change_satang,null);
   assert.equal(r.split_transfer_satang,null);
   assert.equal(db.prepare("SELECT qty FROM stock WHERE sku='TEST'").get()?.qty,200);
-  for (const refundMethod of ["cash","transfer"] as const) assert.throws(()=>createReturn(db,{
-    idempotencyKey:randomUUID(),receiptNo:sale.receiptNo,userId:1,reason:"must not reclassify",
-    refundMethod,lines:[{saleLineId:r.lines[0].id,qty:1,restock:true}]
-  }),err("card_refund_unsupported"));
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM returns").get()?.n,0);
-  assert.equal(db.prepare("SELECT qty FROM stock WHERE sku='TEST'").get()?.qty,200);
+  // Card bills can now be returned through POS with refundMethod='card' (and do not touch cash drawer).
+  const ret = createReturn(db,{
+    idempotencyKey:randomUUID(),receiptNo:sale.receiptNo,userId:1,reason:"customer changed mind",
+    refundMethod:"card",lines:[{saleLineId:r.lines[0].id,qty:1,restock:true}]
+  });
+  assert.match(ret.returnNo, /^RT\d{6}$/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM returns").get()?.n,1);
+  assert.equal(db.prepare("SELECT qty FROM stock WHERE sku='TEST'").get()?.qty,300);
   const d=dailySummary(db,todayInBangkok());
   assert.equal(d.sales.card,333);
   assert.equal(d.sales.transfer,232);
   assert.equal(d.cashInDrawerSatang,101);
-  assert.equal(d.netSatang,666);
+  assert.equal(d.returns.card,333);
+  assert.equal(d.netSatang,333);
   const s=shiftTotals(db,openShiftFor(db,1)!);
   assert.equal(s.cardSales,333);
   assert.equal(s.transferSales,232);
+  assert.equal(s.cardRefunds,333);
   assert.equal(s.expected,1101);
   assert.equal(endShift(db,1,shift,1101).expected_at_close_satang,1101);
   db.close();
