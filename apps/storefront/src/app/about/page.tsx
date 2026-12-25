@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { getT } from "@/lib/i18n/server";
 import { localOpening } from "@/lib/i18n/shared";
@@ -46,6 +47,11 @@ export default async function AboutPage() {
           {a.membershipRules.map((r) => <li key={r}>{r}</li>)}
         </ul>
         <p className="rounded-xl bg-leaf-50 p-4 text-sm">{a.membershipNote}</p>
+        <p className="text-sm">
+          <Link href="/member/points-terms" className="underline">{lang === "th" ? "เงื่อนไขสิทธิ์และแต้มสมาชิก" : "Member benefits and points terms"}</Link>
+          {" · "}
+          <Link href="/privacy" className="underline">{lang === "th" ? "ประกาศความเป็นส่วนตัว" : "Privacy Notice"}</Link>
+        </p>
       </Section>
 
       <Section title={a.nowTitle}>
