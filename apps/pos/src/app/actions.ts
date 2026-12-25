@@ -1,6 +1,6 @@
 "use server";
 
-import { checkout, db, findMember, foundingCouponSummaryForCode, quoteSale, SaleError, type SaleTender } from "@nlight/db";
+import { checkout, db, findMember, formatMemberCode, foundingCouponSummaryForCode, quoteSale, SaleError, type SaleTender } from "@nlight/db";
 import { requireStaff } from "@/lib/session";
 import { priceLookup } from "@/lib/products";
 
@@ -68,11 +68,11 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
   }
 }
 
-/** Shows the member's name next to a typed code, so the cashier can confirm with the customer. */
+/** Shows the member's name next to a typed Membership Number (raw, hyphenated, QR) or mobile phone, so the cashier can confirm with the customer. Never returns the phone. */
 export async function lookupMemberAction(code: string): Promise<string | null> {
   await requireStaff();
   const m = code.trim() ? findMember(db(), code) : null;
-  return m && m.status === "active" ? `${m.display_name} (${m.member_code} · ${m.tier})` : null;
+  return m && m.status === "active" ? `${m.display_name} (${formatMemberCode(m.member_code)} · ${m.tier})` : null;
 }
 
 // A till may check only its own attempt after a disconnect; never expose another cashier's receipt.
@@ -86,7 +86,7 @@ export async function recoverCheckoutAction(key: string): Promise<{ receiptNo: s
   return { receiptNo: row?.receipt_no ?? null };
 }
 
-/** Founding Wave 1 coupons the typed buyer still has, so the cashier can offer one. */
+/** Founding Wave 1 coupons the typed buyer still has, so the cashier can offer one. Accepts Membership Number or mobile phone. */
 export async function foundingCouponsAction(code: string): Promise<{ available: number; granted: number; minSpendSatang: number; discountSatang: number } | null> {
   await requireStaff();
   if (typeof code !== "string" || !code.trim()) return null;
