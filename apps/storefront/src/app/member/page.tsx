@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatBv, formatPv } from "@nlight/catalog/points";
-import { db, memberStatement, myCollections } from "@nlight/db/public";
+import { db, formatMemberCode, memberStatement, myCollections } from "@nlight/db/public";
 import { academyCopy } from "@/lib/academy";
 import { COMP_DISPLAY_VERSION, compV216Summary } from "@/lib/comp-display-v216";
 import { qrSvg } from "@/lib/qr";
@@ -28,13 +28,13 @@ export default async function MemberHome() {
     <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
       <div className="grid items-center gap-8 sm:grid-cols-[1fr_minmax(0,20rem)]">
         <div>
-          <p className="eyebrow text-forest-500">{M.code(m.member_code)}</p>
+          <p className="eyebrow text-forest-500">{M.code(formatMemberCode(m.member_code))}</p>
           <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-forest">{M.hello}<br />{M.name(m.display_name)}</h1>
           <form action={memberLogoutAction} className="mt-5">
             <button className="min-h-11 rounded-full border border-forest/40 px-5 text-sm font-medium text-forest transition hover:bg-forest/5">{M.logout}</button>
           </form>
         </div>
-        <MemberCard name={m.display_name} code={m.member_code} />
+        <MemberCard name={m.display_name} code={formatMemberCode(m.member_code)} />
       </div>
 
       <section className="mt-8 grid gap-4 sm:grid-cols-3" aria-label={M.summary}>
@@ -69,7 +69,7 @@ export default async function MemberHome() {
               ? "แสดง QR นี้ให้แคชเชียร์สแกนที่ POS เพื่อระบุสมาชิกของคุณ"
               : "Show this QR to the cashier at the POS to identify your membership."}
           </p>
-          <p className="mt-1 font-mono text-sm tracking-[0.2em] text-forest">{m.member_code}</p>
+          <p className="mt-1 font-mono text-sm tracking-[0.2em] text-forest">{formatMemberCode(m.member_code)}</p>
         </div>
       </section>
 
