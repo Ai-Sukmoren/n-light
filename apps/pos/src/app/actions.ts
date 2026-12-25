@@ -1,6 +1,6 @@
 "use server";
 
-import { checkout, db, findMember, quoteSale, SaleError, type SaleTender } from "@nlight/db";
+import { checkout, db, findMember, foundingCouponSummaryForCode, quoteSale, SaleError, type SaleTender } from "@nlight/db";
 import { requireStaff } from "@/lib/session";
 import { priceLookup } from "@/lib/products";
 
@@ -11,17 +11,20 @@ export type CheckoutRequest = {
   payment: SaleTender;
   customerMemberCode: string;
   sellingMemberCode: string;
+  /** Ask the server to apply one Founding Wave 1 coupon. The server decides eligibility and amount. */
+  foundingCoupon?: boolean;
 };
 export type CheckoutResult = { ok: true; receiptNo: string; duplicate: boolean } | { ok: false; error: string; refreshQuote?: boolean };
 
-type QuoteRequest = Pick<CheckoutRequest, "lines" | "customerMemberCode">;
+type QuoteRequest = Pick<CheckoutRequest, "lines" | "customerMemberCode" | "foundingCoupon">;
 
 export async function quoteAction(req: QuoteRequest): Promise<
-  { ok: true; subtotal: number; discount: number; total: number } | { ok: false; error: string }
+  { ok: true; subtotal: number; discount: number; couponDiscount: number; couponCode: string | null; grossAfterMemberDiscount: number; total: number; bv: number; pvDeci: number }
+  | { ok: false; error: string }
 > {
   await requireStaff();
   try {
-    return { ok: true, ...quoteSale(db(), { lines: (req.lines ?? []).map((l) => ({ sku: String(l.sku), qty: Number(l.qty) })), customerMemberCode: req.customerMemberCode, priceOf: await priceLookup() }) };
+    return { ok: true, ...quoteSale(db(), { lines: (req.lines ?? []).map((l) => ({ sku: String(l.sku), qty: Number(l.qty) })), customerMemberCode: req.customerMemberCode, foundingCoupon: req.foundingCoupon === true, priceOf: await priceLookup() }) };
   } catch (e) {
     if (e instanceof SaleError) return { ok: false, error: e.message };
     console.error("quote failed", e);
@@ -55,6 +58,7 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
       },
       customerMemberCode: req.customerMemberCode,
       sellingMemberCode: req.sellingMemberCode,
+      foundingCoupon: req.foundingCoupon === true,
     });
     return { ok: true, receiptNo: r.receiptNo, duplicate: r.duplicate };
   } catch (e) {
@@ -80,4 +84,12 @@ export async function recoverCheckoutAction(key: string): Promise<{ receiptNo: s
   const row = db().prepare("SELECT receipt_no FROM sales WHERE idempotency_key = ? AND cashier_user_id = ?")
     .get(key, user.id) as { receipt_no: string } | undefined;
   return { receiptNo: row?.receipt_no ?? null };
+}
+
+/** Founding Wave 1 coupons the typed buyer still has, so the cashier can offer one. */
+export async function foundingCouponsAction(code: string): Promise<{ available: number; granted: number; minSpendSatang: number; discountSatang: number } | null> {
+  await requireStaff();
+  if (typeof code !== "string" || !code.trim()) return null;
+  const s = foundingCouponSummaryForCode(db(), code);
+  return s ? { available: s.available, granted: s.granted, minSpendSatang: s.minSpendSatang, discountSatang: s.discountSatang } : null;
 }
