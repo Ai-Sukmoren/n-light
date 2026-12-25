@@ -138,7 +138,7 @@ const th = {
       "ทุกการซื้อที่หน้าร้านมีใบเสร็จระบุรายการและราคา หากคืนสินค้า รายการของสมาชิกจะปรับตามใบเสร็จเดิม",
       "สมาชิกเข้าดูรายการของตัวเองได้ในหน้าสมาชิก โดยไม่เห็นข้อมูลส่วนตัวของลูกค้าคนอื่น",
     ],
-    membershipNote: "รายละเอียดเงื่อนไขการเป็นสมาชิกและสิทธิ์ส่วนลดอยู่ระหว่างจัดทำ ร้านจะให้เอกสารเงื่อนไขฉบับเต็มก่อนสมัคร สอบถามได้ที่ร้าน",
+    membershipNote: "สรุปเงื่อนไขสิทธิ์และแต้มสมาชิก (อายุสิทธิ์/แต้ม 12 เดือน ปลดล็อกหลังยืนยันอีเมล และหักคืนเมื่อคืนสินค้าหรือทุจริต) อยู่ที่หน้าเงื่อนไขสิทธิ์และแต้มสมาชิก สอบถามเพิ่มเติมได้ที่ร้าน",
     nowTitle: "สิ่งที่เราทำอยู่ตอนนี้",
     now: (opening: string) => [
       `ร้านหน้าร้าน 1 สาขาในกรุงเทพมหานคร เตรียมเปิดให้บริการ ${opening}`,
@@ -402,7 +402,7 @@ const en: Dict = {
       "Every in-store purchase comes with a receipt listing items and prices. If you return an item, your records are adjusted against the original receipt.",
       "Members see their own records on the member page and never see other customers' personal details.",
     ],
-    membershipNote: "Full membership and discount terms are being prepared. The store will give you the complete terms before you sign up. Ask us in store.",
+    membershipNote: "A summary of member benefits and points terms (valid for 12 months, unlocked after email verification, and reversed on returns or fraud) is on the member benefits and points terms page. Ask us in store for more.",
     nowTitle: "What we do today",
     now: (opening) => [
       `One store in Bangkok, opening ${opening}`,
