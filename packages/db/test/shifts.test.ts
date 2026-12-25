@@ -53,7 +53,8 @@ test("own shift guard, cash and transfer separation, durable reconciliation, and
   assert.throws(() => recordShiftCash(db, 1, first, "paid_in", 300, "retry mismatch", key), ShiftError);
   recordShiftCash(db, 1, first, "paid_out", 100, "test withdrawal", randomUUID());
   assert.deepEqual(shiftTotals(db, openShiftFor(db, 1)!), { cashSales: 333, transferSales: 333, cardSales: 0,
-    cashRefunds: 0, transferRefunds: 0, paidIn: 200, paidOut: 100, expected: 1433, difference: null });
+    cashRefunds: 0, transferRefunds: 0, cardRefunds: 0, totalRefunds: 0, foundingCouponSatang: 0, foundingCouponCount: 0,
+    voidTotal: 0, voidCount: 0, netSales: 666, paidIn: 200, paidOut: 100, expected: 1433, difference: null });
   assert.equal(shiftTotals(db, openShiftFor(db, 2)!).expected, 167);
   assert.equal(shiftTotals(db, openShiftFor(db, 2)!).transferRefunds, 333);
   const closed = endShift(db, 1, first, 1400);
