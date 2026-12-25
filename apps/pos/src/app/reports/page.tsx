@@ -36,7 +36,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <div className={card}><p className="text-sm text-ink/70">ยอดขาย ({d.sales.count} บิล, {d.sales.units} ชิ้น)</p><p className="text-xl font-bold">{formatBaht(d.sales.total)}</p></div>
         <div className={card}><p className="text-sm text-ink/70">คืนเงิน ({d.returns.count} ครั้ง, {d.returns.units} ชิ้น)</p><p className="text-xl font-bold text-red-800">−{formatBaht(d.returns.refunds)}</p></div>
         <div className={card}><p className="text-sm text-ink/70">ยอดสุทธิ</p><p className="text-xl font-bold text-forest" data-testid="net">{formatBaht(d.netSatang)}</p></div>
-        <div className={card}><p className="text-sm text-ink/70">เงินสดในลิ้นชัก (ขาย − คืน)</p><p className="text-xl font-bold">{formatBaht(d.cashInDrawerSatang)}</p><p className="text-xs text-ink/60">โอน {formatBaht(d.sales.transfer)} · บัตรเครดิต {formatBaht(d.sales.card)} · ส่วนลด {formatBaht(d.sales.discount)}</p></div>
+        <div className={card}><p className="text-sm text-ink/70">เงินสดในลิ้นชัก (ขาย − คืน)</p><p className="text-xl font-bold">{formatBaht(d.cashInDrawerSatang)}</p><p className="text-xs text-ink/60">QR {formatBaht(d.sales.transfer)} · บัตรเครดิต {formatBaht(d.sales.card)} · ส่วนลด {formatBaht(d.sales.discount)}</p></div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -45,7 +45,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           <table className="mt-2 w-full text-sm"><tbody>
             {d.saleList.map((s) => (
               <tr key={s.receipt_no} className="border-t border-forest/10">
-                <td className="py-1.5"><Link className="underline" href={`/receipt/${s.receipt_no}`}>{s.receipt_no}</Link></td>
+                <td className="py-1.5"><Link className="underline" href={`/receipt/${s.receipt_no}`}>{s.receipt_no}</Link>{s.voided_at && <span className="ml-1.5 rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800">Void</span>}</td>
                 <td>{thaiDateTime(s.created_at)}</td><td>{s.cashier}</td><td>{s.seller_code ?? ""}</td>
                 <td className="text-right">{formatBaht(s.total_satang)}</td>
               </tr>
