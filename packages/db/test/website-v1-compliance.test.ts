@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { migrate, openDb, upsertStaffUser, createMember, issueMemberActivation } from "../src/index.ts";
 import {
   memberLogin, redeemMemberActivationWithCompliance, latestMemberConsent, checkMemberAge, PRIVACY_NOTICE_VERSION,
@@ -163,7 +164,7 @@ test("storefront: academy and member page show Comp Plan v2.1.6 5%-17%; engine p
   assert.match(member, /COMP_DISPLAY_VERSION/);
   assert.match(member, /member-points/, "BV/PV summary stays on /member");
   assert.match(member, /academy-link/, "rank/academy link stays on /member");
-  const disp = await import(sf("src", "lib", "comp-display-v216.ts"));
+  const disp = await import(pathToFileURL(sf("src", "lib", "comp-display-v216.ts")).href);
   assert.equal(disp.COMP_DISPLAY_VERSION, "v2.1.6");
   assert.deepEqual([...disp.COMP_V216_DIFFERENTIAL_PCT], [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
   assert.equal(disp.COMP_V216_BREAKAWAY_PCT, 16.5);
@@ -181,7 +182,7 @@ test("storefront: /member renders a local SVG QR of the member code", async () =
   const member = read(sf("src", "app", "member", "page.tsx"));
   assert.match(member, /data-testid="member-qr"/);
   assert.match(member, /qrSvg\(m\.member_code/);
-  const qr = await import(sf("src", "lib", "qr.ts"));
+  const qr = await import(pathToFileURL(sf("src", "lib", "qr.ts")).href);
   const svg = qr.qrSvg("M0001", "QR");
   assert.match(svg, /^<svg /);
   assert.doesNotMatch(read(sf("src", "lib", "qr.ts")), /https?:\/\/(?!www\.w3\.org)/);
