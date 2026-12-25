@@ -71,6 +71,44 @@ export function reverseForReturnLine(db: Db, saleLineId: number, returnLineId: n
   );
 }
 
+/**
+ * Called inside the full-bill void transaction: reverses every accrual created for `saleId`
+ * in full (basis_satang and amount_satang), with return_line_id = NULL.
+ */
+export function reverseForVoidSale(db: Db, saleId: number, at: string) {
+  const accruals = db
+    .prepare(
+      `SELECT c.member_id, c.sale_line_id, c.basis_satang, c.rule_id, c.amount_satang, c.status
+       FROM member_credits c
+       JOIN sale_lines l ON l.id = c.sale_line_id
+       WHERE l.sale_id = ? AND c.kind = 'accrual'
+       ORDER BY l.line_no`,
+    )
+    .all(saleId) as {
+      member_id: number;
+      sale_line_id: number;
+      basis_satang: number;
+      rule_id: number | null;
+      amount_satang: number | null;
+      status: "awaiting_rules" | "calculated";
+    }[];
+  const ins = db.prepare(
+    `INSERT INTO member_credits (member_id, kind, sale_line_id, return_line_id, basis_satang, rule_id, amount_satang, status, created_at)
+     VALUES (?, 'reversal', ?, NULL, ?, ?, ?, ?, ?)`,
+  );
+  for (const a of accruals) {
+    ins.run(
+      a.member_id,
+      a.sale_line_id,
+      -a.basis_satang,
+      a.rule_id,
+      a.amount_satang === null ? null : -a.amount_satang,
+      a.status,
+      at,
+    );
+  }
+}
+
 /** Owner approval of a rule version (from the CLI). Effective date must not be in the past for new sales to use it. */
 export function approveRule(db: Db, r: { label: string; rateBp: number; effectiveFrom: string; approvedBy: string; notes?: string }) {
   if (!Number.isInteger(r.rateBp) || r.rateBp < 0 || r.rateBp > 10000) throw new Error("rate_bp must be an integer 0–10000");
