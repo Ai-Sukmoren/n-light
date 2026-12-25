@@ -167,3 +167,8 @@ export function publishedCollectionSlugs(conn: Db) {
 }
 
 export { redeemMemberActivation } from "./activation.ts";
+
+// ---- Website v1 compliance: age >= 20 check and consent records (activation / sign-up) ----
+export { redeemMemberActivationWithCompliance, latestMemberConsent, PRIVACY_NOTICE_VERSION } from "./consent.ts";
+export type { ActivationCompliance, ActivationResult, ConsentRecord } from "./consent.ts";
+export { checkMemberAge, MIN_MEMBER_AGE } from "./age.ts";
