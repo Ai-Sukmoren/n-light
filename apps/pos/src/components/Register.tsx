@@ -9,7 +9,7 @@ import { formatBaht } from "@nlight/catalog/money";
 import { cartLinePoints, cartPointsTotals, formatBv, formatPv } from "@nlight/catalog/points";
 import { categoriesIn, type CategorySlug } from "@nlight/catalog/categories";
 import { normalize } from "@nlight/catalog/search";
-import { checkoutAction, lookupMemberAction, quoteAction, recoverCheckoutAction } from "@/app/actions";
+import { checkoutAction, foundingCouponsAction, lookupMemberAction, quoteAction, recoverCheckoutAction } from "@/app/actions";
 import { decodeCartDraft } from "@/lib/cart-recovery";
 import { SplitTender } from "./SplitTender";
 import { deriveSplitTender, EMPTY_SPLIT_TENDER } from "@/lib/splitTender";
@@ -61,7 +61,10 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   if (cardTenderEnabled) paymentMethods.push("card");
   if (splitTenderEnabled) paymentMethods.push("split");
   const [cash, setCash] = useState("");
-  const [quote, setQuote] = useState<{ subtotal: number; discount: number; total: number } | null>(null);
+  const [quote, setQuote] = useState<{ subtotal: number; discount: number; couponDiscount: number; grossAfterMemberDiscount: number; total: number; bv: number; pvDeci: number } | null>(null);
+  // Founding Wave 1 coupon: the cashier only ticks it; the server checks the member, the ฿1,000 minimum and the ฿250.
+  const [useCoupon, setUseCoupon] = useState(false);
+  const [coupons, setCoupons] = useState<{ available: number; granted: number; minSpendSatang: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   // One key per cart content: a double-click or retry reuses it, so the server records the sale once.
@@ -210,7 +213,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
     setError(null);
     start(async () => {
       try {
-        const r = await quoteAction({ lines, customerMemberCode: customer });
+        const r = await quoteAction({ lines, customerMemberCode: customer, foundingCoupon: useCoupon });
         if (r.ok) setQuote(r);
         else setError(r.error);
       } catch {
@@ -222,6 +225,13 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
   async function check(which: "customer" | "seller", code: string) {
     const name = code.trim() ? await lookupMemberAction(code) : undefined;
     setNames((n) => ({ ...n, [which]: name }));
+    if (which === "customer") {
+      try {
+        setCoupons(code.trim() && name ? await foundingCouponsAction(code) : null);
+      } catch {
+        setCoupons(null);
+      }
+    }
   }
 
   function submit() {
@@ -246,6 +256,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           payment,
           customerMemberCode: customer,
           sellingMemberCode: seller,
+          foundingCoupon: useCoupon,
         });
         if (!r.ok) {
           if (r.refreshQuote) { setQuote(null); setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null); }
@@ -273,6 +284,8 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
     setCustomer("");
     setSeller("");
     setNames({});
+    setUseCoupon(false);
+    setCoupons(null);
     setCash("");
     setMethod("cash");
     setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null);
@@ -450,7 +463,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         <div className="mt-4 space-y-3 border-t border-forest/10 pt-3 text-sm">
           <label className="block">
             รหัสสมาชิกผู้ซื้อ (ถ้ามี)
-            <input value={customer} onChange={(e) => { setCustomer(e.target.value); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="เช่น M0001" />
+            <input value={customer} onChange={(e) => { setCustomer(e.target.value); setUseCoupon(false); setCoupons(null); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="เช่น M0001" />
             {customer.trim() && names.customer !== undefined && (
               <span className={`text-xs ${names.customer ? "text-forest-700" : "text-red-700"}`}>{names.customer ?? "ไม่พบรหัสสมาชิกนี้"}</span>
             )}
@@ -462,6 +475,20 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
               <span className={`text-xs ${names.seller ? "text-forest-700" : "text-red-700"}`}>{names.seller ?? "ไม่พบรหัสสมาชิกนี้"}</span>
             )}
           </label>
+          {customer.trim() && coupons && (
+            <div className="rounded-lg bg-sage/40 px-3 py-2" data-testid="founding-coupon">
+              <p>คูปอง Founding Wave 1 คงเหลือ {coupons.available} ใบ{coupons.granted > 0 ? " (จาก " + coupons.granted + ")" : ""}</p>
+              {coupons.available > 0 ? (
+                <label className="mt-1 flex items-center gap-2">
+                  <input type="checkbox" checked={useCoupon} className="size-5 accent-neutral-950" data-testid="founding-coupon-toggle"
+                    onChange={(e) => { setUseCoupon(e.target.checked); changed(); }} />
+                  ใช้คูปอง 1 ใบ ลด ฿250 (ยอดหลังหักส่วนลดสมาชิกตั้งแต่ ฿1,000)
+                </label>
+              ) : (
+                <p className="text-xs text-ink/60">{coupons.granted > 0 ? "ใช้ครบแล้ว" : "สมาชิกนี้ไม่มีคูปอง Founding"}</p>
+              )}
+            </div>
+          )}
           <fieldset>
             <legend>ชำระเงิน</legend>
             <div className="mt-1 flex gap-2">
@@ -490,11 +517,12 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
 
         <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
           <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(quote?.subtotal ?? Math.round(subtotal))}</dd></div>
-          {quote && <div className="flex justify-between"><dt>ส่วนลด</dt><dd>{formatBaht(quote.discount)}</dd></div>}
+          {quote && quote.discount > 0 && <div className="flex justify-between"><dt>ส่วนลดสมาชิก</dt><dd>{formatBaht(quote.discount)}</dd></div>}
+          {quote && quote.couponDiscount > 0 && <div className="flex justify-between" data-testid="coupon-line"><dt>คูปอง Founding Wave 1</dt><dd>−{formatBaht(quote.couponDiscount)}</dd></div>}
           <div className="nl-amount tnum flex justify-between text-lg font-bold"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
-          <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(pointTotals.pvDeci)}</dd></div>
-          <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(pointTotals.bv)}</dd></div>
-          <p className="text-xs text-ink/60">PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
+          <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(quote?.couponDiscount ? quote.pvDeci : pointTotals.pvDeci)}</dd></div>
+          <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(quote?.couponDiscount ? quote.bv : pointTotals.bv)}</dd></div>
+          <p className="text-xs text-ink/60">{quote?.couponDiscount ? "PV / BV = คะแนนสะสมจากการซื้อ ลดตามสัดส่วนยอดที่จ่ายจริงหลังหักคูปอง Founding" : "PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้"}{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
           {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน</dt><dd>{formatBaht(change)}</dd></div>}
         </dl>
 

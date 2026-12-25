@@ -72,7 +72,8 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
         </table>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3">
           <dt>รวม</dt><dd className="text-right">{formatBaht(sale.subtotal_satang)}</dd>
-          {sale.discount_satang > 0 && (<><dt>ส่วนลด</dt><dd className="text-right">−{formatBaht(sale.discount_satang)}</dd></>)}
+          {sale.discount_satang - sale.coupon_discount_satang > 0 && (<><dt>ส่วนลด</dt><dd className="text-right">−{formatBaht(sale.discount_satang - sale.coupon_discount_satang)}</dd></>)}
+          {sale.coupon_discount_satang > 0 && (<><dt>คูปอง Founding Wave 1{sale.coupon_code ? " (" + sale.coupon_code + ")" : ""}</dt><dd className="text-right" data-testid="receipt-coupon">−{formatBaht(sale.coupon_discount_satang)}</dd></>)}
           <dt className="font-bold">ยอดชำระ</dt><dd className="text-right font-bold" data-testid="receipt-total">{formatBaht(sale.total_satang)}</dd>
           <dt>{sale.payment_method === "card" ? "ชำระด้วยบัตรเครดิต" : sale.payment_method === "transfer" ? "ชำระโดยโอนเงิน" : "รับเงินสด"}</dt>
           <dd className="text-right">{formatBaht(sale.cash_received_satang ?? sale.total_satang)}</dd>

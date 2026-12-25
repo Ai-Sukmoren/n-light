@@ -419,6 +419,38 @@ CREATE TABLE member_consents (
 CREATE INDEX member_consents_member ON member_consents(member_id, id);
 `,
   },
+  { id: "pos-founding-coupon-v1", sql: `
+-- Founding Annual Pass Wave 1 coupons: 4 single-use coupons per member, ฿250 each, min spend ฿1,000.
+-- Money columns are satang (discount_amount 25000 = ฿250, min_spend 100000 = ฿1,000).
+CREATE TABLE member_coupons (
+  id INTEGER PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  campaign TEXT NOT NULL CHECK (campaign IN ('FOUNDING_WAVE_1')),
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 4),
+  discount_amount INTEGER NOT NULL CHECK (discount_amount > 0),
+  min_spend INTEGER NOT NULL CHECK (min_spend >= 0),
+  status TEXT NOT NULL DEFAULT 'AVAILABLE' CHECK (status IN ('AVAILABLE', 'REDEEMED', 'VOIDED')),
+  sale_id INTEGER REFERENCES sales(id),
+  redeemed_at TEXT,
+  created_at TEXT NOT NULL,
+  UNIQUE (member_id, campaign, slot),
+  CHECK ((status = 'REDEEMED') = (sale_id IS NOT NULL)),
+  CHECK ((status = 'REDEEMED') = (redeemed_at IS NOT NULL))
+) STRICT;
+CREATE INDEX member_coupons_member ON member_coupons(member_id, campaign, status);
+-- One bill can redeem at most one coupon.
+CREATE UNIQUE INDEX member_coupons_one_per_sale ON member_coupons(sale_id) WHERE sale_id IS NOT NULL;
+
+-- Additive columns; existing rows keep coupon_discount 0 and NULL codes.
+-- sales.discount_satang includes the coupon, so total_satang = subtotal_satang - discount_satang still holds.
+ALTER TABLE sales ADD COLUMN coupon_code TEXT;
+ALTER TABLE sales ADD COLUMN coupon_discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (coupon_discount_satang >= 0);
+-- Coupon share of each line (for reporting and later void/refund handling). Line money totals stay before the coupon.
+ALTER TABLE sale_lines ADD COLUMN coupon_discount_satang INTEGER NOT NULL DEFAULT 0 CHECK (coupon_discount_satang >= 0);
+-- Line PV actually earned, in tenths, after any coupon scaling. NULL on older rows = unit pv_deci × qty.
+ALTER TABLE sale_lines ADD COLUMN pv_earned_deci INTEGER CHECK (pv_earned_deci IS NULL OR pv_earned_deci >= 0);
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {

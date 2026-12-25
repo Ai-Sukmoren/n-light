@@ -374,7 +374,7 @@ test("member quote matches receipt; stale quote does not record a sale", () => {
   const { db, cashier, buyer } = setup();
   const cart = { lines: [{ sku: "SOAP", qty: 2 }], priceOf, customerMemberCode: buyer.code };
   const q = quoteSale(db, cart);
-  assert.deepEqual(q, { subtotal: 13000, discount: 1300, total: 11700 });
+  assert.deepEqual(q, { subtotal: 13000, discount: 1300, couponDiscount: 0, couponCode: null, grossAfterMemberDiscount: 11700, total: 11700, bv: 80, pvDeci: 80 });
   assert.equal(count(db, "SELECT COUNT(*) n FROM sales"), 0);
   const input = { ...cart, idempotencyKey: randomUUID(), cashier, expectedTotalSatang: q.total,
     payment: { method: "cash" as const, cashReceivedSatang: q.total } };
