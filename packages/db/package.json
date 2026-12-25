@@ -13,6 +13,7 @@
     "add-user": "node scripts/add-user.ts",
     "rules": "node scripts/rules.ts",
     "seed-bcl-stock": "node scripts/seed-bcl-stock.ts",
+    "grant-founding-coupons": "node scripts/grant-founding-coupons.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc -p ."
   },
