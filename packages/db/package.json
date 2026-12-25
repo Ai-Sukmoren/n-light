@@ -9,6 +9,7 @@
   "scripts": {
     "migrate": "node scripts/migrate.ts",
     "backup": "node scripts/backup.ts",
+    "backup:daily": "node scripts/daily-backup.ts",
     "restore": "node scripts/restore.ts",
     "add-user": "node scripts/add-user.ts",
     "rules": "node scripts/rules.ts",
