@@ -3,6 +3,8 @@ import Link from "next/link";
 import { formatBv, formatPv } from "@nlight/catalog/points";
 import { db, memberStatement, myCollections } from "@nlight/db/public";
 import { academyCopy } from "@/lib/academy";
+import { COMP_DISPLAY_VERSION, compV216Summary } from "@/lib/comp-display-v216";
+import { qrSvg } from "@/lib/qr";
 import { MemberCard } from "@/components/MemberCard";
 import { getT } from "@/lib/i18n/server";
 import { formatDate, formatPrice } from "@/lib/i18n/shared";
@@ -53,6 +55,37 @@ export default async function MemberHome() {
           <p className="mt-1 text-2xl font-bold text-forest" data-testid="member-points">PV {formatPv(st.pvDeciTotal)} · BV {formatBv(st.bvTotal)}</p>
         </div>
       </section>
+
+      <section className="mt-6 grid gap-4 sm:grid-cols-[auto_1fr]" aria-labelledby="member-qr-title" data-testid="member-qr">
+        <div
+          className="mx-auto w-44 rounded-xl border border-forest/10 bg-white p-3 sm:mx-0 [&>svg]:h-auto [&>svg]:w-full"
+          // Generated locally as inline SVG (no external QR service).
+          dangerouslySetInnerHTML={{ __html: qrSvg(m.member_code, lang === "th" ? `QR สมาชิก ${m.member_code}` : `Member QR ${m.member_code}`) }}
+        />
+        <div className="self-center">
+          <h2 id="member-qr-title" className="text-lg font-bold text-forest">{lang === "th" ? "QR สมาชิกสำหรับใช้ที่ร้าน" : "Member QR for in-store use"}</h2>
+          <p className="mt-1 text-sm text-ink/75">
+            {lang === "th"
+              ? "แสดง QR นี้ให้แคชเชียร์สแกนที่ POS เพื่อระบุสมาชิกของคุณ"
+              : "Show this QR to the cashier at the POS to identify your membership."}
+          </p>
+          <p className="mt-1 font-mono text-sm tracking-[0.2em] text-forest">{m.member_code}</p>
+        </div>
+      </section>
+
+      <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-forest/10 bg-white/80 p-4" aria-labelledby="comp-plan-title" data-testid="member-comp-plan">
+        <div>
+          <h2 id="comp-plan-title" className="font-bold text-forest">{lang === "th" ? `ยศและแผนค่าตอบแทน ${COMP_DISPLAY_VERSION}` : `Ranks and Compensation Plan ${COMP_DISPLAY_VERSION}`}</h2>
+          <p className="text-sm text-ink/70">{compV216Summary[lang]}</p>
+        </div>
+        <Link href="/member/academy#ranks" className="inline-flex min-h-11 items-center rounded-full border border-forest/40 px-5 text-sm font-medium text-forest">{lang === "th" ? "ดูตารางยศ" : "View rank table"}</Link>
+      </section>
+
+      <p className="mt-4 text-sm">
+        <Link href="/member/points-terms" className="text-forest underline" data-testid="points-terms-link">{lang === "th" ? "เงื่อนไขสิทธิ์และแต้มสมาชิก" : "Member benefits and points terms"}</Link>
+        {" · "}
+        <Link href="/privacy" className="text-forest underline">{lang === "th" ? "ประกาศความเป็นส่วนตัว" : "Privacy Notice"}</Link>
+      </p>
 
       <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-champagne/60 bg-champagne-100 p-4" aria-labelledby="academy-link-title">
         <div>
