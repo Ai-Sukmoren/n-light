@@ -399,11 +399,12 @@ export type SaleDetail = {
   id: number; receipt_no: string; created_at: string; subtotal_satang: number; discount_satang: number; total_satang: number;
   payment_method: "cash" | "transfer" | "split" | "card"; split_transfer_satang: number | null; cash_received_satang: number | null; change_satang: number | null;
   coupon_code: string | null; coupon_discount_satang: number;
+  voided_at: string | null; voided_by_name: string | null; void_reason: string | null;
   cashier_name: string; customer_code: string | null; seller_code: string | null; seller_name: string | null;
   lines: {
     id: number; line_no: number; sku: string; name: string; size: string;
     list_price_satang: number; unit_price_satang: number; qty: number;
-    discount_pct: number; discount_satang: number; line_total_satang: number;
+    discount_pct: number; discount_satang: number; line_total_satang: number; coupon_discount_satang: number;
     bv: number; pv_deci: number; points: number; simulation: number; returned_qty: number;
   }[];
   returns: { id: number; return_no: string; created_at: string; refund_total_satang: number; handled_by: string; reason: string }[];
@@ -413,9 +414,11 @@ export function getSale(db: Db, receipt: string): SaleDetail | null {
   const sale = db
     .prepare(
       `SELECT s.id, s.receipt_no, s.created_at, s.subtotal_satang, s.discount_satang, s.total_satang, CASE WHEN s.split_transfer_satang IS NOT NULL THEN 'split' ELSE s.payment_method END AS payment_method,
-              s.split_transfer_satang, s.cash_received_satang, s.change_satang, s.coupon_code, s.coupon_discount_satang, u.display_name AS cashier_name,
+              s.split_transfer_satang, s.cash_received_satang, s.change_satang, s.coupon_code, s.coupon_discount_satang,
+              s.voided_at, vu.display_name AS voided_by_name, s.void_reason, u.display_name AS cashier_name,
               c.member_code AS customer_code, m.member_code AS seller_code, m.display_name AS seller_name
        FROM sales s JOIN users u ON u.id = s.cashier_user_id
+       LEFT JOIN users vu ON vu.id = s.voided_by
        LEFT JOIN members c ON c.id = s.customer_member_id LEFT JOIN members m ON m.id = s.selling_member_id
        WHERE s.receipt_no = ?`,
     )
