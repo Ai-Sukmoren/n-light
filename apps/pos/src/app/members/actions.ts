@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createMember, db, issueMemberActivation, setMemberPassword, setMemberStatus } from "@nlight/db";
+import { createMember, db, formatMemberCode, issueMemberActivation, setMemberPassword, setMemberStatus } from "@nlight/db";
 import type { FormState } from "@/components/FormStatus";
 import { requireStaff } from "@/lib/session";
 
@@ -16,7 +16,7 @@ export async function createMemberAction(_: FormState, form: FormData): Promise<
       createdByUserId: user.id,
     });
     revalidatePath("/members");
-    return { ok: true, message: `สมัครสมาชิกแล้ว รหัส ${m.code}` };
+    return { ok: true, message: `สมัครสมาชิกแล้ว รหัส ${formatMemberCode(m.code)}` };
   } catch (e) {
     return { ok: false, message: (e as Error).message };
   }
