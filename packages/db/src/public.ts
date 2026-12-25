@@ -59,7 +59,7 @@ export function memberStatement(conn: Db, memberId: number) {
               r.version_label AS rule_label,
               s.receipt_no, l.line_no, l.sku, l.name, l.size, l.qty AS sold_qty,
               rl.qty AS returned_qty, rt.return_no,
-              l.qty AS line_qty, l.points AS line_points, l.pv_deci AS unit_pv_deci, rl.points_reversed,
+              l.qty AS line_qty, l.points AS line_points, l.pv_deci AS unit_pv_deci, l.pv_earned_deci, rl.points_reversed,
               CASE WHEN rl.id IS NULL THEN 0
                    ELSE (SELECT COALESCE(SUM(x.qty), 0) FROM return_lines x WHERE x.sale_line_id = l.id AND x.id < rl.id) END AS prior_returned
        FROM member_credits c
@@ -72,16 +72,18 @@ export function memberStatement(conn: Db, memberId: number) {
     id: number; kind: "accrual" | "reversal"; basis_satang: number; amount_satang: number | null; status: "awaiting_rules" | "calculated";
     created_at: string; rule_label: string | null; receipt_no: string; line_no: number; sku: string; name: string; size: string;
     sold_qty: number; returned_qty: number | null; return_no: string | null;
-    line_qty: number; line_points: number; unit_pv_deci: number; points_reversed: number | null; prior_returned: number;
+    line_qty: number; line_points: number; unit_pv_deci: number; pv_earned_deci: number | null; points_reversed: number | null; prior_returned: number;
   }[];
   // BV/PV are the snapshot stored on the sale line when it was sold (never today's product list).
   // Returns subtract their proportional share; discounts never change either number.
   const withPoints = rows.map((r) => {
     const reversal = r.kind === "reversal";
     const bv = reversal ? -(r.points_reversed ?? 0) : r.line_points;
+    // pv_earned_deci is the line PV stored at checkout (scaled when a Founding coupon was used); older rows recompute.
+    const linePv = r.pv_earned_deci ?? linePvDeci(r.unit_pv_deci, r.line_qty);
     const pvDeci = reversal
-      ? -reversedShare(linePvDeci(r.unit_pv_deci, r.line_qty), r.line_qty, r.prior_returned, r.returned_qty ?? 0)
-      : linePvDeci(r.unit_pv_deci, r.line_qty);
+      ? -reversedShare(linePv, r.line_qty, r.prior_returned, r.returned_qty ?? 0)
+      : linePv;
     return { ...r, bv, pvDeci };
   });
   const net = rows.reduce((a, r) => a + r.basis_satang, 0);
