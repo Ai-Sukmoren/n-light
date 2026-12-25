@@ -18,6 +18,7 @@
     "products:check": "npm run check -w @nlight/catalog",
     "db:migrate": "npm run migrate -w @nlight/db",
     "db:backup": "npm run backup -w @nlight/db --",
+    "db:backup:daily": "npm run backup:daily -w @nlight/db --",
     "db:restore": "npm run restore -w @nlight/db --",
     "user:add": "npm run add-user -w @nlight/db --",
     "rules": "npm run rules -w @nlight/db --",

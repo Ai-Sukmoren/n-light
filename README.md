@@ -106,6 +106,7 @@ npm run db:restore -- data\backups\<ไฟล์>.db  # หยุดทั้ง
 ```
 
 - แนะนำสำรองทุกวันหลังปิดร้าน และคัดลอกโฟลเดอร์ `data\backups` ไปเก็บนอกเครื่อง (ไดรฟ์ภายนอก/คลาวด์)
+- สำรองอัตโนมัติทุกวัน 01:00 น. และเก็บย้อนหลัง 30 วัน: `npm run db:backup:daily` (วิธีตั้งเวลาและกู้คืนอยู่ใน [docs/sqlite-daily-backup.md](docs/sqlite-daily-backup.md))
 - `data\products.xlsx` ก็ควรสำรองด้วย
 - การย้อนกลับเวอร์ชันฐานข้อมูล: กู้คืนจากไฟล์ `pre-migrate` ที่ `db:migrate` สร้างไว้
 
