@@ -4,6 +4,7 @@ import { orPending, store, validTaxId } from "@nlight/catalog/store";
 import { db, getSale } from "@nlight/db";
 import { PrintButton } from "@/components/PrintButton";
 import { formatBaht, thaiDateTime } from "@/lib/format";
+import { NON_VAT_NOTICE, RECEIPT_TITLE } from "@/lib/receipt-text";
 import { requireStaff } from "@/lib/session";
 
 export const metadata = { title: "ใบเสร็จ" };
@@ -34,7 +35,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
           <p>ที่อยู่ {orPending(store.address)}</p>
           <p>โทร {orPending(store.phone)}</p>
           <p>เลขประจำตัวผู้เสียภาษี {orPending(validTaxId(store.taxId))}</p>
-          <p className="mt-2 font-bold">ใบเสร็จรับเงิน</p>
+          <p className="mt-2 font-bold">{RECEIPT_TITLE}</p>
         </header>
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3">
           <dt>เลขที่</dt><dd data-testid="receipt-no">{sale.receipt_no}</dd>
@@ -93,7 +94,7 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
         )}
         <footer className="mt-4 text-center text-ink/70">
           <p>ขอบคุณที่อุดหนุน {store.name}</p>
-          {!validTaxId(store.taxId) && <p className="text-[11px]">เอกสารนี้ไม่ใช่ใบกำกับภาษี</p>}
+          <p className="text-[11px]">{NON_VAT_NOTICE}</p>
         </footer>
       </article>
     </div>
