@@ -522,6 +522,30 @@ CREATE TEMP TABLE void_fk_guard (bad INTEGER CHECK (bad = 0));
 INSERT INTO void_fk_guard SELECT COUNT(*) FROM pragma_foreign_key_check;
 DROP TABLE void_fk_guard;
 ` },
+  { id: "member-phone-unique-v1", sql: `
+-- Canonical Thai mobile number per member, so one phone number maps to one account.
+-- The phone itself is never returned to uplines, downlines or public pages (PDPA).
+ALTER TABLE members ADD COLUMN phone_normalized TEXT;
+
+-- Backfill: strip spaces / hyphens / parentheses / dots, then 0[689]XXXXXXXX, +66[689]XXXXXXXX
+-- and 66[689]XXXXXXXX all become 0[689]XXXXXXXX. Anything else stays NULL.
+UPDATE members SET phone_normalized = (
+  SELECT CASE WHEN c GLOB '0[689][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]' THEN c END
+  FROM (SELECT CASE
+      WHEN replace(replace(replace(replace(replace(replace(trim(phone), ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), char(9), '') LIKE '+66%' THEN '0' || substr(replace(replace(replace(replace(replace(replace(trim(phone), ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), char(9), ''), 4)
+      WHEN length(replace(replace(replace(replace(replace(replace(trim(phone), ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), char(9), '')) = 11 AND replace(replace(replace(replace(replace(replace(trim(phone), ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), char(9), '') LIKE '66%' THEN '0' || substr(replace(replace(replace(replace(replace(replace(trim(phone), ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), char(9), ''), 3)
+      ELSE replace(replace(replace(replace(replace(replace(trim(phone), ' ', ''), '-', ''), '(', ''), ')', ''), '.', ''), char(9), '')
+    END AS c)
+)
+WHERE phone IS NOT NULL;
+
+-- If older rows share one number, only the earliest member keeps it; the others stay NULL for staff to review.
+UPDATE members SET phone_normalized = NULL
+WHERE phone_normalized IS NOT NULL
+  AND id <> (SELECT MIN(m2.id) FROM members m2 WHERE m2.phone_normalized = members.phone_normalized);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_members_phone_normalized ON members(phone_normalized) WHERE phone_normalized IS NOT NULL;
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {
