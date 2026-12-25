@@ -462,15 +462,15 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
 
         <div className="mt-4 space-y-3 border-t border-forest/10 pt-3 text-sm">
           <label className="block">
-            รหัสสมาชิกผู้ซื้อ (ถ้ามี)
-            <input value={customer} onChange={(e) => { setCustomer(e.target.value); setUseCoupon(false); setCoupons(null); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="เช่น M0001" />
+            รหัสสมาชิกหรือเบอร์โทรผู้ซื้อ (ถ้ามี)
+            <input value={customer} onChange={(e) => { setCustomer(e.target.value); setUseCoupon(false); setCoupons(null); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทร เช่น NL27-001-000001" />
             {customer.trim() && names.customer !== undefined && (
               <span className={`text-xs ${names.customer ? "text-forest-700" : "text-red-700"}`}>{names.customer ?? "ไม่พบรหัสสมาชิกนี้"}</span>
             )}
           </label>
           <label className="block">
-            สมาชิกผู้ขายที่ได้รับเครดิต (ถ้ามี)
-            <input value={seller} onChange={(e) => { setSeller(e.target.value); changed(); }} onBlur={() => check("seller", seller)} className={input} placeholder="รหัสสมาชิกที่แนะนำการขายนี้" data-testid="seller-code" />
+            สมาชิกผู้ขายที่ได้รับเครดิต — รหัสสมาชิกหรือเบอร์โทร (ถ้ามี)
+            <input value={seller} onChange={(e) => { setSeller(e.target.value); changed(); }} onBlur={() => check("seller", seller)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทรของผู้แนะนำการขายนี้" data-testid="seller-code" />
             {seller.trim() && names.seller !== undefined && (
               <span className={`text-xs ${names.seller ? "text-forest-700" : "text-red-700"}`}>{names.seller ?? "ไม่พบรหัสสมาชิกนี้"}</span>
             )}

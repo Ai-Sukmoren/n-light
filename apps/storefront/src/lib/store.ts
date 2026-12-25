@@ -18,9 +18,14 @@ export function siteUrl(path: string) {
   return `${base.replace(/\/$/, "")}${path}`;
 }
 
-/** A member code carried from a member's shared collection (?ref=M0001). Anything else is ignored. */
+/**
+ * A member code carried from a member's shared collection (?ref=M0001 or ?ref=NL27001000001).
+ * Anything else is ignored, so a phone number can never travel in a shared link.
+ */
 export function parseRef(raw: unknown): string | null {
-  return typeof raw === "string" && /^M\d{4,6}$/.test(raw) ? raw : null;
+  if (typeof raw !== "string") return null;
+  const code = raw.replace(/[\s-]+/g, "").toUpperCase();
+  return /^M\d{4,6}$/.test(code) || /^NL\d{11}$/.test(code) ? code : null;
 }
 
 type Inquiry = { name: string; size: string; sku: string };

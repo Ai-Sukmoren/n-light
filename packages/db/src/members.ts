@@ -12,8 +12,45 @@ export type Member = {
   joined_at: string;
 };
 
-/** Normalises "m 0001", "M0001" → "M0001". */
-export const normalizeCode = (code: string) => code.replace(/\s+/g, "").toUpperCase();
+/** Normalises "m 0001", "M0001" → "M0001" and "NL27-001-000001", "nl27 001 000001" → "NL27001000001". */
+export const normalizeCode = (code: string) => code.replace(/[\s-]+/g, "").toUpperCase();
+
+/** Card / UI display: "NL27001000001" → "NL27-001-000001". Legacy codes such as "M0001" pass through unchanged. */
+export function formatMemberCode(code: string): string {
+  const m = /^NL(\d{2})(\d{3})(\d{6})$/.exec(normalizeCode(code));
+  return m ? `NL${m[1]}-${m[2]}-${m[3]}` : code;
+}
+
+/** Origin branch codes: "001" = first store (POS), "000" = online signup. */
+export const STORE_BRANCH_CODE = "001";
+export const ONLINE_BRANCH_CODE = "000";
+
+/** Two-digit AD year in Asia/Bangkok. */
+export function bangkokYear2(now = new Date()): string {
+  const year = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Bangkok", year: "numeric" }).format(now);
+  return year.slice(-2);
+}
+
+/**
+ * Membership Number: NL + YY (Bangkok AD year) + BBB (origin branch) + NNNNNN (global running number = member id).
+ * The running number never resets per year or branch. Stored / QR value has no hyphens (13 chars).
+ */
+export function buildMemberCode(id: number, branchCode: string, now = new Date()): string {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 999_999) throw new Error("เลขลำดับสมาชิกเกินช่วงที่รองรับ");
+  return `NL${bangkokYear2(now)}${branchCode}${String(id).padStart(6, "0")}`;
+}
+
+/**
+ * Canonical Thai mobile number: "08x", "+668x", "668x" (and separators) → "0[689]XXXXXXXX" (10 digits).
+ * Returns null for anything that is not a Thai mobile number.
+ */
+export function normalizePhone(input: string | null | undefined): string | null {
+  if (input == null) return null;
+  let s = String(input).replace(/[\s\-().]/g, "");
+  if (s.startsWith("+66")) s = "0" + s.slice(3);
+  else if (/^66[689]\d{8}$/.test(s)) s = "0" + s.slice(2);
+  return /^0[689]\d{8}$/.test(s) ? s : null;
+}
 
 /**
  * Registers a member. Joining (and naming a sponsor) records the relationship only:
@@ -28,10 +65,19 @@ export function createMember(
     sponsorCode?: string | null;
     createdByUserId: number;
     tier?: MemberTier;
+    /** 3-digit origin branch: "001" (store POS, default) or "000" (online signup). */
+    branchCode?: string;
+    /** Registration time, for the YY part of the Membership Number (defaults to now). */
+    now?: Date;
   },
 ) {
   const name = m.displayName.trim();
   if (!name) throw new Error("กรุณาระบุชื่อสมาชิก");
+  const branchCode = (m.branchCode ?? STORE_BRANCH_CODE).trim();
+  if (!/^\d{3}$/.test(branchCode)) throw new Error("รหัสสาขาต้นทางต้องเป็นตัวเลข 3 หลัก");
+  const rawPhone = m.phone?.trim() || null;
+  const phone = rawPhone ? normalizePhone(rawPhone) : null;
+  if (rawPhone && !phone) throw new Error("เบอร์โทรไม่ถูกต้อง กรุณากรอกเบอร์มือถือ 10 หลัก เช่น 0812345678");
   const tier = normalizeTier(m.tier ?? "MEMBER");
   return tx(db, () => {
     let sponsorId: number | null = null;
@@ -40,25 +86,48 @@ export function createMember(
       if (!s || s.status !== "active") throw new Error("ไม่พบรหัสผู้แนะนำ หรือผู้แนะนำไม่อยู่ในสถานะใช้งาน");
       sponsorId = s.id;
     }
-    const { lastInsertRowid } = db
-      .prepare(
-        "INSERT INTO members (display_name, phone, sponsor_member_id, joined_at, created_by_user_id, tier) VALUES (?, ?, ?, ?, ?, ?)",
-      )
-      .run(name, m.phone?.trim() || null, sponsorId, nowIso(), m.createdByUserId, tier);
-    const code = `M${String(lastInsertRowid).padStart(4, "0")}`;
+    if (phone && db.prepare("SELECT id FROM members WHERE phone_normalized = ?").get(phone)) {
+      throw new Error("เบอร์โทรนี้ถูกใช้สมัครสมาชิกแล้ว (1 เบอร์ต่อ 1 บัญชี)");
+    }
+    let lastInsertRowid: number | bigint;
+    try {
+      ({ lastInsertRowid } = db
+        .prepare(
+          "INSERT INTO members (display_name, phone, phone_normalized, sponsor_member_id, joined_at, created_by_user_id, tier) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(name, rawPhone, phone, sponsorId, nowIso(), m.createdByUserId, tier));
+    } catch (e) {
+      if (phone && /UNIQUE constraint failed: members\.phone_normalized/.test((e as Error).message)) {
+        throw new Error("เบอร์โทรนี้ถูกใช้สมัครสมาชิกแล้ว (1 เบอร์ต่อ 1 บัญชี)");
+      }
+      throw e;
+    }
+    const code = buildMemberCode(Number(lastInsertRowid), branchCode, m.now ?? new Date());
     db.prepare("UPDATE members SET member_code = ? WHERE id = ?").run(code, lastInsertRowid);
     return { id: Number(lastInsertRowid), code };
   });
 }
 
-export function findMember(db: Db, code: string): Member | null {
+const MEMBER_COLUMNS = `SELECT m.id, m.member_code, m.display_name, m.status, m.tier, m.joined_at, s.member_code AS sponsor_code
+       FROM members m LEFT JOIN members s ON s.id = m.sponsor_member_id`;
+
+/**
+ * Finds a member by Membership Number (raw, hyphenated, QR value, or legacy "M0001")
+ * or by Thai mobile phone number. Never returns the phone number (PDPA).
+ */
+export function findMember(db: Db, identifier: string): Member | null {
+  if (typeof identifier !== "string") return null;
+  const phone = normalizePhone(identifier);
+  if (phone) {
+    return (db.prepare(`${MEMBER_COLUMNS} WHERE m.phone_normalized = ?`).get(phone) as Member | undefined) ?? null;
+  }
   return (
-    (db.prepare(
-      `SELECT m.id, m.member_code, m.display_name, m.status, m.tier, m.joined_at, s.member_code AS sponsor_code
-       FROM members m LEFT JOIN members s ON s.id = m.sponsor_member_id WHERE m.member_code = ?`,
-    ).get(normalizeCode(code)) as Member | undefined) ?? null
+    (db.prepare(`${MEMBER_COLUMNS} WHERE m.member_code = ?`).get(normalizeCode(identifier)) as Member | undefined) ?? null
   );
 }
+
+/** Alias with an explicit name for dual-identifier lookup. */
+export const findMemberByIdentifier = findMember;
 
 /** Fail-closed tier lookup for discounts. */
 export function memberTier(db: Db, memberId: number): MemberTier {

@@ -6,26 +6,35 @@
 import { randomBytes } from "node:crypto";
 import { type Db, db, nowIso, tx } from "./connection.ts";
 import { hashToken, isLocked, newToken, recordLogin, verifyPassword } from "./auth.ts";
-import { normalizeCode } from "./members.ts";
+import { normalizeCode, normalizePhone } from "./members.ts";
+
 import { linePvDeci, reversedShare } from "@nlight/catalog/points";
 import { ruleInForce } from "./credits.ts";
+
+/** Display form of a Membership Number ("NL27001000001" → "NL27-001-000001"); legacy codes unchanged. */
+export { formatMemberCode } from "./members.ts";
 
 export { db };
 
 export type SessionMember = { id: number; member_code: string; display_name: string };
 const SESSION_HOURS = 24 * 7;
 
-export function memberLogin(conn: Db, code: string, password: string):
+export function memberLogin(conn: Db, identifier: string, password: string):
   | { ok: true; token: string }
   | { ok: false; reason: "invalid" | "locked" } {
-  const c = normalizeCode(code);
+  // Accepts a Membership Number (raw, hyphenated, or legacy "M0001") or a Thai mobile phone number.
+  const phone = typeof identifier === "string" ? normalizePhone(identifier) : null;
+  const c = phone ?? normalizeCode(String(identifier ?? ""));
   const key = `member:${c}`;
   if (isLocked(conn, key)) return { ok: false, reason: "locked" };
-  const m = conn.prepare("SELECT id, password_hash FROM members WHERE member_code = ? AND status = 'active'").get(c) as
+  const m = (phone
+    ? conn.prepare("SELECT id, password_hash FROM members WHERE phone_normalized = ? AND status = 'active'").get(phone)
+    : conn.prepare("SELECT id, password_hash FROM members WHERE member_code = ? AND status = 'active'").get(c)) as
     | { id: number; password_hash: string | null }
     | undefined;
   const ok = verifyPassword(password, m?.password_hash);
   recordLogin(conn, key, ok);
+  // Same generic result whether the identifier is unknown or the password is wrong (no account enumeration).
   if (!ok || !m) return { ok: false, reason: "invalid" };
   const token = newToken();
   conn.prepare("INSERT INTO member_sessions (token_hash, member_id, expires_at) VALUES (?, ?, ?)").run(

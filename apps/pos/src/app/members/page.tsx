@@ -1,4 +1,4 @@
-import { db, listMembers } from "@nlight/db";
+import { db, formatMemberCode, listMembers } from "@nlight/db";
 import { RankReference } from "./RankReference";
 import { ActionForm } from "@/components/FormStatus";
 import { thaiDateTime } from "@/lib/format";
@@ -23,7 +23,7 @@ export default async function MembersPage() {
           <h2 className="font-bold">สมัครสมาชิกใหม่</h2>
           <label className="block text-sm">ชื่อที่ใช้แสดง<input name="name" required className={input} /></label>
           <label className="block text-sm">เบอร์โทร (ถ้ามี)<input name="phone" inputMode="tel" className={input} /></label>
-          <label className="block text-sm">รหัสผู้แนะนำ (ถ้ามี)<input name="sponsor" className={input} placeholder="เช่น M0001" /></label>
+          <label className="block text-sm">รหัสผู้แนะนำ (ถ้ามี)<input name="sponsor" className={input} placeholder="รหัสสมาชิกหรือเบอร์โทร เช่น NL27-001-000001" /></label>
         </ActionForm>
         {user.role === "manager" && (
           <div className="space-y-4">
@@ -53,9 +53,9 @@ export default async function MembersPage() {
         <tbody>
           {members.map((m) => (
             <tr key={m.id} className="border-t border-forest/10">
-              <td className="p-2 font-medium">{m.member_code}</td>
+              <td className="p-2 font-medium">{formatMemberCode(m.member_code)}</td>
               <td>{m.display_name}</td>
-              <td>{m.sponsor_code ?? "–"}</td>
+              <td>{m.sponsor_code ? formatMemberCode(m.sponsor_code) : "–"}</td>
               <td>{m.status === "active" ? "ใช้งาน" : "ระงับ"}</td>
               <td>{m.has_login ? "ตั้งรหัสแล้ว" : "ยังไม่ตั้ง"}</td>
               <td className="text-ink/60">{thaiDateTime(m.joined_at)}</td>
