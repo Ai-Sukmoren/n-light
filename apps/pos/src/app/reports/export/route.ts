@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     sales.addRow({
       receipt: r.receipt_no, time: new Date(String(r.created_at)).toLocaleString("th-TH", { timeZone: "Asia/Bangkok" }),
       sku: r.sku, name: r.name, qty: Number(r.qty) / 100, unit: Number(r.unit_price_satang) / 100, disc: Number(r.discount_satang) / 100,
-      total: Number(r.line_total_satang) / 100, pay: r.payment_method === "card" ? "บัตรเครดิต" : r.payment_method === "split" ? "เงินสด + โอน" : r.payment_method === "cash" ? "เงินสด" : "โอน", cashier: r.cashier, seller: r.seller ?? "",
+      total: Number(r.line_total_satang) / 100, pay: r.payment_method === "card" ? "บัตรเครดิต" : r.payment_method === "split" ? "เงินสด + QR" : r.payment_method === "cash" ? "เงินสด" : "QR", cashier: r.cashier, seller: r.seller ?? "",
     });
   }
   const rets = wb.addWorksheet("คืนสินค้า");

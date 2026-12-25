@@ -78,12 +78,15 @@ export function memberStatement(conn: Db, memberId: number) {
   // Returns subtract their proportional share; discounts never change either number.
   const withPoints = rows.map((r) => {
     const reversal = r.kind === "reversal";
-    const bv = reversal ? -(r.points_reversed ?? 0) : r.line_points;
+    const voidReversal = reversal && r.returned_qty === null;
+    const bv = voidReversal ? -r.line_points : reversal ? -(r.points_reversed ?? 0) : r.line_points;
     // pv_earned_deci is the line PV stored at checkout (scaled when a Founding coupon was used); older rows recompute.
     const linePv = r.pv_earned_deci ?? linePvDeci(r.unit_pv_deci, r.line_qty);
-    const pvDeci = reversal
-      ? -reversedShare(linePv, r.line_qty, r.prior_returned, r.returned_qty ?? 0)
-      : linePv;
+    const pvDeci = voidReversal
+      ? -linePv
+      : reversal
+        ? -reversedShare(linePv, r.line_qty, r.prior_returned, r.returned_qty ?? 0)
+        : linePv;
     return { ...r, bv, pvDeci };
   });
   const net = rows.reduce((a, r) => a + r.basis_satang, 0);

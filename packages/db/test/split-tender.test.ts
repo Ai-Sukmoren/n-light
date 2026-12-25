@@ -35,10 +35,12 @@ test("mixed payment validates exact satang, debits one sale, and reconciles cash
   assert.equal(receipt.cash_received_satang, 105);
   assert.equal(receipt.change_satang, 4);
   assert.equal(db.prepare("SELECT qty FROM stock WHERE sku = 'TEST'").get()?.qty, 400);
-  assert.throws(() => createReturn(db, { idempotencyKey: randomUUID(), receiptNo: done.receiptNo, userId: 1,
-    reason: "Test blocked", refundMethod: "cash", lines: [{ saleLineId: receipt.lines[0].id, qty: 1, restock: true }] }),
-    fault("split_refund_unsupported"));
-  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM returns").get()?.n, 0);
+  // Mixed-tender bills can now be returned through POS.
+  const splitRet = createReturn(db, { idempotencyKey: randomUUID(), receiptNo: done.receiptNo, userId: 1,
+    reason: "Split return test", refundMethod: "transfer", lines: [{ saleLineId: receipt.lines[0].id, qty: 1, restock: true }] });
+  assert.match(splitRet.returnNo, /^RT\d{6}$/);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM returns").get()?.n, 1);
+  assert.equal(db.prepare("SELECT qty FROM stock WHERE sku = 'TEST'").get()?.qty, 500);
   assert.throws(() => db.prepare("UPDATE sales SET split_transfer_satang = 333 WHERE id = ?").run(receipt.id), /CHECK constraint failed/);
   checkout(db, { ...request, idempotencyKey: randomUUID(), payment: { method: "cash" } });
   checkout(db, { ...request, idempotencyKey: randomUUID(), payment: { method: "transfer" } });
@@ -52,6 +54,7 @@ test("mixed payment validates exact satang, debits one sale, and reconciles cash
   const totals = shiftTotals(db, openShiftFor(db, 1)!);
   assert.equal(totals.cashSales, 434);
   assert.equal(totals.transferSales, 565);
+  assert.equal(totals.transferRefunds, 333);
   assert.equal(endShift(db, 1, shift, 1434).expected_at_close_satang, 1434);
   db.close();
 });

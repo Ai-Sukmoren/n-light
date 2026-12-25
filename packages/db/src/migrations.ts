@@ -451,6 +451,77 @@ ALTER TABLE sale_lines ADD COLUMN coupon_discount_satang INTEGER NOT NULL DEFAUL
 -- Line PV actually earned, in tenths, after any coupon scaling. NULL on older rows = unit pv_deci × qty.
 ALTER TABLE sale_lines ADD COLUMN pv_earned_deci INTEGER CHECK (pv_earned_deci IS NULL OR pv_earned_deci >= 0);
 ` },
+  { id: "pos-returns-void-v1", sql: `
+-- Full-bill void audit columns on sales (never delete financial records).
+ALTER TABLE sales ADD COLUMN voided_at TEXT;
+ALTER TABLE sales ADD COLUMN voided_by INTEGER REFERENCES users(id);
+ALTER TABLE sales ADD COLUMN void_reason TEXT;
+
+-- Allow 'card' refund_method on returns (alongside existing 'cash' and 'transfer').
+CREATE TABLE returns_v2 (
+  id INTEGER PRIMARY KEY,
+  return_no TEXT UNIQUE,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  sale_id INTEGER NOT NULL REFERENCES sales(id),
+  handled_by_user_id INTEGER NOT NULL REFERENCES users(id),
+  reason TEXT NOT NULL,
+  refund_method TEXT NOT NULL CHECK (refund_method IN ('cash', 'transfer', 'card')),
+  refund_total_satang INTEGER NOT NULL CHECK (refund_total_satang >= 0),
+  created_at TEXT NOT NULL,
+  pos_shift_id INTEGER REFERENCES pos_shifts(id)
+) STRICT;
+INSERT INTO returns_v2 (id, return_no, idempotency_key, sale_id, handled_by_user_id, reason, refund_method, refund_total_satang, created_at, pos_shift_id)
+SELECT id, return_no, idempotency_key, sale_id, handled_by_user_id, reason, refund_method, refund_total_satang, created_at, pos_shift_id FROM returns;
+DROP TABLE returns;
+ALTER TABLE returns_v2 RENAME TO returns;
+CREATE INDEX returns_created_at ON returns(created_at);
+CREATE INDEX returns_pos_shift ON returns(pos_shift_id);
+
+-- Allow 'void' stock movement reason when full-bill void restores inventory.
+CREATE TABLE stock_movements_v3 (
+  id INTEGER PRIMARY KEY,
+  sku TEXT NOT NULL,
+  delta INTEGER NOT NULL CHECK (delta <> 0),
+  reason TEXT NOT NULL CHECK (reason IN ('sale', 'return', 'void', 'receive', 'count')),
+  sale_line_id INTEGER REFERENCES sale_lines(id),
+  return_line_id INTEGER REFERENCES return_lines(id),
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  note TEXT,
+  created_at TEXT NOT NULL
+) STRICT;
+INSERT INTO stock_movements_v3 (id, sku, delta, reason, sale_line_id, return_line_id, user_id, note, created_at)
+SELECT id, sku, delta, reason, sale_line_id, return_line_id, user_id, note, created_at FROM stock_movements;
+DROP TABLE stock_movements;
+ALTER TABLE stock_movements_v3 RENAME TO stock_movements;
+
+-- Allow void reversals in member_credits (kind='reversal' with return_line_id IS NULL, at most one per sale_line).
+CREATE TABLE member_credits_v2 (
+  id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  kind TEXT NOT NULL CHECK (kind IN ('accrual', 'reversal')),
+  sale_line_id INTEGER NOT NULL REFERENCES sale_lines(id),
+  return_line_id INTEGER REFERENCES return_lines(id),
+  basis_satang INTEGER NOT NULL,
+  rule_id INTEGER REFERENCES membership_rules(id),
+  amount_satang INTEGER,
+  status TEXT NOT NULL CHECK (status IN ('awaiting_rules', 'calculated')),
+  created_at TEXT NOT NULL,
+  CHECK (kind <> 'accrual' OR return_line_id IS NULL),
+  CHECK ((status = 'calculated') = (rule_id IS NOT NULL AND amount_satang IS NOT NULL))
+) STRICT;
+INSERT INTO member_credits_v2 (id, member_id, kind, sale_line_id, return_line_id, basis_satang, rule_id, amount_satang, status, created_at)
+SELECT id, member_id, kind, sale_line_id, return_line_id, basis_satang, rule_id, amount_satang, status, created_at FROM member_credits;
+DROP TABLE member_credits;
+ALTER TABLE member_credits_v2 RENAME TO member_credits;
+CREATE INDEX member_credits_member ON member_credits(member_id);
+CREATE UNIQUE INDEX member_credits_one_accrual ON member_credits(sale_line_id) WHERE kind = 'accrual';
+CREATE UNIQUE INDEX member_credits_one_reversal ON member_credits(return_line_id) WHERE kind = 'reversal' AND return_line_id IS NOT NULL;
+CREATE UNIQUE INDEX member_credits_one_void_reversal ON member_credits(sale_line_id) WHERE kind = 'reversal' AND return_line_id IS NULL;
+
+CREATE TEMP TABLE void_fk_guard (bad INTEGER CHECK (bad = 0));
+INSERT INTO void_fk_guard SELECT COUNT(*) FROM pragma_foreign_key_check;
+DROP TABLE void_fk_guard;
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {

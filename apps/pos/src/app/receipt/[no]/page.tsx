@@ -75,11 +75,11 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
           {sale.discount_satang - sale.coupon_discount_satang > 0 && (<><dt>ส่วนลด</dt><dd className="text-right">−{formatBaht(sale.discount_satang - sale.coupon_discount_satang)}</dd></>)}
           {sale.coupon_discount_satang > 0 && (<><dt>คูปอง Founding Wave 1{sale.coupon_code ? " (" + sale.coupon_code + ")" : ""}</dt><dd className="text-right" data-testid="receipt-coupon">−{formatBaht(sale.coupon_discount_satang)}</dd></>)}
           <dt className="font-bold">ยอดชำระ</dt><dd className="text-right font-bold" data-testid="receipt-total">{formatBaht(sale.total_satang)}</dd>
-          <dt>{sale.payment_method === "card" ? "ชำระด้วยบัตรเครดิต" : sale.payment_method === "transfer" ? "ชำระโดยโอนเงิน" : "รับเงินสด"}</dt>
+          <dt>{sale.payment_method === "card" ? "ชำระด้วยบัตรเครดิต" : sale.payment_method === "transfer" ? "ชำระด้วย QR" : "รับเงินสด"}</dt>
           <dd className="text-right">{formatBaht(sale.cash_received_satang ?? sale.total_satang)}</dd>
           {sale.split_transfer_satang !== null && <>
             <dt>ส่วนเงินสด</dt><dd className="text-right">{formatBaht(sale.total_satang - sale.split_transfer_satang)}</dd>
-            <dt>ส่วนเงินโอน</dt><dd className="text-right">{formatBaht(sale.split_transfer_satang)}</dd>
+            <dt>ส่วน QR</dt><dd className="text-right">{formatBaht(sale.split_transfer_satang)}</dd>
           </>}
           {sale.change_satang !== null && (<><dt>เงินทอน</dt><dd className="text-right">{formatBaht(sale.change_satang)}</dd></>)}
         </dl>

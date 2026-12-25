@@ -25,7 +25,7 @@ export function ItemSplitPay({ planId, ordinal, total }: {planId:string;ordinal:
   return <fieldset disabled={working} className="space-y-2" data-testid={"split-child-pay-"+ordinal}>
     <legend className="font-semibold">ชำระบิลย่อย {ordinal}</legend>
     <label>ช่องทาง <select className="min-h-11 rounded-lg border px-3" value={method} onChange={(event)=>{setMethod(event.target.value==="transfer"?"transfer":"cash");setConfirmed(false);}}>
-      <option value="cash">เงินสด</option><option value="transfer">เงินโอน</option>
+      <option value="cash">เงินสด</option><option value="transfer">QR</option>
     </select></label>
     {method==="cash" && <label className="block">เงินสดที่รับ (บาท) <input className="min-h-11 w-32 rounded-lg border px-2" value={cash} inputMode="decimal" onChange={(event)=>{setCash(event.target.value);setConfirmed(false);}} />
       {cashSatang!==null && cashSatang>=total && <span className="block">เงินทอน {formatBaht(cashSatang-total)}</span>}

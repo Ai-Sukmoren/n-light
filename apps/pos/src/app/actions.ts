@@ -40,7 +40,7 @@ export async function checkoutAction(req: CheckoutRequest): Promise<CheckoutResu
       return { ok: false, error: "กรุณาตรวจยอดชำระก่อน", refreshQuote: true };
     }
     if (req.payment?.method === "split" && process.env.NLIGHT_ENABLE_SPLIT_TENDER !== "1") {
-      return { ok: false, error: "ยังไม่เปิดใช้ชำระแบบเงินสดร่วมกับเงินโอน" };
+      return { ok: false, error: "ยังไม่เปิดใช้ชำระแบบเงินสดร่วมกับ QR" };
     }
     if (req.payment?.method === "card" && process.env.NLIGHT_ENABLE_CARD_TENDER !== "1") {
       return { ok: false, error: "ยังไม่เปิดใช้บัตรเครดิตใน POS" };

@@ -241,7 +241,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
     if (total === null) return setError("กรุณาตรวจยอดชำระก่อนรับเงิน");
     if (method === "cash" && (cashSatang === null || !Number.isSafeInteger(cashSatang) || cashSatang < total))
       return setError("กรอกจำนวนเงินสดที่รับมาให้ครบยอดชำระ");
-    if (method === "split" && !splitPayment) return setError("ระบุยอดเงินสดและโอนให้ครบ แล้วยืนยันว่าได้รับยอดโอนแล้ว");
+    if (method === "split" && !splitPayment) return setError("ระบุยอดเงินสดและ QR ให้ครบ แล้วยืนยันว่าได้รับยอด QR แล้ว");
     if (method === "card" && (!cardTenderEnabled || total <= 0 || cardTotal !== total)) return setError("ยืนยันยอดที่เครื่องรูดบัตรอนุมัติก่อนบันทึก");
     const payment = method === "card" ? { method: "card" as const, terminalConfirmed: true, terminalTotalSatang: total } : splitPayment ?? (method === "cash" ? { method: "cash" as const, cashReceivedSatang: cashSatang! } : { method: "transfer" as const, cashReceivedSatang: null });
     submitting.current = true;
@@ -495,7 +495,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
               {paymentMethods.map((m) => (
                 <label key={m} className={`flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-xl px-3 py-2 text-center ring-1 ${method === m ? "bg-neutral-950 text-white ring-neutral-950" : "ring-forest/30"}`}>
                   <input type="radio" name="method" value={m} checked={method === m} onChange={() => { setMethod(m); setSplit(EMPTY_SPLIT_TENDER); setCardTotal(null); setError(null); }} className="sr-only" />
-                  {m === "cash" ? "เงินสด" : m === "transfer" ? "โอนเงิน" : m === "card" ? "บัตรเครดิต" : "สด + โอน"}
+                  {m === "cash" ? "เงินสด" : m === "transfer" ? "QR" : m === "card" ? "บัตรเครดิต" : "สด + QR"}
                 </label>
               ))}
             </div>
