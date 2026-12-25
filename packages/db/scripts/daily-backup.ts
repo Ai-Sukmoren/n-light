@@ -5,7 +5,7 @@
 // Exit code 0 = backup written and verified; 1 = failed (nothing pruned).
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { dbPath, openDb } from "../src/connection.ts";
+import { openDb } from "../src/connection.ts";
 import { parseRetentionDays, runDailyBackup } from "./daily-backup-lib.ts";
 
 function arg(name: string): string | undefined {
@@ -17,7 +17,7 @@ function arg(name: string): string | undefined {
 }
 
 try {
-  const source = dbPath();
+  const source = path.resolve(process.env.NLIGHT_DB ?? path.join(import.meta.dirname, "../../../data/nlight.db"));
   if (!existsSync(source)) throw new Error(`ไม่พบฐานข้อมูล ${source}`);
   const retentionDays = parseRetentionDays(arg("--retention-days") ?? process.env.BACKUP_RETENTION_DAYS);
   const backupDir = path.resolve(arg("--dir") ?? process.env.NLIGHT_BACKUP_DIR ?? path.join(path.dirname(source), "backups"));
