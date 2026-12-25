@@ -1,0 +1,7 @@
+# Linux cron example for the N-light daily SQLite backup (01:00 every day).
+# Install:  crontab -e   and paste the lines below (replace /path/to/n-light and the node path from "which node").
+# Check:    crontab -l
+SHELL=/bin/bash
+# Use Bangkok time even if the machine clock is set to another zone (cronie supports CRON_TZ; otherwise set the OS timezone to Asia/Bangkok).
+CRON_TZ=Asia/Bangkok
+0 1 * * * cd /path/to/n-light && mkdir -p data/backups && BACKUP_RETENTION_DAYS=30 /usr/bin/node --disable-warning=ExperimentalWarning packages/db/scripts/daily-backup.ts >> data/backups/daily-backup.log 2>&1
