@@ -39,7 +39,7 @@ const th = {
   filter: { open: "ราคาและการเรียง", label: "ตัวกรองราคาและการเรียง", close: "ปิด" },
   loading: "กำลังโหลดสินค้า",
   card: { member: "สมาชิก N-light", city: "กรุงเทพฯ", sample: "ข้อมูลตัวอย่าง", noPhoto: "(ยังไม่มีรูปถ่ายสินค้า)" },
-  login: { code: "รหัสสมาชิก หรือ เบอร์โทรศัพท์", codeHint: "เช่น NL27-001-000001 หรือ 0812345678", password: "รหัสผ่าน", busy: "กำลังเข้าสู่ระบบ…", submit: "เข้าสู่ระบบ" },
+  login: { code: "รหัสสมาชิก เบอร์โทรศัพท์ หรือ อีเมล", codeHint: "เช่น NL27-001-000001, 0812345678 หรือ name@example.com", password: "รหัสผ่าน", remember: "จำฉันไว้ในระบบ (7 วัน)", rememberHint: "ไม่ติ๊กจะหมดอายุหลังไม่ใช้งาน 3 ชม.", busy: "กำลังเข้าสู่ระบบ…", submit: "เข้าสู่ระบบ" },
   editor: {
     title: "ชื่อชุด",
     intro: "คำแนะนำสั้น ๆ (ไม่เกิน 300 ตัวอักษร)",
@@ -99,7 +99,7 @@ const en: ClientDict = {
   filter: { open: "Price & sort", label: "Price and sort filters", close: "Close" },
   loading: "Loading products",
   card: { member: "N-light member", city: "Bangkok", sample: "Sample", noPhoto: "(no product photo yet)" },
-  login: { code: "Membership number or mobile phone", codeHint: "e.g. NL27-001-000001 or 0812345678", password: "Password", busy: "Signing in…", submit: "Sign in" },
+  login: { code: "Membership number, mobile phone, or email", codeHint: "e.g. NL27-001-000001, 0812345678, or name@example.com", password: "Password", remember: "Remember me (7 days)", rememberHint: "Unchecked sessions expire after 3 hours of inactivity.", busy: "Signing in…", submit: "Sign in" },
   editor: {
     title: "List name",
     intro: "Short introduction (up to 300 characters)",

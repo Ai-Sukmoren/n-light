@@ -53,6 +53,17 @@ export function normalizePhone(input: string | null | undefined): string | null 
 }
 
 /**
+ * Canonical email address for member login: trimmed and lowercased.
+ * Returns null for empty or invalid values.
+ */
+export function normalizeEmail(input: string | null | undefined): string | null {
+  if (input == null) return null;
+  const s = String(input).trim().toLowerCase();
+  if (!s || s.length > 254) return null;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) ? s : null;
+}
+
+/**
  * Registers a member. Joining (and naming a sponsor) records the relationship only:
  * no credit or commission is created here — credit comes solely from confirmed sales.
  * Default tier is MEMBER (registered). Unknown tiers fail closed to NONE at discount time.
@@ -62,6 +73,7 @@ export function createMember(
   m: {
     displayName: string;
     phone?: string | null;
+    email?: string | null;
     sponsorCode?: string | null;
     createdByUserId: number;
     tier?: MemberTier;
@@ -78,6 +90,9 @@ export function createMember(
   const rawPhone = m.phone?.trim() || null;
   const phone = rawPhone ? normalizePhone(rawPhone) : null;
   if (rawPhone && !phone) throw new Error("เบอร์โทรไม่ถูกต้อง กรุณากรอกเบอร์มือถือ 10 หลัก เช่น 0812345678");
+  const rawEmail = m.email?.trim() || null;
+  const email = rawEmail ? normalizeEmail(rawEmail) : null;
+  if (rawEmail && !email) throw new Error("อีเมลไม่ถูกต้อง กรุณากรอกอีเมลให้ครบถ้วน เช่น name@example.com");
   const tier = normalizeTier(m.tier ?? "MEMBER");
   return tx(db, () => {
     let sponsorId: number | null = null;
@@ -89,16 +104,23 @@ export function createMember(
     if (phone && db.prepare("SELECT id FROM members WHERE phone_normalized = ?").get(phone)) {
       throw new Error("เบอร์โทรนี้ถูกใช้สมัครสมาชิกแล้ว (1 เบอร์ต่อ 1 บัญชี)");
     }
+    if (email && db.prepare("SELECT id FROM members WHERE email_normalized = ?").get(email)) {
+      throw new Error("อีเมลนี้ถูกใช้สมัครสมาชิกแล้ว (1 อีเมลต่อ 1 บัญชี)");
+    }
     let lastInsertRowid: number | bigint;
     try {
       ({ lastInsertRowid } = db
         .prepare(
-          "INSERT INTO members (display_name, phone, phone_normalized, sponsor_member_id, joined_at, created_by_user_id, tier) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO members (display_name, phone, phone_normalized, email, email_normalized, sponsor_member_id, joined_at, created_by_user_id, tier) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .run(name, rawPhone, phone, sponsorId, nowIso(), m.createdByUserId, tier));
+        .run(name, rawPhone, phone, rawEmail, email, sponsorId, nowIso(), m.createdByUserId, tier));
     } catch (e) {
-      if (phone && /UNIQUE constraint failed: members\.phone_normalized/.test((e as Error).message)) {
+      const msg = (e as Error).message;
+      if (phone && /UNIQUE constraint failed: members\.phone_normalized/.test(msg)) {
         throw new Error("เบอร์โทรนี้ถูกใช้สมัครสมาชิกแล้ว (1 เบอร์ต่อ 1 บัญชี)");
+      }
+      if (email && /UNIQUE constraint failed: members\.email_normalized/.test(msg)) {
+        throw new Error("อีเมลนี้ถูกใช้สมัครสมาชิกแล้ว (1 อีเมลต่อ 1 บัญชี)");
       }
       throw e;
     }

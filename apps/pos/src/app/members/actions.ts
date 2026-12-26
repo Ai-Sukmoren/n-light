@@ -12,6 +12,7 @@ export async function createMemberAction(_: FormState, form: FormData): Promise<
     const m = createMember(db(), {
       displayName: String(form.get("name") ?? ""),
       phone: String(form.get("phone") ?? ""),
+      email: String(form.get("email") ?? ""),
       sponsorCode: String(form.get("sponsor") ?? ""),
       createdByUserId: user.id,
     });

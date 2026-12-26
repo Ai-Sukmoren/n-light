@@ -14,13 +14,17 @@ export type MemberLoginState = { error: string; code: string } | null;
 export async function memberLoginAction(_: MemberLoginState, form: FormData): Promise<MemberLoginState> {
   const code = String(form.get("code") ?? "").trim();
   const password = String(form.get("password") ?? "");
+  const rememberMe = form.get("remember") === "on";
   const M = (await getT()).t.member;
   if (!code || !password) return { error: M.errEmpty, code };
-  const r = memberLogin(db(), code, password);
+  const r = memberLogin(db(), code, password, { rememberMe });
   if (!r.ok) {
     return { code, error: r.reason === "locked" ? M.errLocked : M.errWrong };
   }
-  (await cookies()).set(MEMBER_COOKIE, r.token, { httpOnly: true, secure: true, sameSite: "lax", path: cookiePath, maxAge: 7 * 24 * 3600 });
+  const cookieOpts = r.rememberMe
+    ? { httpOnly: true, secure: true, sameSite: "lax" as const, path: cookiePath, maxAge: r.ttlSeconds }
+    : { httpOnly: true, secure: true, sameSite: "lax" as const, path: cookiePath };
+  (await cookies()).set(MEMBER_COOKIE, r.token, cookieOpts);
   redirect("/member");
 }
 

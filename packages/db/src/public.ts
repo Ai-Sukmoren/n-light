@@ -6,7 +6,7 @@
 import { randomBytes } from "node:crypto";
 import { type Db, db, nowIso, tx } from "./connection.ts";
 import { hashToken, isLocked, newToken, recordLogin, verifyPassword } from "./auth.ts";
-import { normalizeCode, normalizePhone } from "./members.ts";
+import { normalizeCode, normalizeEmail, normalizePhone } from "./members.ts";
 
 import { linePvDeci, reversedShare } from "@nlight/catalog/points";
 import { ruleInForce } from "./credits.ts";
@@ -17,40 +17,66 @@ export { formatMemberCode } from "./members.ts";
 export { db };
 
 export type SessionMember = { id: number; member_code: string; display_name: string };
-const SESSION_HOURS = 24 * 7;
+/** Default sliding idle timeout (3 hours) when Remember me is unchecked. */
+export const SESSION_IDLE_SECONDS = 3 * 3600;
+/** Persistent sliding timeout (7 days) when Remember me is checked. */
+export const REMEMBER_ME_SECONDS = 7 * 24 * 3600;
 
-export function memberLogin(conn: Db, identifier: string, password: string):
-  | { ok: true; token: string }
+export function memberLogin(
+  conn: Db,
+  identifier: string,
+  password: string,
+  options?: { rememberMe?: boolean; now?: Date },
+):
+  | { ok: true; token: string; rememberMe: boolean; ttlSeconds: number }
   | { ok: false; reason: "invalid" | "locked" } {
-  // Accepts a Membership Number (raw, hyphenated, or legacy "M0001") or a Thai mobile phone number.
-  const phone = typeof identifier === "string" ? normalizePhone(identifier) : null;
-  const c = phone ?? normalizeCode(String(identifier ?? ""));
-  const key = `member:${c}`;
+  // Accepts an email address, a Thai mobile phone number, or a Membership Number (raw, hyphenated, or legacy "M0001").
+  const raw = typeof identifier === "string" ? identifier.trim() : "";
+  const isEmailAttempt = raw.includes("@");
+  const email = isEmailAttempt ? normalizeEmail(raw) : null;
+  const phone = !isEmailAttempt ? normalizePhone(raw) : null;
+  const code = !isEmailAttempt && !phone ? normalizeCode(raw) : null;
+  const key = isEmailAttempt ? `member:email:${email ?? raw.toLowerCase()}` : `member:${phone ?? code ?? ""}`;
   if (isLocked(conn, key)) return { ok: false, reason: "locked" };
-  const m = (phone
-    ? conn.prepare("SELECT id, password_hash FROM members WHERE phone_normalized = ? AND status = 'active'").get(phone)
-    : conn.prepare("SELECT id, password_hash FROM members WHERE member_code = ? AND status = 'active'").get(c)) as
+  const m = (email
+    ? conn.prepare("SELECT id, password_hash FROM members WHERE email_normalized = ? AND status = 'active'").get(email)
+    : isEmailAttempt
+      ? undefined
+      : phone
+        ? conn.prepare("SELECT id, password_hash FROM members WHERE phone_normalized = ? AND status = 'active'").get(phone)
+        : conn.prepare("SELECT id, password_hash FROM members WHERE member_code = ? AND status = 'active'").get(code ?? "")) as
     | { id: number; password_hash: string | null }
     | undefined;
   const ok = verifyPassword(password, m?.password_hash);
   recordLogin(conn, key, ok);
   // Same generic result whether the identifier is unknown or the password is wrong (no account enumeration).
   if (!ok || !m) return { ok: false, reason: "invalid" };
+  const rememberMe = Boolean(options?.rememberMe);
+  const ttlSeconds = rememberMe ? REMEMBER_ME_SECONDS : SESSION_IDLE_SECONDS;
+  const nowMs = (options?.now ?? new Date()).getTime();
   const token = newToken();
-  conn.prepare("INSERT INTO member_sessions (token_hash, member_id, expires_at) VALUES (?, ?, ?)").run(
-    hashToken(token), m.id, new Date(Date.now() + SESSION_HOURS * 3600_000).toISOString(),
+  conn.prepare("INSERT INTO member_sessions (token_hash, member_id, expires_at, ttl_seconds) VALUES (?, ?, ?, ?)").run(
+    hashToken(token), m.id, new Date(nowMs + ttlSeconds * 1000).toISOString(), ttlSeconds,
   );
-  return { ok: true, token };
+  return { ok: true, token, rememberMe, ttlSeconds };
 }
 
-export function memberFromSession(conn: Db, token: string | undefined): SessionMember | null {
+export function memberFromSession(conn: Db, token: string | undefined, now?: Date): SessionMember | null {
   if (!token) return null;
-  return (
-    (conn.prepare(
-      `SELECT m.id, m.member_code, m.display_name FROM member_sessions s JOIN members m ON m.id = s.member_id
-       WHERE s.token_hash = ? AND s.expires_at > ? AND m.status = 'active'`,
-    ).get(hashToken(token), nowIso()) as SessionMember | undefined) ?? null
+  const nowDate = now ?? new Date();
+  const hash = hashToken(token);
+  const row = conn.prepare(
+    `SELECT m.id, m.member_code, m.display_name, s.ttl_seconds FROM member_sessions s JOIN members m ON m.id = s.member_id
+     WHERE s.token_hash = ? AND s.expires_at > ? AND m.status = 'active'`,
+  ).get(hash, nowDate.toISOString()) as (SessionMember & { ttl_seconds: number | null }) | undefined;
+  if (!row) return null;
+  // Sliding expiration: extend from last activity by the session's TTL (3h default, 7d for Remember me).
+  const ttl = row.ttl_seconds ?? SESSION_IDLE_SECONDS;
+  conn.prepare("UPDATE member_sessions SET expires_at = ? WHERE token_hash = ?").run(
+    new Date(nowDate.getTime() + ttl * 1000).toISOString(),
+    hash,
   );
+  return { id: row.id, member_code: row.member_code, display_name: row.display_name };
 }
 
 export function memberLogout(conn: Db, token: string | undefined) {

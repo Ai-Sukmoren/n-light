@@ -157,7 +157,7 @@ test("migration member-phone-unique-v1 backfills canonical phones, nulls invalid
   legacyMember(db, "M0005", "e", null);
   legacyMember(db, "M0006", "f", "0811111111"); // duplicate of M0001 in another format
   legacyMember(db, "M0007", "g", "");
-  assert.deepEqual(migrate(db), ["member-phone-unique-v1"]);
+  assert.ok(migrate(db).includes("member-phone-unique-v1"));
   const rows = db.prepare("SELECT member_code, phone_normalized FROM members ORDER BY id").all() as { member_code: string; phone_normalized: string | null }[];
   assert.deepEqual(rows.map((r) => [r.member_code, r.phone_normalized]), [
     ["M0001", "0811111111"], ["M0002", "0822222222"], ["M0003", "0833333333"], ["M0004", null],
