@@ -546,6 +546,17 @@ WHERE phone_normalized IS NOT NULL
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_members_phone_normalized ON members(phone_normalized) WHERE phone_normalized IS NOT NULL;
 ` },
+  { id: "member-email-session-ttl-v1", sql: `
+-- Member email for storefront login (1 email = 1 account) and future email verification.
+-- Email is never returned to uplines, downlines, public pages, or POS lookup (PDPA).
+ALTER TABLE members ADD COLUMN email TEXT;
+ALTER TABLE members ADD COLUMN email_normalized TEXT;
+ALTER TABLE members ADD COLUMN email_verified_at TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_members_email_normalized ON members(email_normalized) WHERE email_normalized IS NOT NULL;
+
+-- Per-session sliding idle TTL in seconds (3h default, 7d when Remember me is checked).
+ALTER TABLE member_sessions ADD COLUMN ttl_seconds INTEGER;
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {
