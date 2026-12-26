@@ -16,13 +16,14 @@ export default async function MembersPage() {
       <h1 className="text-xl font-bold text-forest">สมาชิก</h1>
       <p className="max-w-2xl text-sm text-ink/70">
         การสมัครสมาชิกและการแนะนำผู้สมัครใหม่ไม่ทำให้เกิดเครดิตใด ๆ เครดิตเกิดจากยอดขายสินค้าที่ยืนยันแล้วที่หน้าร้านเท่านั้น
-        เบอร์โทรของสมาชิกเก็บไว้ในระบบเพื่อการติดต่อ และไม่แสดงในรายการนี้
+        เบอร์โทรและอีเมลของสมาชิกเก็บไว้ในระบบเพื่อการติดต่อและเข้าสู่ระบบ และไม่แสดงในรายการนี้
       </p>
       <div className="grid gap-4 md:grid-cols-2">
         <ActionForm action={createMemberAction} submit="สมัครสมาชิก" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-forest/10">
           <h2 className="font-bold">สมัครสมาชิกใหม่</h2>
           <label className="block text-sm">ชื่อที่ใช้แสดง<input name="name" required className={input} /></label>
           <label className="block text-sm">เบอร์โทร (ถ้ามี)<input name="phone" inputMode="tel" className={input} /></label>
+          <label className="block text-sm">อีเมล (ถ้ามี)<input name="email" type="email" autoComplete="email" className={input} /></label>
           <label className="block text-sm">รหัสผู้แนะนำ (ถ้ามี)<input name="sponsor" className={input} placeholder="รหัสสมาชิกหรือเบอร์โทร เช่น NL27-001-000001" /></label>
         </ActionForm>
         {user.role === "manager" && (
