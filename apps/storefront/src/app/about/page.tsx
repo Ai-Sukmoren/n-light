@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ButtonLink";
 import { getT } from "@/lib/i18n/server";
-import { localOpening } from "@/lib/i18n/shared";
-import { store } from "@/lib/store";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).t.about.title };
@@ -56,7 +54,7 @@ export default async function AboutPage() {
 
       <Section title={a.nowTitle}>
         <ul className="list-disc space-y-2 pl-6">
-          {a.now(localOpening(store.opening, lang)).map((x) => <li key={x}>{x}</li>)}
+          {a.now.map((x) => <li key={x}>{x}</li>)}
         </ul>
       </Section>
 
