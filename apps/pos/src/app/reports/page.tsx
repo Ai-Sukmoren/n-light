@@ -22,14 +22,14 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         </div>
         <form className="flex flex-wrap gap-2">
           <input type="date" name="date" defaultValue={date} className="rounded-lg border border-forest/25 bg-white px-3 py-2" aria-label="วันที่" />
-          <button className="rounded-full bg-forest px-4 py-2 text-ivory">ดู</button>
-          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/reports/export?date=${date}`} className="rounded-full px-4 py-2 ring-1 ring-forest/30">ดาวน์โหลด Excel</a>
+          <button className="inline-flex min-h-11 items-center justify-center rounded-lg bg-forest px-4 py-2 text-ivory">ดู</button>
+          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/reports/export?date=${date}`} className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 ring-1 ring-forest/30">ดาวน์โหลด Excel</a>
         </form>
       </div>
 
       <nav aria-label="งานผู้จัดการ" className="flex flex-wrap gap-2">
         <Link className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 font-medium" href="/shifts">รายงานกะ</Link>
-        <Link className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 font-medium" href="/stock">สต็อก N-Light</Link>
+        <Link className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 font-medium" href="/stock">สต็อก N-light</Link>
         <Link className="inline-flex min-h-11 items-center rounded-lg border border-neutral-300 px-3 font-medium" href="/stock/broccoli">ดูยอด Broccoli (อ่านอย่างเดียว)</Link>
       </nav>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="summary">

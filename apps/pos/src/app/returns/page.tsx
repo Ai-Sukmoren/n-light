@@ -19,7 +19,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
       <p className="text-sm text-ink/70">คืนได้เฉพาะสินค้าที่อยู่ในใบเสร็จเดิม ระบบคืนเงินตามยอดจ่ายจริงหลังหักส่วนลดและคูปอง</p>
       <form className="mt-4 flex gap-2">
         <input name="receipt" defaultValue={receipt} placeholder="เลขที่ใบเสร็จ เช่น NL000001" className="w-64 rounded-lg border border-forest/25 bg-white px-3 py-2" aria-label="เลขที่ใบเสร็จ" />
-        <button className="rounded-full bg-forest px-5 py-2 text-ivory">ค้นหา</button>
+        <button className="inline-flex min-h-11 items-center justify-center rounded-lg bg-forest px-5 py-2 text-ivory">ค้นหา</button>
       </form>
       {receipt && !sale && <p role="alert" className="mt-4 text-red-800">ไม่พบใบเสร็จ {receipt}</p>}
       {sale && (

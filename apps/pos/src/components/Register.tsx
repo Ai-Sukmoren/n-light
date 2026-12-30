@@ -142,6 +142,26 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
     });
   }
 
+  // Keep the ticket within the viewport when a notice or the parked-bill list expands above it.
+  useEffect(() => {
+    const cart = document.getElementById("pos-cart");
+    const products = cart?.parentElement?.querySelector<HTMLElement>(".nl-products");
+    if (!cart || !products) return;
+    const update = () => {
+      const top = products.getBoundingClientRect().top + window.scrollY;
+      cart.style.setProperty("--nl-ticket-top", String(Math.max(0, Math.ceil(top))) + "px");
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    const tools = document.querySelector(".nl-register-tools");
+    if (tools) observer.observe(tools);
+    window.addEventListener("resize", update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   const changed = () => {
     if (!keepAttempt.current) setKey(newKey());
@@ -295,6 +315,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
 
   return (
     <>
+      <div className="nl-register-tools">
       <ParkedCarts staffId={staffId} cartId={key} lines={lines}
         disabled={pending || !ready || splitLocked || recovery === "check" || recovery === "retry"}
         onLock={setParkLocked} onPark={() => replaceCart([], newKey())} onResume={replaceCart}
@@ -303,6 +324,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         disabled={pending || !ready || parkLocked || recovery === "check" || recovery === "retry" || Boolean(customer.trim() || seller.trim() || cash.trim())}
         nameOf={(sku)=>bySku.get(sku.toUpperCase())?.name ?? sku} onLock={setSplitLocked}
         onSaved={()=>replaceCart([],newKey())} />
+      </div>
       <fieldset disabled={pending || !ready || parkLocked || splitLocked} className="nl-register grid min-w-0 gap-4">
       {recovery !== "none" && (
         <aside className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 lg:col-span-2" data-testid="cart-recovery">
@@ -325,7 +347,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
       )}
       <section className="nl-products" aria-label="ค้นหาสินค้า">
         <div className="nl-toolbar">
-          <div><p className="text-xs font-bold tracking-widest text-white/85">N·LIGHT POS</p>
+          <div><p className="text-xs font-bold tracking-widest text-white/85">N-light POS</p>
             <h1 className="text-xl font-bold text-white">ขายหน้าร้าน</h1></div>
           <a href="#pos-cart" className="nl-cart-bar"
             data-testid="cart-jump"><span>บิล · {lines.length} รายการ</span><span className="tnum">{formatBaht(total ?? Math.round(subtotal))}</span></a>
@@ -416,13 +438,20 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
       </section>
 
       <section aria-label="ตะกร้า" id="pos-cart" className="nl-ticket min-w-0 scroll-mt-3 bg-white p-4">
+        <div className="nl-ticket-head">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-neutral-950">บิลปัจจุบัน</h2>
           <span className="rounded-lg bg-neutral-100 px-2 py-1 text-xs font-semibold">{lines.length} รายการ</span>
         </div>
-        {isManager && (
-          <p className="mt-1 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
-        )}
+        <label className="nl-buyer mt-2 block text-sm">
+          <span className="nl-buyer-label">รหัสสมาชิกหรือเบอร์โทรผู้ซื้อ (ถ้ามี)</span>
+          <input value={customer} onChange={(e) => { setCustomer(e.target.value); setUseCoupon(false); setCoupons(null); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทร เช่น NL27-001-000001" />
+          {customer.trim() && names.customer !== undefined && (
+            <span className={`nl-buyer-status text-xs ${names.customer ? "text-forest-700" : "text-red-700"}`}>{names.customer ?? "ไม่พบรหัสสมาชิกนี้"}</span>
+          )}
+        </label>
+        </div>
+        <div className="nl-ticket-body">
         {lines.length === 0 ? (
           <p className="mt-2 text-sm text-ink/60">ยังไม่มีสินค้า</p>
         ) : (
@@ -435,7 +464,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
                 <li key={l.sku} className="py-2">
                   <div className="flex justify-between gap-2 text-sm">
                     <span>{i.name}</span>
-                    <span className="font-medium">{formatBaht(Math.round(i.priceSatang * l.qty))}</span>
+                    <span className="tnum font-medium">{formatBaht(Math.round(i.priceSatang * l.qty))}</span>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
                     <button aria-label={`ลด ${i.name}`} onClick={() => setQty(l.sku, Number((l.qty - step).toFixed(2)))} className="size-11 shrink-0 rounded-xl border border-neutral-400 font-bold">−</button>
@@ -462,13 +491,6 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
 
         <div className="mt-4 space-y-3 border-t border-forest/10 pt-3 text-sm">
           <label className="block">
-            รหัสสมาชิกหรือเบอร์โทรผู้ซื้อ (ถ้ามี)
-            <input value={customer} onChange={(e) => { setCustomer(e.target.value); setUseCoupon(false); setCoupons(null); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทร เช่น NL27-001-000001" />
-            {customer.trim() && names.customer !== undefined && (
-              <span className={`text-xs ${names.customer ? "text-forest-700" : "text-red-700"}`}>{names.customer ?? "ไม่พบรหัสสมาชิกนี้"}</span>
-            )}
-          </label>
-          <label className="block">
             สมาชิกผู้ขายที่ได้รับเครดิต — รหัสสมาชิกหรือเบอร์โทร (ถ้ามี)
             <input value={seller} onChange={(e) => { setSeller(e.target.value); changed(); }} onBlur={() => check("seller", seller)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทรของผู้แนะนำการขายนี้" data-testid="seller-code" />
             {seller.trim() && names.seller !== undefined && (
@@ -489,6 +511,19 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
               )}
             </div>
           )}
+        </div>
+        <dl className="tnum mt-3 space-y-1 text-sm">
+          <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(quote?.couponDiscount ? quote.pvDeci : pointTotals.pvDeci)}</dd></div>
+          <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(quote?.couponDiscount ? quote.bv : pointTotals.bv)}</dd></div>
+          <p className="text-xs text-ink/60">{quote?.couponDiscount ? "PV / BV = คะแนนสะสมจากการซื้อ ลดตามสัดส่วนยอดที่จ่ายจริงหลังหักคูปอง Founding" : "PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้"}{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
+        </dl>
+        {isManager && (
+          <p className="mt-2 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
+        )}
+        </div>
+        <div className={method === "split" ? "nl-pay-dock nl-pay-dock-split" : "nl-pay-dock"}>
+        <div className="nl-pay-scroll">
+        <div className="nl-pay-methods space-y-2 pt-2 text-sm">
           <fieldset>
             <legend>ชำระเงิน</legend>
             <div className="mt-1 flex gap-2">
@@ -507,23 +542,23 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
               onChange={(e) => setCardTotal(e.target.checked ? total : null)} /> เครื่องอนุมัติยอด {formatBaht(total)} แล้ว</label>
             <p className="text-xs text-ink/70">ถ้าบันทึกไม่สำเร็จ ตรวจบิลและเครื่องรูดบัตรก่อน ห้ามรูดซ้ำ</p>
           </div> : <p className="text-sm">ตรวจยอดสุทธิใน POS ก่อนทำรายการที่เครื่องรูดบัตร</p>)}
-          {method === "cash" && (
-            <label className="block">
-              รับเงินสด (บาท)
-              <input value={cash} onChange={(e) => setCash(e.target.value)} inputMode="decimal" className={input} data-testid="cash" />
-            </label>
-          )}
         </div>
-
-        <dl className="mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
+        {method === "cash" && (
+          <label className="nl-cash mt-2 block text-sm">
+            รับเงินสด (บาท)
+            <input value={cash} onChange={(e) => setCash(e.target.value)} inputMode="decimal" className={input} data-testid="cash" />
+          </label>
+        )}
+        <dl className="nl-breakdown tnum mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
           <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(quote?.subtotal ?? Math.round(subtotal))}</dd></div>
           {quote && quote.discount > 0 && <div className="flex justify-between"><dt>ส่วนลดสมาชิก</dt><dd>{formatBaht(quote.discount)}</dd></div>}
           {quote && quote.couponDiscount > 0 && <div className="flex justify-between" data-testid="coupon-line"><dt>คูปอง Founding Wave 1</dt><dd>−{formatBaht(quote.couponDiscount)}</dd></div>}
-          <div className="nl-amount tnum flex justify-between text-lg font-bold"><dt>ยอดที่ต้องชำระ</dt><dd data-testid="total">{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
-          <div className="flex justify-between text-forest-700"><dt>รวม PV</dt><dd data-testid="total-pv">{formatPv(quote?.couponDiscount ? quote.pvDeci : pointTotals.pvDeci)}</dd></div>
-          <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(quote?.couponDiscount ? quote.bv : pointTotals.bv)}</dd></div>
-          <p className="text-xs text-ink/60">{quote?.couponDiscount ? "PV / BV = คะแนนสะสมจากการซื้อ ลดตามสัดส่วนยอดที่จ่ายจริงหลังหักคูปอง Founding" : "PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้"}{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
-          {change !== null && change >= 0 && <div className="flex justify-between"><dt>เงินทอน</dt><dd>{formatBaht(change)}</dd></div>}
+        </dl>
+        </div>
+        <div className="nl-pay-final">
+        <dl className="nl-final-amounts tnum text-sm">
+          <div className="nl-amount tnum flex items-baseline justify-between gap-3"><dt className="text-sm font-semibold">ยอดที่ต้องชำระ</dt><dd data-testid="total" className={total === null ? "text-lg font-semibold text-forest-700/80" : "text-4xl font-bold leading-tight tracking-tight"}>{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
+          {change !== null && change >= 0 && <div className="tnum flex items-baseline justify-between gap-3 pt-1"><dt className="text-sm font-semibold text-ink/70">เงินทอน</dt><dd className="text-2xl font-bold leading-tight" data-testid="change-due">{formatBaht(change)}</dd></div>}
         </dl>
 
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
@@ -535,6 +570,8 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         >
           {pending ? "กำลังดำเนินการ…" : total === null ? "ตรวจยอดชำระ" : "ยืนยันการขาย"}
         </button>
+        </div>
+        </div>
       </section>
       </fieldset>
     </>

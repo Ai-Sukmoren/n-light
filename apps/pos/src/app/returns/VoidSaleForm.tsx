@@ -31,7 +31,7 @@ export function VoidSaleForm({ receiptNo, hasCoupon }: { receiptNo: string; hasC
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="rounded-full border border-red-700 px-4 py-2 text-sm font-medium text-red-800 hover:bg-red-50"
+          className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-red-800 underline underline-offset-4 hover:text-red-900"
           data-testid="open-void-sale"
         >
           ยกเลิกทั้งบิล (Void · ผู้จัดการ)
@@ -63,7 +63,7 @@ export function VoidSaleForm({ receiptNo, hasCoupon }: { receiptNo: string; hasC
           type="button"
           onClick={confirmVoid}
           disabled={pending || !reason.trim()}
-          className="rounded-full bg-red-700 px-5 py-2 font-medium text-white disabled:opacity-50"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg bg-red-700 px-5 py-2 font-medium text-white disabled:opacity-50"
           data-testid="confirm-void-sale"
         >
           {pending ? "กำลังยกเลิก…" : "ยืนยันยกเลิกทั้งบิล (Void)"}
@@ -72,7 +72,7 @@ export function VoidSaleForm({ receiptNo, hasCoupon }: { receiptNo: string; hasC
           type="button"
           onClick={() => { setOpen(false); setError(null); }}
           disabled={pending}
-          className="rounded-full px-4 py-2 ring-1 ring-forest/30"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 ring-1 ring-forest/30"
         >
           ยกเลิก
         </button>

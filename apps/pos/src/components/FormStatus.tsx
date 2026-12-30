@@ -33,7 +33,7 @@ export function ActionForm({
     >
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        <button disabled={pending} className="rounded-full bg-forest px-5 py-2 text-sm text-ivory disabled:opacity-60">
+        <button disabled={pending} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-forest px-5 py-2 text-sm text-ivory disabled:opacity-60">
           {pending ? "กำลังบันทึก…" : submit}
         </button>
         {state && (

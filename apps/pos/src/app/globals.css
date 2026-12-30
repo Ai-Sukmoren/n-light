@@ -88,3 +88,79 @@ body {
     .nl-catalog { grid-template-columns:repeat(4,minmax(0,1fr)); }
   }
 }
+
+/* UI hierarchy: numeric table cells use tabular figures. */
+@media screen { table { font-variant-numeric: tabular-nums; } }
+
+/* Parked bills and item split share one row on tablet and counter screens, leaving room for the ticket. */
+@media screen and (min-width:740px) {
+  .nl-register-tools { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.75rem; align-items:start; }
+  .nl-register-tools > section { margin-bottom:.5rem; padding-block:.5rem; }
+}
+/* A single navigation row from 960px keeps the register's vertical space for checkout. */
+@media screen and (min-width:960px) and (max-width:1099px) {
+  .nl-nav-inner { grid-template-columns:auto minmax(0,1fr) auto; }
+  .nl-nav-links { grid-column:2;grid-row:1; }
+  .nl-staff { grid-column:3; }
+}
+/* Keep the buyer lookup at the top and the amount due and primary checkout button in view. */
+@media screen and (min-width:740px) {
+  .nl-ticket { display:flex; flex-direction:column; height:max(min(32rem, calc(100dvh - 9.1rem)), calc(100dvh - var(--nl-ticket-top, 8.5rem) - .6rem)); max-height:max(min(32rem, calc(100dvh - 9.1rem)), calc(100dvh - var(--nl-ticket-top, 8.5rem) - .6rem)); overflow:hidden; padding:.75rem; }
+  .nl-ticket-head { flex:none; padding-bottom:.5rem; border-bottom:1px solid var(--nl-line); }
+  .nl-ticket-body { flex:1 1 0; min-height:3.5rem; overflow-y:auto; margin-inline:-.25rem; padding:.25rem .25rem .5rem; scroll-padding-block:.5rem; }
+  .nl-ticket [data-testid="cart"] { margin-top:.25rem; }
+  .nl-ticket [data-testid="cart"] > li { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .5rem; padding-block:.375rem; }
+  .nl-ticket [data-testid="cart"] > li > div:first-child { flex:0 0 100%; }
+  .nl-ticket [data-testid="cart"] > li > div:nth-child(2) { margin-top:0; }
+  .nl-ticket [data-testid="line-points"] { margin:0 0 0 auto; }
+  .nl-ticket-body { scrollbar-width:thin; }
+  .nl-pay-dock { flex:0 1 auto; min-height:0; overflow-y:auto; margin:.25rem -.75rem -.75rem; padding:.25rem .75rem .75rem; background:white; border-top:1px solid var(--nl-line); box-shadow:0 -6px 14px #223a2712; }
+  .nl-pay-dock .nl-breakdown { margin-top:.375rem; padding-top:.375rem; }
+  .nl-pay-methods { padding-top:.25rem; }
+  .nl-pay-methods > fieldset:first-child > legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .nl-cash { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.5rem; margin-top:.625rem; }
+  .nl-cash > input { margin-top:0; }
+  .nl-pay-dock [data-testid="checkout"] { position:sticky; bottom:0; margin-top:.5rem; }
+}
+@media screen and (min-width:740px) and (max-width:1279px) {
+  .nl-register { grid-template-columns:minmax(0,1fr) minmax(380px,42%); }
+}
+
+@media screen and (min-width:960px) {
+  .nl-ticket-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:.25rem .5rem; padding-bottom:.375rem; }
+  .nl-ticket-head > div:first-child, .nl-ticket .nl-buyer { display:contents; }
+  .nl-ticket-head h2 { grid-row:1; grid-column:2; justify-self:end; font-size:1rem; }
+  .nl-ticket-head > div:first-child > span { grid-row:1; grid-column:3; }
+  .nl-buyer-label { grid-row:1; grid-column:1; }
+  .nl-ticket .nl-buyer > input { grid-row:2; grid-column:1 / -1; margin-top:0; }
+  .nl-buyer-status { grid-row:3; grid-column:1 / -1; }
+}
+
+/* Split tender: only the payment details scroll; the amount due and checkout stay together at the bottom. */
+.nl-pay-scroll, .nl-pay-final { display:contents; }
+.nl-final-amounts { margin-top:.25rem; }
+@media screen and (min-width:740px) {
+  .nl-final-amounts { margin-top:.25rem; }
+  .nl-ticket:has(.nl-pay-dock-split) .nl-ticket-body { min-height:5.75rem; }
+  .nl-ticket .nl-pay-dock.nl-pay-dock-split { display:flex; flex-direction:column; overflow:visible; padding:.25rem .75rem .5rem; }
+  .nl-pay-dock-split > .nl-pay-scroll { display:block; flex:0 1 auto; min-height:0; overflow-x:hidden; overflow-y:auto; margin:-.125rem -.25rem 0; padding:.125rem .25rem .25rem; scrollbar-width:thin; }
+  .nl-pay-dock-split > .nl-pay-final { display:block; flex:none; border-top:1px solid var(--nl-line); padding-top:.25rem; }
+  .nl-pay-dock-split > .nl-pay-final > .nl-final-amounts { margin-top:0; }
+  .nl-pay-dock-split .nl-amount { margin-block:0; padding-block:.25rem; }
+  .nl-pay-dock-split [role="alert"] { margin-top:.25rem; padding:.25rem .5rem; line-height:1.35; overflow-wrap:anywhere; }
+  .nl-ticket .nl-pay-dock-split [data-testid="checkout"] { position:static; margin-top:.375rem; }
+
+  .nl-pay-dock-split .nl-pay-methods { padding-top:0; }
+  .nl-pay-dock-split .nl-split { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.25rem .5rem; margin-top:.375rem; padding:0; min-width:0; }
+  .nl-pay-dock-split .nl-split > * { margin:0; }
+  .nl-pay-dock-split .nl-split > legend { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .nl-pay-dock-split .nl-split-qr { grid-column:1; grid-row:1; }
+  .nl-pay-dock-split .nl-split-cash { grid-column:2; grid-row:1; }
+  .nl-pay-dock-split .nl-split input:not([type="checkbox"]) { min-height:2.75rem; margin-top:.125rem; padding-block:.25rem; }
+  .nl-pay-dock-split .nl-split-due { grid-column:1; grid-row:2; }
+  .nl-pay-dock-split .nl-split-change { grid-column:2; grid-row:2; }
+  .nl-pay-dock-split .nl-split-due, .nl-pay-dock-split .nl-split-change { line-height:1.4; }
+  .nl-pay-dock-split .nl-split-confirm { grid-column:1 / -1; grid-row:3; min-height:1.75rem; }
+  .nl-pay-dock-split .nl-breakdown { margin-top:.25rem; border-top:0; padding-top:.25rem; line-height:1.4; }
+  .nl-pay-dock-split .nl-breakdown > * { margin-block:0; }
+}

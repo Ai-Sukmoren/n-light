@@ -16,7 +16,7 @@ export default async function ReturnSlip({ params }: { params: Promise<{ no: str
     <div className="mx-auto max-w-sm">
       <div className="no-print mb-4 flex flex-wrap gap-2">
         <PrintButton label="พิมพ์ใบคืนสินค้า" />
-        <Link href={`/receipt/${r.receipt_no}`} className="rounded-full px-5 py-2.5 ring-1 ring-forest/30">ดูใบเสร็จเดิม</Link>
+        <Link href={`/receipt/${r.receipt_no}`} className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 ring-1 ring-forest/30">ดูใบเสร็จเดิม</Link>
       </div>
       <article className="bg-white p-5 text-[13px] shadow-sm ring-1 ring-forest/10 print:p-0 print:shadow-none print:ring-0" data-testid="return-slip">
         <p className="text-center text-lg font-bold">{store.name}</p>

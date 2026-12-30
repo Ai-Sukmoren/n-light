@@ -23,8 +23,8 @@ export default async function ReceiptPage({ params, searchParams }: { params: Pr
         {sp.new && !sp.dup && <p className="rounded-lg bg-sage px-3 py-2 text-sm text-forest">บันทึกการขายแล้ว ตัดสต็อกเรียบร้อย</p>}
         <div className="flex flex-wrap gap-2">
           <PrintButton />
-          <Link href="/" className="rounded-full px-5 py-2.5 ring-1 ring-forest/30">ขายรายการต่อไป</Link>
-          <Link href={`/returns?receipt=${sale.receipt_no}`} className="rounded-full px-5 py-2.5 ring-1 ring-forest/30">คืนสินค้าจากใบเสร็จนี้</Link>
+          <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 ring-1 ring-forest/30">ขายรายการต่อไป</Link>
+          <Link href={`/returns?receipt=${sale.receipt_no}`} className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 ring-1 ring-forest/30">คืนสินค้าจากใบเสร็จนี้</Link>
         </div>
       </div>
 
