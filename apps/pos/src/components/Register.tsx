@@ -521,7 +521,8 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           <p className="mt-2 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
         )}
         </div>
-        <div className="nl-pay-dock">
+        <div className={method === "split" ? "nl-pay-dock nl-pay-dock-split" : "nl-pay-dock"}>
+        <div className="nl-pay-scroll">
         <div className="nl-pay-methods space-y-2 pt-2 text-sm">
           <fieldset>
             <legend>ชำระเงิน</legend>
@@ -548,10 +549,14 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
             <input value={cash} onChange={(e) => setCash(e.target.value)} inputMode="decimal" className={input} data-testid="cash" />
           </label>
         )}
-        <dl className="tnum mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
+        <dl className="nl-breakdown tnum mt-4 space-y-1 border-t border-forest/10 pt-3 text-sm">
           <div className="flex justify-between"><dt>รวม (ราคายังไม่หักส่วนลดสมาชิก)</dt><dd>{formatBaht(quote?.subtotal ?? Math.round(subtotal))}</dd></div>
           {quote && quote.discount > 0 && <div className="flex justify-between"><dt>ส่วนลดสมาชิก</dt><dd>{formatBaht(quote.discount)}</dd></div>}
           {quote && quote.couponDiscount > 0 && <div className="flex justify-between" data-testid="coupon-line"><dt>คูปอง Founding Wave 1</dt><dd>−{formatBaht(quote.couponDiscount)}</dd></div>}
+        </dl>
+        </div>
+        <div className="nl-pay-final">
+        <dl className="nl-final-amounts tnum text-sm">
           <div className="nl-amount tnum flex items-baseline justify-between gap-3"><dt className="text-sm font-semibold">ยอดที่ต้องชำระ</dt><dd data-testid="total" className={total === null ? "text-lg font-semibold text-forest-700/80" : "text-4xl font-bold leading-tight tracking-tight"}>{total === null ? "รอตรวจยอด" : formatBaht(total)}</dd></div>
           {change !== null && change >= 0 && <div className="tnum flex items-baseline justify-between gap-3 pt-1"><dt className="text-sm font-semibold text-ink/70">เงินทอน</dt><dd className="text-2xl font-bold leading-tight" data-testid="change-due">{formatBaht(change)}</dd></div>}
         </dl>
@@ -565,6 +570,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
         >
           {pending ? "กำลังดำเนินการ…" : total === null ? "ตรวจยอดชำระ" : "ยืนยันการขาย"}
         </button>
+        </div>
         </div>
       </section>
       </fieldset>
