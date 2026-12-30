@@ -2,7 +2,7 @@ import { compV216RankReference } from "./comp-display-v216";
 import type { Lang } from "./i18n/shared";
 
 /**
- * N-Light Academy copy (Thai and English). Teaching text only: nothing here reads or changes a member's
+ * N-light Academy copy (Thai and English). Teaching text only: nothing here reads or changes a member's
  * sales, credit, rank or payout. Numeric rank gates are never written here; they come from
  * memberRankReference in @nlight/comp so the Academy and the POS show the same table.
  * Displayed D% uses the Comp Plan v2.1.6 display rates (see comp-display-v216.ts).
@@ -50,7 +50,7 @@ export type AcademyCopy = {
 };
 
 const th: AcademyCopy = {
-  title: "N-Light Academy",
+  title: "N-light Academy",
   eyebrow: "ห้องเรียนสมาชิก",
   intro: "บทเรียนสั้นสำหรับอ่านหน้าสมาชิกให้ถูก ฝึกตอบคำถาม และดูเกณฑ์ยศอ้างอิง เหมือนการกลั่นทีละขั้น จากความเข้าใจพื้นฐานไปสู่การทำงานจริง",
   back: "← กลับหน้าสมาชิก",
@@ -164,14 +164,14 @@ const th: AcademyCopy = {
     aurumNote: "เกณฑ์ Aurum ยังเป็นร่างชั่วคราวและอยู่ระหว่างสรุป จึงยังไม่แสดงเป็นเกณฑ์สุดท้ายที่นี่ สอบถามร้านเมื่อมีการประกาศ",
   },
   homeCard: {
-    title: "N-Light Academy",
+    title: "N-light Academy",
     body: "บทเรียนสั้น แบบฝึกพร้อมคำอธิบาย และเกณฑ์ยศอ้างอิง",
     cta: "เข้าห้องเรียน",
   },
 };
 
 const en: AcademyCopy = {
-  title: "N-Light Academy",
+  title: "N-light Academy",
   eyebrow: "Member learning",
   intro: "Short lessons for reading your member page correctly, practice questions, and the reference rank criteria. Like refining in stages: from the basics to real work.",
   back: "← Back to member page",
@@ -285,7 +285,7 @@ const en: AcademyCopy = {
     aurumNote: "Aurum criteria are still a provisional draft under review, so they are not shown here as final. Ask the store once they are announced.",
   },
   homeCard: {
-    title: "N-Light Academy",
+    title: "N-light Academy",
     body: "Short lessons, practice with explanations, and reference rank criteria.",
     cta: "Open the Academy",
   },
