@@ -15,10 +15,10 @@ export default async function MemberLogin() {
   return (
     <div className="mx-auto max-w-sm px-4 py-12">
       <h1 className="font-display text-3xl font-bold text-forest">{M.title}</h1>
-      <p className="mt-2 text-ink/75">{M.loginIntro}</p>
+      <p className="mt-2 text-sm text-ink/65">{M.loginIntro}</p>
       <MemberLoginForm />
-      {process.env.NLIGHT_MANUAL_BETA === "1" && <Link className="mt-4 block underline" href="/member/activate">เปิดบัญชีสมาชิก Beta</Link>}
-      <p className="mt-6 text-sm text-ink/65">{M.loginHelp}</p>
+      {process.env.NLIGHT_MANUAL_BETA === "1" && <Link className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-full border border-forest/40 px-5 font-medium text-forest hover:bg-forest/5" href="/member/activate">เปิดบัญชีสมาชิก Beta</Link>}
+      <p className="mt-8 text-sm text-ink/65">{M.loginHelp}</p>
     </div>
   );
 }
