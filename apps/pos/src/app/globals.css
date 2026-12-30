@@ -88,3 +88,19 @@ body {
     .nl-catalog { grid-template-columns:repeat(4,minmax(0,1fr)); }
   }
 }
+
+/* UI hierarchy: numeric table cells use tabular figures. */
+@media screen { table { font-variant-numeric: tabular-nums; } }
+
+/* Parked bills and item split share one row on wide screens, leaving room for the ticket. */
+@media screen and (min-width:1100px) {
+  .nl-register-tools { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:.75rem; align-items:start; }
+  .nl-register-tools > section { margin-bottom:.6rem; }
+}
+/* Keep the amount due and the primary checkout button in view on counter screens (1280x800). */
+@media screen and (min-width:740px) {
+  .nl-ticket { display:flex; flex-direction:column; max-height:calc(100dvh - 9.75rem); overflow:hidden; }
+  .nl-ticket-body { flex:1 1 auto; min-height:0; overflow-y:auto; }
+  .nl-pay-dock { flex:none; margin:0 -1rem -1rem; padding:.25rem 1rem 1rem; background:white; border-top:1px solid var(--nl-line); box-shadow:0 -6px 14px #223a2712; }
+  .nl-pay-dock > dl { margin-top:.5rem; }
+}
