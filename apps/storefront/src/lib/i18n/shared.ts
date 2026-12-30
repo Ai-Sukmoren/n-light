@@ -50,17 +50,6 @@ export function formatPrice(satang: number, lang: Lang) {
   return `${sign}฿${en.format(Math.abs(satang) / 100)}`;
 }
 
-const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-/** The store's opening date as entered in Thai ("มกราคม 2570"), in English when asked ("January 2027"). */
-export function localOpening(opening: string, lang: Lang) {
-  if (lang === "th") return opening;
-  const m = opening.match(/^(\S+)\s+(\d{4})$/);
-  const i = m ? TH_MONTHS.indexOf(m[1]) : -1;
-  return m && i >= 0 ? `${EN_MONTHS[i]} ${Number(m[2]) - 543}` : opening;
-}
-
 export function formatDate(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === "th" ? "th-TH" : "en-GB", { timeZone: "Asia/Bangkok", dateStyle: "medium" }).format(new Date(iso));
 }
