@@ -1,5 +1,4 @@
 import { getT } from "@/lib/i18n/server";
-import { localOpening } from "@/lib/i18n/shared";
 import { store, telHref, mapHref, hasValue, validTaxId } from "@/lib/store";
 import { ButtonLink } from "./ButtonLink";
 
@@ -27,7 +26,7 @@ export async function VisitInfo() {
         </Row>
         <Row label={v.hours}>
           {hasValue(store.hours) ? store.hours.trim() : pending}
-          <span className="text-ink/60"> · {v.opening(localOpening(store.opening, lang))}</span>
+          <span className="text-ink/60"> · {v.opening}</span>
         </Row>
         <Row label={v.phone}>
           {hasValue(store.phone) ? (
