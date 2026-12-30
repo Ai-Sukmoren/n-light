@@ -40,6 +40,23 @@ export default async function ShiftSummaryPage({ params }: { params: Promise<{ i
           <p className="text-xs text-ink/70">วันที่ {thaiDate(date)} ({date} ICT)</p>
         </header>
 
+        {shift.closed_at && shift.counted_satang !== null && (
+          <section className="mt-4 border-y border-ink/25 py-4 text-center break-inside-avoid print:my-3 print:py-3">
+            <h2 className="text-sm text-ink/70">ส่วนต่างเงินสด</h2>
+            <p className={`mt-1 text-4xl font-bold leading-tight tabular-nums break-words sm:text-5xl ${totals.difference === 0 ? "text-forest" : "text-red-800"} print:text-black`}>
+              {totals.difference === 0
+                ? "ยอดตรง (฿0.00)"
+                : (totals.difference ?? 0) > 0
+                  ? `เกิน +${formatBaht(totals.difference!)}`
+                  : `ขาด −${formatBaht(-totals.difference!)}`}
+            </p>
+            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm tabular-nums">
+              <div><dt className="text-ink/70">เงินสดที่ระบบคาดไว้</dt><dd className="font-medium">{formatBaht(totals.expected)}</dd></div>
+              <div><dt className="text-ink/70">เงินสดที่นับได้จริง</dt><dd className="font-medium">{formatBaht(shift.counted_satang)}</dd></div>
+            </dl>
+          </section>
+        )}
+
         <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
           <dt className="text-ink/70">กะ</dt><dd className="font-medium">กะ #{shift.id}</dd>
           <dt className="text-ink/70">พนักงาน</dt><dd>{shift.display_name}</dd>
@@ -83,14 +100,6 @@ export default async function ShiftSummaryPage({ params }: { params: Promise<{ i
             {shift.counted_satang !== null && (
               <>
                 <dt>เงินสดที่นับได้จริง</dt><dd className="text-right">{formatBaht(shift.counted_satang)}</dd>
-                <dt className="font-bold">ส่วนต่าง</dt>
-                <dd className="text-right font-bold">
-                  {totals.difference === 0
-                    ? "ยอดตรง (฿0.00)"
-                    : (totals.difference ?? 0) > 0
-                      ? `เกิน +${formatBaht(totals.difference!)}`
-                      : `ขาด −${formatBaht(-totals.difference!)}`}
-                </dd>
               </>
             )}
           </dl>
