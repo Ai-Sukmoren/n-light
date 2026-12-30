@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { randomUUID } from "node:crypto";
-import { DEFAULT_OPENING_FLOAT_SATANG, db, openShiftFor, shiftCashHistory, shiftHistory, shiftTotals } from "@nlight/db";
+import { DEFAULT_OPENING_FLOAT_SATANG, db, openShiftFor, shiftHistory, shiftTotals } from "@nlight/db";
 import { ActionForm } from "@/components/FormStatus";
 import { ShiftCashCount } from "@/components/ShiftCashCount";
 import { formatBaht, thaiDateTime } from "@/lib/format";
@@ -29,18 +29,20 @@ export default async function ShiftsPage() {
         <h1 className="text-xl font-bold text-forest">กะขาย</h1>
         <p className="text-sm">{shift ? `เปิดกะอยู่ · #${shift.id} · ${thaiDateTime(shift.opened_at)}` : "ยังไม่เปิดกะ"}</p>
       </div>
-      <a href={`${basePath}/shifts/export`} className="rounded-full px-4 py-2 text-sm font-medium ring-1 ring-forest/30 hover:bg-forest/5">
+      <a href={`${basePath}/shifts/export`} className="inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-medium ring-1 ring-forest/30 hover:bg-forest/5">
         ดาวน์โหลด CSV สรุปกะ (บัญชี)
       </a>
     </div>
     {shift && totals ? <>
       <dl className={`${box} grid grid-cols-2 gap-3 sm:grid-cols-4`}>
+        {/* CL-7 blind count: while the shift is open, hide every figure the expected cash can be worked out from. */}
         {[
-          ["เงินทอนตั้งต้น", shift.opening_satang], ["ขายเงินสด", totals.cashSales], ["ขาย QR", totals.transferSales],
-          ["ขายบัตรเครดิต", totals.cardSales], ["คืนเงินสด", totals.cashRefunds], ["คืนเงิน QR", totals.transferRefunds],
-          ["คืนเงินบัตรเครดิต", totals.cardRefunds], ["ยอด Void", totals.voidTotal],
-          ["เงินเข้า", totals.paidIn], ["เงินออก", totals.paidOut], ["ยอดสุทธิ", totals.netSales], ["เงินสดที่ควรมี", totals.expected],
-        ].map(([label, amount]) => <div key={label}><dt className="text-sm">{label}</dt><dd className="font-bold">{formatBaht(Number(amount))}</dd></div>)}
+          ["เงินทอนตั้งต้น", shift.opening_satang, true], ["ขายเงินสด", totals.cashSales, true], ["ขาย QR", totals.transferSales, false],
+          ["ขายบัตรเครดิต", totals.cardSales, false], ["คืนเงินสด", totals.cashRefunds, true], ["คืนเงิน QR", totals.transferRefunds, false],
+          ["คืนเงินบัตรเครดิต", totals.cardRefunds, false], ["ยอด Void", totals.voidTotal, true],
+          ["เงินเข้า", totals.paidIn, true], ["เงินออก", totals.paidOut, true], ["ยอดสุทธิ", totals.netSales, true], ["เงินสดที่ควรมี", totals.expected, true],
+        ].filter(([, , cash]) => !cash).map(([label, amount]) => <div key={String(label)}><dt className="text-sm text-ink/60">{label}</dt><dd className="font-bold tabular-nums">{formatBaht(Number(amount))}</dd></div>)}
+        <p className="col-span-2 text-sm text-ink/70 sm:col-span-4" data-testid="blind-count-note">ยอดเงินสดของกะนี้ (เงินทอนตั้งต้น ขายเงินสด เงินเข้า/ออก และเงินสดที่ควรมี) จะแสดงหลังยืนยันยอดเงินสดที่นับได้ เพื่อให้นับโดยไม่เห็นยอดที่ควรมี</p>
         <div>
           <dt className="text-sm">คูปอง Founding</dt>
           <dd className="font-bold">{formatBaht(totals.foundingCouponSatang)} ({totals.foundingCouponCount} ใบ)</dd>
@@ -58,9 +60,7 @@ export default async function ShiftsPage() {
         </ActionForm>
       </div>
       <section className={box}><h2 className="font-bold">เงินเข้า/ออกในกะนี้</h2>
-        <ul className="divide-y divide-forest/10">{shiftCashHistory(conn, shift.id).map((m) => <li className="py-2 text-sm" key={m.id}>
-          {thaiDateTime(m.created_at)} · {m.kind === "paid_in" ? "เข้า" : "ออก"} {formatBaht(m.amount_satang)} · {m.reason}
-        </li>)}</ul>
+        <p className="mt-2 text-sm text-ink/70">รายการเงินเข้า/ออกจะแสดงหลังปิดกะ เพื่อให้นับเงินโดยไม่เห็นยอดที่ควรมี</p>
       </section>
     </> : (
       <ActionForm key="open" action={openAction} className={`${box} max-w-sm space-y-3`} submit="เปิดกะ">
@@ -74,12 +74,12 @@ export default async function ShiftsPage() {
         const diff = r.counted_satang === null || r.expected_at_close_satang === null ? null : r.counted_satang - r.expected_at_close_satang;
         return <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
           <span>
-            <Link href={`/shifts/${r.id}`} className="font-medium underline">กะ #{r.id}</Link>
+            {r.closed_at ? <Link href={`/shifts/${r.id}`} className="font-medium underline">กะ #{r.id}</Link> : <span className="font-medium">กะ #{r.id}</span>}
             {" · "}{r.display_name} · {thaiDateTime(r.opened_at)}{r.closed_at && ` ถึง ${thaiDateTime(r.closed_at)}`}
           </span>
           <span className="flex items-center gap-3">
             <span>{diff === null ? "เปิดอยู่" : `นับได้ ${formatBaht(r.counted_satang!)} · ${diff === 0 ? "ยอดตรง" : diff > 0 ? `เกิน ${formatBaht(diff)}` : `ขาด ${formatBaht(-diff)}`}`}</span>
-            <Link href={`/shifts/${r.id}`} className="text-xs underline">สรุปปิดกะ</Link>
+            {r.closed_at && <Link href={`/shifts/${r.id}`} className="text-xs underline">สรุปปิดกะ</Link>}
           </span>
         </li>;
       })}</ul>
