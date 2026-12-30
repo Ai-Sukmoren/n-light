@@ -11,7 +11,7 @@ const th = {
     skip: "ข้ามไปยังเนื้อหา",
   },
   nav: {
-    home: "N-Light หน้าแรก",
+    home: "N-light หน้าแรก",
     main: "เมนูหลัก",
     cats: "หมวดสินค้า",
     items: [
@@ -27,7 +27,7 @@ const th = {
     lead: "ร้านของใช้และไลฟ์สไตล์ในกรุงเทพฯ ดูสินค้าและราคาได้ที่นี่ แล้วแวะมาเลือกด้วยตัวเองที่ร้าน",
     ctaAll: "ดูสินค้าทั้งหมด",
     ctaVisit: "เยี่ยมชมร้าน",
-    ctaAbout: "รู้จัก N-Light",
+    ctaAbout: "รู้จัก N-light",
     scrollCue: "เลื่อนลงเพื่อหมุนดูประติมากรรม N แบบ 3D",
     catsEyebrow: "หมวดสินค้า",
     catsTitle: "เลือกตามหมวด",
@@ -275,7 +275,7 @@ const en: Dict = {
     skip: "Skip to content",
   },
   nav: {
-    home: "N-Light home",
+    home: "N-light home",
     main: "Main menu",
     cats: "Product categories",
     items: [
@@ -291,7 +291,7 @@ const en: Dict = {
     lead: "An everyday goods and lifestyle store in Bangkok. Browse products and prices here, then come and choose for yourself in store.",
     ctaAll: "Shop all",
     ctaVisit: "Visit us",
-    ctaAbout: "About N-Light",
+    ctaAbout: "About N-light",
     scrollCue: "Scroll down to turn the 3D N sculpture",
     catsEyebrow: "Categories",
     catsTitle: "Shop by category",
