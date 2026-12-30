@@ -93,7 +93,7 @@ export default async function Home() {
           <div className="mx-auto flex min-h-[inherit] max-w-7xl flex-col px-5 pb-10 pt-10 sm:px-8 lg:pt-[12vh]">
             <div className="max-w-xl">
               <p className="eyebrow line-in flex items-center gap-3 text-forest-500">
-                N·light <span aria-hidden className="h-px w-8 bg-champagne" /> <span className="normal-case tracking-normal">{h.eyebrow(opening)}</span>
+                N-light <span aria-hidden className="h-px w-8 bg-champagne" /> <span className="normal-case tracking-normal">{h.eyebrow(opening)}</span>
               </p>
               <h1 id="hero-title" className="mt-5 font-display text-[2.75rem] font-bold leading-[1.18] text-forest sm:text-6xl lg:text-7xl lg:leading-[1.12]">
                 <span className="line-in block [animation-delay:80ms]">{h.h1[0]}</span>
