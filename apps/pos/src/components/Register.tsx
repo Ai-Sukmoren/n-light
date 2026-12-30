@@ -142,6 +142,26 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
     });
   }
 
+  // Keep the ticket within the viewport when a notice or the parked-bill list expands above it.
+  useEffect(() => {
+    const cart = document.getElementById("pos-cart");
+    const products = cart?.parentElement?.querySelector<HTMLElement>(".nl-products");
+    if (!cart || !products) return;
+    const update = () => {
+      const top = products.getBoundingClientRect().top + window.scrollY;
+      cart.style.setProperty("--nl-ticket-top", String(Math.max(0, Math.ceil(top))) + "px");
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(document.body);
+    const tools = document.querySelector(".nl-register-tools");
+    if (tools) observer.observe(tools);
+    window.addEventListener("resize", update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   const changed = () => {
     if (!keepAttempt.current) setKey(newKey());
@@ -418,14 +438,20 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
       </section>
 
       <section aria-label="ตะกร้า" id="pos-cart" className="nl-ticket min-w-0 scroll-mt-3 bg-white p-4">
-        <div className="nl-ticket-body">
+        <div className="nl-ticket-head">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-neutral-950">บิลปัจจุบัน</h2>
           <span className="rounded-lg bg-neutral-100 px-2 py-1 text-xs font-semibold">{lines.length} รายการ</span>
         </div>
-        {isManager && (
-          <p className="mt-1 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
-        )}
+        <label className="nl-buyer mt-2 block text-sm">
+          <span className="nl-buyer-label">รหัสสมาชิกหรือเบอร์โทรผู้ซื้อ (ถ้ามี)</span>
+          <input value={customer} onChange={(e) => { setCustomer(e.target.value); setUseCoupon(false); setCoupons(null); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทร เช่น NL27-001-000001" />
+          {customer.trim() && names.customer !== undefined && (
+            <span className={`nl-buyer-status text-xs ${names.customer ? "text-forest-700" : "text-red-700"}`}>{names.customer ?? "ไม่พบรหัสสมาชิกนี้"}</span>
+          )}
+        </label>
+        </div>
+        <div className="nl-ticket-body">
         {lines.length === 0 ? (
           <p className="mt-2 text-sm text-ink/60">ยังไม่มีสินค้า</p>
         ) : (
@@ -465,13 +491,6 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
 
         <div className="mt-4 space-y-3 border-t border-forest/10 pt-3 text-sm">
           <label className="block">
-            รหัสสมาชิกหรือเบอร์โทรผู้ซื้อ (ถ้ามี)
-            <input value={customer} onChange={(e) => { setCustomer(e.target.value); setUseCoupon(false); setCoupons(null); changed(); }} onBlur={() => check("customer", customer)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทร เช่น NL27-001-000001" />
-            {customer.trim() && names.customer !== undefined && (
-              <span className={`text-xs ${names.customer ? "text-forest-700" : "text-red-700"}`}>{names.customer ?? "ไม่พบรหัสสมาชิกนี้"}</span>
-            )}
-          </label>
-          <label className="block">
             สมาชิกผู้ขายที่ได้รับเครดิต — รหัสสมาชิกหรือเบอร์โทร (ถ้ามี)
             <input value={seller} onChange={(e) => { setSeller(e.target.value); changed(); }} onBlur={() => check("seller", seller)} className={input} placeholder="รหัสสมาชิกหรือเบอร์โทรของผู้แนะนำการขายนี้" data-testid="seller-code" />
             {seller.trim() && names.seller !== undefined && (
@@ -498,6 +517,9 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           <div className="flex justify-between text-forest-700"><dt>รวม BV</dt><dd data-testid="total-bv">{formatBv(quote?.couponDiscount ? quote.bv : pointTotals.bv)}</dd></div>
           <p className="text-xs text-ink/60">{quote?.couponDiscount ? "PV / BV = คะแนนสะสมจากการซื้อ ลดตามสัดส่วนยอดที่จ่ายจริงหลังหักคูปอง Founding" : "PV / BV = คะแนนสะสมจากการซื้อ ส่วนลดไม่ลดค่านี้"}{hasSimulation && " (รวมสินค้าจำลองของฝึกอบรม)"}</p>
         </dl>
+        {isManager && (
+          <p className="mt-2 text-xs text-ink/60">ส่วนลดสมาชิก/BO คำนวณที่เซิร์ฟเวอร์ตามระดับสมาชิกผู้ซื้อและเพดาน SKU</p>
+        )}
         </div>
         <div className="nl-pay-dock">
         <div className="nl-pay-methods space-y-2 pt-2 text-sm">
@@ -521,7 +543,7 @@ export function Register({ items, isManager, staffId, splitTenderEnabled = false
           </div> : <p className="text-sm">ตรวจยอดสุทธิใน POS ก่อนทำรายการที่เครื่องรูดบัตร</p>)}
         </div>
         {method === "cash" && (
-          <label className="mt-2 block text-sm">
+          <label className="nl-cash mt-2 block text-sm">
             รับเงินสด (บาท)
             <input value={cash} onChange={(e) => setCash(e.target.value)} inputMode="decimal" className={input} data-testid="cash" />
           </label>
