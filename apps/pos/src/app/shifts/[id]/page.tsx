@@ -16,6 +16,8 @@ export default async function ShiftSummaryPage({ params }: { params: Promise<{ i
   const shift = getShiftById(conn, id);
   if (!shift) notFound();
   if (user.role !== "manager" && shift.user_id !== user.id) redirect("/shifts");
+  // CL-7 blind count: an open shift's summary would reveal the expected cash before the count is confirmed.
+  if (!shift.closed_at) redirect("/shifts");
   const totals = shiftTotals(conn, shift);
   const cashMoves = shiftCashHistory(conn, shift.id);
   const date = bangkokDateOf(shift.opened_at);
@@ -25,10 +27,10 @@ export default async function ShiftSummaryPage({ params }: { params: Promise<{ i
     <div className="mx-auto max-w-lg space-y-4">
       <div className="no-print flex flex-wrap gap-2">
         <PrintButton label="พิมพ์สรุปปิดกะ" />
-        <a href={`${basePath}/shifts/export?id=${shift.id}`} className="rounded-full px-5 py-2.5 text-sm font-medium ring-1 ring-forest/30">
+        <a href={`${basePath}/shifts/export?id=${shift.id}`} className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 text-sm font-medium ring-1 ring-forest/30">
           ดาวน์โหลด CSV กะนี้
         </a>
-        <Link href="/shifts" className="rounded-full px-5 py-2.5 text-sm ring-1 ring-forest/30">กลับหน้ากะขาย</Link>
+        <Link href="/shifts" className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 py-2.5 text-sm ring-1 ring-forest/30">กลับหน้ากะขาย</Link>
       </div>
 
       <article className="rounded-2xl bg-white p-6 text-sm shadow-sm ring-1 ring-forest/10 print:rounded-none print:p-0 print:shadow-none print:ring-0" data-testid="shift-summary">
