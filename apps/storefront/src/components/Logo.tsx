@@ -10,7 +10,7 @@ export function Logo({ tone = "forest", className = "h-9", decorative }: { tone?
   return (
     <span
       role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : "N-Light"}
+      aria-label={decorative ? undefined : "N-light"}
       aria-hidden={decorative || undefined}
       className={`block select-none ${tone === "ivory" ? "bg-ivory" : "bg-forest"} ${className}`}
       style={{ aspectRatio: `${logo.width} / ${logo.height}`, maskImage: mask, WebkitMaskImage: mask, maskSize: "100% 100%", WebkitMaskSize: "100% 100%" }}

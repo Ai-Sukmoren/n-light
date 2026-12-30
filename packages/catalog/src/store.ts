@@ -10,7 +10,6 @@
 export type StoreInfo = {
   name: string;
   city: string;
-  opening: string;
   address: string | null;
   /** Opening hours as free text, e.g. "ทุกวัน 10:00–20:00". */
   hours: string | null;
@@ -26,7 +25,6 @@ export type StoreInfo = {
 export const store: StoreInfo = {
   name: "N-light",
   city: "กรุงเทพมหานคร",
-  opening: "มกราคม 2570",
   address: null,
   hours: null,
   phone: null,

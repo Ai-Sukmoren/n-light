@@ -11,8 +11,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { VisitInfo } from "@/components/VisitInfo";
 import { getPublicCatalog } from "@/lib/catalog";
 import { getT } from "@/lib/i18n/server";
-import { localCategories, localOpening } from "@/lib/i18n/shared";
-import { store } from "@/lib/store";
+import { localCategories } from "@/lib/i18n/shared";
 import heroWide from "@/assets/hero-wide.jpg";
 import heroTall from "@/assets/hero-tall.jpg";
 import nStill from "@/assets/n-still.jpg";
@@ -63,7 +62,6 @@ function featured(all: PublicProduct[], n: number) {
 export default async function Home() {
   const { lang, t } = await getT();
   const h = t.home;
-  const opening = localOpening(store.opening, lang);
   const catalog = await getPublicCatalog();
   const cats = localCategories(categoriesIn(catalog), lang);
   const count = (slug: string) => catalog.filter((p) => p.category === slug).length;
@@ -93,7 +91,7 @@ export default async function Home() {
           <div className="mx-auto flex min-h-[inherit] max-w-7xl flex-col px-5 pb-10 pt-10 sm:px-8 lg:pt-[12vh]">
             <div className="max-w-xl">
               <p className="eyebrow line-in flex items-center gap-3 text-forest-500">
-                N·light <span aria-hidden className="h-px w-8 bg-champagne" /> <span className="normal-case tracking-normal">{h.eyebrow(opening)}</span>
+                N-light <span aria-hidden className="h-px w-8 bg-champagne" /> <span className="normal-case tracking-normal">{h.eyebrow}</span>
               </p>
               <h1 id="hero-title" className="mt-5 font-display text-[2.75rem] font-bold leading-[1.18] text-forest sm:text-6xl lg:text-7xl lg:leading-[1.12]">
                 <span className="line-in block [animation-delay:80ms]">{h.h1[0]}</span>
@@ -273,7 +271,7 @@ export default async function Home() {
           <div className="lg:col-span-4">
             <p className="eyebrow reveal text-forest-500">{h.visitEyebrow}</p>
             <h2 id="visit" className="reveal mt-3 font-display text-4xl font-bold text-forest sm:text-5xl">{h.visitTitle}</h2>
-            <p className="reveal mt-4 text-ink/75">{h.visitBody(opening)}</p>
+            <p className="reveal mt-4 text-ink/75">{h.visitBody}</p>
             <div className="reveal mt-8">
               <ButtonLink href="/contact">{h.visitCta}</ButtonLink>
             </div>

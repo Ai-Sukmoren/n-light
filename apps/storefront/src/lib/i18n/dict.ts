@@ -11,7 +11,7 @@ const th = {
     skip: "ข้ามไปยังเนื้อหา",
   },
   nav: {
-    home: "N-Light หน้าแรก",
+    home: "N-light หน้าแรก",
     main: "เมนูหลัก",
     cats: "หมวดสินค้า",
     items: [
@@ -22,12 +22,12 @@ const th = {
   },
   city: "กรุงเทพฯ",
   home: {
-    eyebrow: (opening: string) => `กรุงเทพฯ · เปิด ${opening}`,
+    eyebrow: "กรุงเทพฯ · เปิดเร็วๆ นี้",
     h1: ["สิ่งดี ๆ", "ที่เติมเต็มทุกวัน"],
     lead: "ร้านของใช้และไลฟ์สไตล์ในกรุงเทพฯ ดูสินค้าและราคาได้ที่นี่ แล้วแวะมาเลือกด้วยตัวเองที่ร้าน",
     ctaAll: "ดูสินค้าทั้งหมด",
     ctaVisit: "เยี่ยมชมร้าน",
-    ctaAbout: "รู้จัก N-Light",
+    ctaAbout: "รู้จัก N-light",
     scrollCue: "เลื่อนลงเพื่อหมุนดูประติมากรรม N แบบ 3D",
     catsEyebrow: "หมวดสินค้า",
     catsTitle: "เลือกตามหมวด",
@@ -66,7 +66,7 @@ const th = {
     storeCaption: "ภาพจำลองแนวคิดร้าน · ภาพถ่ายจริงจะอัปเดตเมื่อร้านพร้อม",
     visitEyebrow: "หน้าร้าน",
     visitTitle: "แวะมาที่ร้าน",
-    visitBody: (opening: string) => `ร้านอยู่ในกรุงเทพมหานคร เตรียมเปิดให้บริการ ${opening} รายละเอียดจะอัปเดตเมื่อร้านยืนยันข้อมูลแล้ว`,
+    visitBody: "ร้านอยู่ในกรุงเทพมหานคร เปิดเร็วๆ นี้ รายละเอียดจะอัปเดตเมื่อร้านยืนยันข้อมูลแล้ว",
     visitCta: "ดูรายละเอียดการเดินทาง",
   },
   list: {
@@ -140,8 +140,8 @@ const th = {
     ],
     membershipNote: "สรุปเงื่อนไขสิทธิ์และแต้มสมาชิก (อายุสิทธิ์/แต้ม 12 เดือน ปลดล็อกหลังยืนยันอีเมล และหักคืนเมื่อคืนสินค้าหรือทุจริต) อยู่ที่หน้าเงื่อนไขสิทธิ์และแต้มสมาชิก สอบถามเพิ่มเติมได้ที่ร้าน",
     nowTitle: "สิ่งที่เราทำอยู่ตอนนี้",
-    now: (opening: string) => [
-      `ร้านหน้าร้าน 1 สาขาในกรุงเทพมหานคร เตรียมเปิดให้บริการ ${opening}`,
+    now: [
+      "ร้านหน้าร้าน 1 สาขาในกรุงเทพมหานคร เปิดเร็วๆ นี้",
       "จำหน่ายผลิตภัณฑ์สุขภาพและของใช้ประจำวันตามที่กฎหมายอนุญาต เช่น ผลิตภัณฑ์สมุนไพร ดูแลผิว อาหารและเครื่องดื่ม และอุปกรณ์",
       "ทุกการซื้อบันทึกผ่านระบบขายหน้าร้าน พร้อมใบเสร็จระบุรายการและราคา",
       "สมาชิกดูรายการที่ร้านบันทึกไว้ในบัญชีของตัวเอง และจัดรายการสินค้าที่ใช้จริงเพื่อส่งให้คนรู้จักดูผ่านหน้าสมาชิกบนเว็บไซต์",
@@ -171,14 +171,14 @@ const th = {
   visit: {
     location: "ที่ตั้ง",
     hours: "เวลาเปิด–ปิด",
-    opening: (o: string) => `เตรียมเปิดให้บริการ ${o}`,
+    opening: "เปิดเร็วๆ นี้",
     phone: "โทรศัพท์",
     legalName: "ชื่อนิติบุคคล",
     taxId: "เลขประจำตัวผู้เสียภาษี",
     map: "เปิดแผนที่",
   },
   footer: {
-    blurb: (o: string) => `ร้านของใช้และไลฟ์สไตล์ในกรุงเทพมหานคร · เตรียมเปิดให้บริการ ${o}`,
+    blurb: "ร้านของใช้และไลฟ์สไตล์ในกรุงเทพมหานคร · เปิดเร็วๆ นี้",
     products: "สินค้า",
     all: "สินค้าทั้งหมด",
     about: "เกี่ยวกับเรา",
@@ -238,7 +238,8 @@ const th = {
     draft: "ฉบับร่าง",
     back: "← หน้าสมาชิก",
     loginTitle: "เข้าสู่หน้าสมาชิก",
-    loginIntro: "ใช้รหัสสมาชิกและรหัสผ่านที่ได้รับจากพนักงานที่ร้าน",
+    loginIntro: "เข้าสู่ระบบด้วยรหัสสมาชิก เบอร์โทรศัพท์ หรืออีเมล พร้อมรหัสผ่านของคุณ",
+    loginActivateBeta: "เปิดบัญชีสมาชิก Beta",
     loginHelp: "ยังไม่เป็นสมาชิก หรือลืมรหัสผ่าน? ติดต่อพนักงานที่ร้าน N-light",
     productsTitle: "สินค้าสำหรับสมาชิก",
     productsH1: "ราคาและ PV / BV",
@@ -275,7 +276,7 @@ const en: Dict = {
     skip: "Skip to content",
   },
   nav: {
-    home: "N-Light home",
+    home: "N-light home",
     main: "Main menu",
     cats: "Product categories",
     items: [
@@ -286,12 +287,12 @@ const en: Dict = {
   },
   city: "Bangkok",
   home: {
-    eyebrow: (opening) => `Bangkok · Opening ${opening}`,
+    eyebrow: "Bangkok · Opening soon",
     h1: ["Good things", "for every day"],
     lead: "An everyday goods and lifestyle store in Bangkok. Browse products and prices here, then come and choose for yourself in store.",
     ctaAll: "Shop all",
     ctaVisit: "Visit us",
-    ctaAbout: "About N-Light",
+    ctaAbout: "About N-light",
     scrollCue: "Scroll down to turn the 3D N sculpture",
     catsEyebrow: "Categories",
     catsTitle: "Shop by category",
@@ -330,7 +331,7 @@ const en: Dict = {
     storeCaption: "Store concept render · real photos coming when the store is ready",
     visitEyebrow: "The store",
     visitTitle: "Come and visit",
-    visitBody: (opening) => `We are in Bangkok, opening ${opening}. Details will be updated once the store confirms them.`,
+    visitBody: "We are in Bangkok. Opening soon. Details will be updated once the store confirms them.",
     visitCta: "How to get here",
   },
   list: {
@@ -404,8 +405,8 @@ const en: Dict = {
     ],
     membershipNote: "A summary of member benefits and points terms (valid for 12 months, unlocked after email verification, and reversed on returns or fraud) is on the member benefits and points terms page. Ask us in store for more.",
     nowTitle: "What we do today",
-    now: (opening) => [
-      `One store in Bangkok, opening ${opening}`,
+    now: [
+      "One store in Bangkok · Opening soon",
       "Selling wellness products and everyday goods permitted by law, such as herbal products, skincare, food and drinks, and accessories",
       "Every purchase is recorded through the in-store sales system, with a receipt listing items and prices",
       "Members see what the store has recorded in their own account, and can make lists of products they use to share with friends through the member page",
@@ -435,14 +436,14 @@ const en: Dict = {
   visit: {
     location: "Location",
     hours: "Opening hours",
-    opening: (o) => `Opening ${o}`,
+    opening: "Opening soon",
     phone: "Phone",
     legalName: "Registered business name",
     taxId: "Tax ID",
     map: "Open map",
   },
   footer: {
-    blurb: (o) => `Everyday goods & lifestyle store in Bangkok · Opening ${o}`,
+    blurb: "Everyday goods & lifestyle store in Bangkok · Opening soon",
     products: "Products",
     all: "All products",
     about: "About us",
@@ -502,7 +503,8 @@ const en: Dict = {
     draft: "Draft",
     back: "← Member page",
     loginTitle: "Member sign-in",
-    loginIntro: "Use the member code and password you received from staff in store.",
+    loginIntro: "Sign in with your membership number, mobile phone, or email, together with your password.",
+    loginActivateBeta: "Activate Beta member account",
     loginHelp: "Not a member yet, or forgot your password? Ask staff at N-light.",
     productsTitle: "Products for members",
     productsH1: "Prices and PV / BV",

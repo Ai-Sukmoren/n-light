@@ -2,7 +2,7 @@ import Link from "next/link";
 import { categoriesIn } from "@nlight/catalog/categories";
 import { getPublicCatalog } from "@/lib/catalog";
 import { getT } from "@/lib/i18n/server";
-import { localCategories, localOpening } from "@/lib/i18n/shared";
+import { localCategories } from "@/lib/i18n/shared";
 import { store, hasValue, telHref, validTaxId } from "@/lib/store";
 import { Logo } from "./Logo";
 
@@ -21,7 +21,7 @@ export async function SiteFooter() {
           <div className="lg:col-span-4">
             <Logo tone="ivory" className="h-16" />
             <p lang="en" className="mt-2 font-latin text-xl italic text-champagne">A Brighter Everyday.</p>
-            <p className="mt-4 max-w-xs text-sm text-ivory/65">{f.blurb(localOpening(store.opening, lang))}</p>
+            <p className="mt-4 max-w-xs text-sm text-ivory/65">{f.blurb}</p>
           </div>
           <nav aria-label={f.products} className="lg:col-span-2">
             <p className={head}>{f.products}</p>
