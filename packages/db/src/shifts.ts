@@ -216,20 +216,23 @@ export function shiftSummaryCsv(db: Db, shifts: (PosShift & { display_name: stri
   const lines = [SHIFT_SUMMARY_CSV_HEADERS.map(escapeCsvCell).join(",")];
   for (const s of shifts) {
     const r = shiftSummaryRow(db, s);
+    // Blind count: withhold cash figures, and aggregates that reveal them, until the shift is closed.
+    const hidden = !s.closed_at;
+    const cashCell = (satang: number) => (hidden ? "" : satangToDecimal(satang));
     lines.push(
       [
         r.date,
         r.shiftLabel,
         r.staffName,
-        r.status,
-        satangToDecimal(r.cashSalesSatang),
+        hidden ? "รอปิดกะ" : r.status,
+        cashCell(r.cashSalesSatang),
         satangToDecimal(r.qrSalesSatang),
         satangToDecimal(r.cardSalesSatang),
         satangToDecimal(r.foundingCouponSatang),
         String(r.foundingCouponCount),
-        satangToDecimal(r.refundsSatang),
-        satangToDecimal(r.voidsSatang),
-        satangToDecimal(r.netSatang),
+        cashCell(r.refundsSatang),
+        cashCell(r.voidsSatang),
+        cashCell(r.netSatang),
       ]
         .map(escapeCsvCell)
         .join(","),
