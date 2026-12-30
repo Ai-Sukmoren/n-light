@@ -100,7 +100,7 @@ export function ReturnForm({
       </div>
       <p className="mt-3 font-bold text-forest">ยอดคืนเงิน {formatBaht(refund)}</p>
       {error && <p role="alert" className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
-      <button onClick={submit} disabled={pending || (refund === 0 && !Object.values(qty).some(Boolean))} className="mt-3 rounded-full bg-forest px-6 py-2.5 text-ivory disabled:opacity-50" data-testid="confirm-return">
+      <button onClick={submit} disabled={pending || (refund === 0 && !Object.values(qty).some(Boolean))} className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-forest px-6 py-2.5 text-ivory disabled:opacity-50" data-testid="confirm-return">
         {pending ? "กำลังบันทึก…" : "ยืนยันการคืนสินค้า"}
       </button>
     </div>
