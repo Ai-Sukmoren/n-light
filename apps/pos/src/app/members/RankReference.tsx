@@ -7,7 +7,7 @@ export function RankReference() {
   return (
     <section aria-labelledby="rank-reference" className="space-y-3 rounded-2xl bg-white p-4 ring-1 ring-forest/10">
       <header>
-        <h2 id="rank-reference" className="text-lg font-bold text-forest">เกณฑ์ยศสมาชิก N-Light</h2>
+        <h2 id="rank-reference" className="text-lg font-bold text-forest">เกณฑ์ยศสมาชิก N-light</h2>
         <p className="text-sm text-ink/70">อ้างอิงสเปกค่าตอบแทน v2.1.3 · cdc6123</p>
         <p className="mt-2 text-sm">ใช้ดูเกณฑ์เท่านั้น ยังไม่ได้กำหนดยศให้บัญชีลูกค้า หรือเปลี่ยนส่วนลดและการจ่ายคอมมิชชัน</p>
       </header>
