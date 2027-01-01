@@ -24,6 +24,8 @@ import {
 import { recordMemberConsent } from "../src/consent.ts";
 
 const DAY = 24 * 3600_000;
+/** A cutoff before every bill in these tests, so nothing is cut unless a test sets its own. */
+const EARLY = "2000-01-01";
 const NOW = new Date("2027-06-01T05:00:00.000Z");
 const ago = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
 const code = (c: string) => (e: unknown) => e instanceof CrmError && e.code === c;
@@ -77,8 +79,8 @@ function setup() {
   return { db, cashier, manager, member, sell, ret, consent };
 }
 
-const list = (s: ReturnType<typeof setup>, q: Parameters<typeof listCrmCustomers>[2] = {}, actor: { role: "cashier" | "manager" } = s.manager) =>
-  listCrmCustomers(s.db, actor, q, NOW, "");
+const list = (s: ReturnType<typeof setup>, q: Parameters<typeof listCrmCustomers>[2] = {}, actor: { id: number; role: "cashier" | "manager" } = s.manager) =>
+  listCrmCustomers(s.db, actor, q, NOW, EARLY);
 const byName = (rows: { display_name: string }[], name: string) => rows.find((r) => r.display_name === name) as ReturnType<typeof listCrmCustomers>["rows"][number] | undefined;
 
 test("purchase definition: voided and fully returned bills do not count; partial returns count with net spend reduced", () => {
@@ -117,10 +119,10 @@ test("purchase definition: voided and fully returned bills do not count; partial
   assert.equal(byName(rows, "Normal Buyer")!.purchase_count, 1);
   assert.equal(byName(rows, "Normal Buyer")!.net_spend_satang, 100_000);
 
-  const detail = getCrmCustomer(s.db, s.manager, c.id, NOW, "")!;
+  const detail = getCrmCustomer(s.db, s.manager, c.id, NOW, EARLY)!;
   assert.equal(detail.bills[0].status, "partially_returned");
-  assert.equal(getCrmCustomer(s.db, s.manager, a.id, NOW, "")!.bills[0].status, "voided");
-  assert.equal(getCrmCustomer(s.db, s.manager, b.id, NOW, "")!.bills[0].status, "fully_returned");
+  assert.equal(getCrmCustomer(s.db, s.manager, a.id, NOW, EARLY)!.bills[0].status, "voided");
+  assert.equal(getCrmCustomer(s.db, s.manager, b.id, NOW, EARLY)!.bills[0].status, "fully_returned");
 });
 
 test("pending_verification: schema has no pending status, so every stored completed bill counts", () => {
@@ -137,7 +139,7 @@ test("NLIGHT_CRM_SINCE cutoff ignores earlier (alpha) bills; invalid values fail
   const m = s.member("Alpha Buyer", "MEMBER", 200);
   s.sell(m.code, 120);
   s.sell(m.code, 10);
-  const all = byName(listCrmCustomers(s.db, s.manager, {}, NOW, "").rows, "Alpha Buyer")!;
+  const all = byName(listCrmCustomers(s.db, s.manager, {}, NOW, EARLY).rows, "Alpha Buyer")!;
   assert.equal(all.purchase_count, 2);
   const cut = listCrmCustomers(s.db, s.manager, {}, NOW, ago(60).slice(0, 10));
   const after = byName(cut.rows, "Alpha Buyer")!;
@@ -151,8 +153,9 @@ test("NLIGHT_CRM_SINCE cutoff ignores earlier (alpha) bills; invalid values fail
   assert.ok(r, "a member whose only bills are before the cutoff counts as never bought");
   assert.equal(getCrmCustomer(s.db, s.manager, onlyAlpha.id, NOW, ago(60))!.bills[0].status, "before_cutoff");
 
-  assert.equal(crmSinceCutoff(undefined), null);
-  assert.equal(crmSinceCutoff("  "), null);
+  // Unset or blank NLIGHT_CRM_SINCE refuses to run instead of counting every bill.
+  assert.throws(() => crmSinceCutoff(undefined), code("missing_cutoff"));
+  assert.throws(() => crmSinceCutoff("  "), code("missing_cutoff"));
   assert.equal(crmSinceCutoff("2027-03-01T00:00:00+07:00"), "2027-02-28T17:00:00.000Z");
   assert.throws(() => crmSinceCutoff("March 2027"), code("bad_cutoff"));
   assert.throws(() => crmSinceCutoff("2027-03-01T00:00:00"), code("bad_cutoff"));
@@ -283,7 +286,7 @@ test("outcome 'do not contact' flags the member and removes them from never-boug
   assert.equal(byName(full, "Never DNC")!.do_not_contact, true);
   assert.equal(byName(full, "Never Keep")!.do_not_contact, false);
   assert.equal(byName(list(s, { labels: ["new30"] }).rows, "Never DNC"), undefined);
-  assert.equal(getCrmCustomer(s.db, s.manager, never.id, NOW, "")!.customer.do_not_contact, true);
+  assert.equal(getCrmCustomer(s.db, s.manager, never.id, NOW, EARLY)!.customer.do_not_contact, true);
   // Even an opted-in member who asked not to be contacted cannot get a promotional contact logged.
   assert.throws(
     () => addCrmContactLog(s.db, s.manager, { memberId: never.id, contactType: "promotion", channel: "line", outcome: "line_sent" }, NOW),
@@ -306,7 +309,7 @@ test("note is optional, limited to 200 characters, and picklists are enforced", 
   assert.throws(() => addCrmContactLog(s.db, s.manager, { memberId: 99999, contactType: "service", channel: "phone", outcome: "reached" }), code("no_member"));
   const notes = s.db.prepare("SELECT note FROM member_contact_logs ORDER BY id").all() as { note: string | null }[];
   assert.deepEqual(notes.map((n) => n.note === null ? null : [...n.note].length), [null, 200]);
-  const detail = getCrmCustomer(s.db, s.manager, m.id, NOW, "")!;
+  const detail = getCrmCustomer(s.db, s.manager, m.id, NOW, EARLY)!;
   assert.equal(detail.contacts.length, 2);
   assert.equal(detail.contacts[0].staff_name, "Manager One");
 });
@@ -314,9 +317,9 @@ test("note is optional, limited to 200 characters, and picklists are enforced", 
 test("cashiers are refused server-side for list, detail and contact log writes", () => {
   const s = setup();
   const m = s.member("Guarded", "MEMBER", 10);
-  assert.throws(() => listCrmCustomers(s.db, s.cashier, {}, NOW, ""), code("forbidden"));
-  assert.throws(() => listCrmCustomers(s.db, null, {}, NOW, ""), code("forbidden"));
-  assert.throws(() => getCrmCustomer(s.db, s.cashier, m.id, NOW, ""), code("forbidden"));
+  assert.throws(() => listCrmCustomers(s.db, s.cashier, {}, NOW, EARLY), code("forbidden"));
+  assert.throws(() => listCrmCustomers(s.db, null, {}, NOW, EARLY), code("forbidden"));
+  assert.throws(() => getCrmCustomer(s.db, s.cashier, m.id, NOW, EARLY), code("forbidden"));
   assert.throws(
     () => addCrmContactLog(s.db, s.cashier, { memberId: m.id, contactType: "service", channel: "phone", outcome: "reached" }, NOW),
     code("forbidden"),
@@ -327,7 +330,8 @@ test("cashiers are refused server-side for list, detail and contact log writes",
 test("crm-core-v1 migration applies to an old database, keeps data, and is idempotent", () => {
   const db = openDb(":memory:");
   const idx = migrations.findIndex((m) => m.id === "crm-core-v1");
-  assert.equal(idx, migrations.length - 1, "CRM migration is appended last");
+  assert.equal(migrations[idx + 1]?.id, "crm-audit-v1", "crm-audit-v1 follows crm-core-v1");
+  assert.equal(idx + 1, migrations.length - 1, "CRM migrations are appended last");
   // Build a database at the previous schema version.
   db.exec("CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL) STRICT");
   for (const m of migrations.slice(0, idx)) {
@@ -337,10 +341,10 @@ test("crm-core-v1 migration applies to an old database, keeps data, and is idemp
   upsertStaffUser(db, { username: "manager1", displayName: "Manager One", role: "manager", password: "password-manager-1" });
   const mgr = db.prepare("SELECT id FROM users WHERE username = 'manager1'").get() as { id: number };
   const m = createMember(db, { displayName: "Old Member", createdByUserId: mgr.id });
-  assert.deepEqual(migrate(db), ["crm-core-v1"]);
+  assert.deepEqual(migrate(db), ["crm-core-v1", "crm-audit-v1"]);
   assert.deepEqual(migrate(db), []);
   assert.equal((db.prepare("SELECT COUNT(*) AS n FROM members WHERE id = ?").get(m.id) as { n: number }).n, 1);
-  assert.equal(listCrmCustomers(db, { role: "manager" }, {}, NOW, "").total, 1);
+  assert.equal(listCrmCustomers(db, { id: mgr.id, role: "manager" }, {}, NOW, EARLY).total, 1);
   assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
   // Fresh database migrated twice is also stable.
   const fresh = openDb(":memory:");
@@ -360,6 +364,6 @@ test("CRM reads do not change bills, stock or credits", () => {
   ]);
   const before = snap();
   list(s);
-  getCrmCustomer(s.db, s.manager, m.id, NOW, "");
+  getCrmCustomer(s.db, s.manager, m.id, NOW, EARLY);
   assert.equal(snap(), before);
 });
