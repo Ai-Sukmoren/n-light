@@ -557,6 +557,26 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_members_email_normalized ON members(email_
 -- Per-session sliding idle TTL in seconds (3h default, 7d when Remember me is checked).
 ALTER TABLE member_sessions ADD COLUMN ttl_seconds INTEGER;
 ` },
+  {
+    // CRM-0: manager customer-history contact log. Append-only; notes are optional and never copied elsewhere.
+    // do_not_contact is set when the outcome is "do_not_contact" (customer asked not to be contacted).
+    id: "crm-core-v1",
+    sql: `
+CREATE TABLE member_contact_logs (
+  id INTEGER PRIMARY KEY,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  staff_user_id INTEGER NOT NULL REFERENCES users(id),
+  contact_type TEXT NOT NULL CHECK (contact_type IN ('service', 'promotion')),
+  channel TEXT NOT NULL CHECK (channel IN ('phone', 'line', 'in_store', 'email', 'other')),
+  outcome TEXT NOT NULL CHECK (outcome IN ('reached', 'no_answer', 'line_sent', 'do_not_contact', 'other')),
+  note TEXT CHECK (note IS NULL OR length(note) <= 200),
+  do_not_contact INTEGER NOT NULL DEFAULT 0 CHECK (do_not_contact IN (0, 1)),
+  created_at TEXT NOT NULL,
+  CHECK (do_not_contact = (outcome = 'do_not_contact'))
+) STRICT;
+CREATE INDEX member_contact_logs_member ON member_contact_logs(member_id, id);
+CREATE INDEX IF NOT EXISTS sales_customer_member_created ON sales(customer_member_id, created_at);
+` },
 ];
 
 function ensureTable(db: DatabaseSync) {
