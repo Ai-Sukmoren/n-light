@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addCrmContactLog, db } from "@nlight/db";
+import { addCrmContactLog, CrmError, db } from "@nlight/db";
 import type { FormState } from "@/components/FormStatus";
 import { requireStaff } from "@/lib/session";
 import { crmLang, crmText } from "./i18n";
@@ -24,7 +24,11 @@ export async function addContactLogAction(_: FormState, form: FormData): Promise
     revalidatePath(`/customers/${memberId}`);
     return { ok: true, message: r.doNotContact ? t.savedDnc : t.saved };
   } catch (e) {
-    const code = (e as { code?: string }).code;
+    // Only CrmError messages reach the screen; anything else gets a generic message.
+    if (!(e instanceof CrmError)) {
+      return { ok: false, message: lang === "en" ? "Could not save the contact." : "บันทึกการติดต่อไม่สำเร็จ" };
+    }
+    const code = e.code;
     if (lang === "en") {
       const en: Record<string, string> = {
         forbidden: "Managers only.",
@@ -36,8 +40,8 @@ export async function addContactLogAction(_: FormState, form: FormData): Promise
         no_marketing_consent: t.promoBlocked,
         do_not_contact: t.dncBlocked,
       };
-      return { ok: false, message: (code && en[code]) || "Could not save the contact." };
+      return { ok: false, message: en[code] ?? "Could not save the contact." };
     }
-    return { ok: false, message: code ? (e as Error).message : "บันทึกการติดต่อไม่สำเร็จ" };
+    return { ok: false, message: e.message };
   }
 }

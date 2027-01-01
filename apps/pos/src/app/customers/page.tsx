@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db, listCrmCustomers, type CrmLabel } from "@nlight/db";
 import { formatBaht } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
+import { crmLoadErrorMessage } from "./errors";
 import { crmDate, crmHref, crmLang, crmText } from "./i18n";
 
 export const metadata = { title: "ประวัติลูกค้า" };
@@ -11,7 +12,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<SP> }) {
-  await requireStaff("manager");
+  const user = await requireStaff("manager");
   const sp = await searchParams;
   const lang = crmLang(one(sp.lang));
   const t = crmText(lang);
@@ -21,17 +22,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const q = one(sp.q);
   let result: ReturnType<typeof listCrmCustomers>;
   try {
-    result = listCrmCustomers(db(), { role: "manager" }, { labels, tier, period, q, page: one(sp.page) });
+    result = listCrmCustomers(db(), user, { labels, tier, period, q, page: one(sp.page) });
   } catch (e) {
-    if ((e as { code?: string }).code !== "bad_cutoff") throw e;
-    const lang0 = lang;
     return (
-      <div className="space-y-3" lang={lang0}>
+      <div className="space-y-3" lang={lang}>
         <h1 className="text-2xl font-bold text-neutral-950">{t.title}</h1>
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {lang0 === "en"
-            ? "NLIGHT_CRM_SINCE is not a valid date. Use 2027-03-01 or 2027-03-01T00:00:00+07:00."
-            : (e as Error).message}
+          {crmLoadErrorMessage(e, lang)}
         </p>
       </div>
     );
