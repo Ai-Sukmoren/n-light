@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { db, getCrmCustomer } from "@nlight/db";
 import { formatBaht } from "@/lib/format";
 import { requireStaff } from "@/lib/session";
+import { crmLoadErrorMessage } from "../errors";
 import { crmDate, crmHref, crmLang, crmText } from "../i18n";
 import { ContactLogForm } from "./ContactLogForm";
 
@@ -14,23 +15,20 @@ export default async function CustomerDetailPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ lang?: string }>;
 }) {
-  await requireStaff("manager");
+  const user = await requireStaff("manager");
   const { id } = await params;
   const lang = crmLang((await searchParams).lang);
   const t = crmText(lang);
   const memberId = /^\d{1,9}$/.test(id) ? Number(id) : 0;
   let detail: ReturnType<typeof getCrmCustomer>;
   try {
-    detail = memberId ? getCrmCustomer(db(), { role: "manager" }, memberId) : null;
+    detail = memberId ? getCrmCustomer(db(), user, memberId) : null;
   } catch (e) {
-    if ((e as { code?: string }).code !== "bad_cutoff") throw e;
     return (
       <div className="space-y-3" lang={lang}>
         <h1 className="text-2xl font-bold text-neutral-950">{t.title}</h1>
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">
-          {lang === "en"
-            ? "NLIGHT_CRM_SINCE is not a valid date. Use 2027-03-01 or 2027-03-01T00:00:00+07:00."
-            : (e as Error).message}
+          {crmLoadErrorMessage(e, lang)}
         </p>
       </div>
     );
