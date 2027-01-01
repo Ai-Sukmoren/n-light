@@ -7,6 +7,10 @@ import { formatMemberCode, normalizeCode, normalizePhone } from "./members.ts";
  * read-only queries; the only writes are rows in member_contact_logs. Nothing here touches checkout,
  * stock, points, BV/PV or credits.
  *
+ * Every list or detail view appends a row to crm_access_audit (append-only); if that insert fails the
+ * data is not returned. Contact logs older than 12 months are purged on every CRM read and write;
+ * the do-not-contact status lives in member_do_not_contact and is never purged.
+ *
  * A "purchase" is a bill of the member as buyer (sales.customer_member_id) that is not voided and not
  * fully returned (every line's quantity returned). Bills waiting for verification count; this schema
  * has no pending status, every stored bill is a completed checkout. Bills before NLIGHT_CRM_SINCE
@@ -21,9 +25,53 @@ export class CrmError extends Error {
   }
 }
 
+/** The signed-in staff user, as resolved from the session cookie by the POS app. */
+export type CrmActor = { id: number; role: Role } | null | undefined;
+
 /** Server-side guard: only managers may read CRM data or write contact logs. */
-export function assertCrmManager(actor: { role: Role } | null | undefined) {
+export function assertCrmManager(actor: CrmActor): asserts actor is { id: number; role: "manager" } {
   if (!actor || actor.role !== "manager") throw new CrmError("หน้าประวัติลูกค้าสำหรับผู้จัดการเท่านั้น", "forbidden");
+  if (!Number.isSafeInteger(actor.id) || actor.id < 1) {
+    throw new CrmError("ไม่พบบัญชีพนักงานที่เข้าสู่ระบบ จึงไม่แสดงข้อมูลลูกค้า", "no_staff");
+  }
+}
+
+export type CrmAuditAction = "list" | "view";
+
+/**
+ * Appends one audit row: who (session staff user), what (list or view), which customer (null for the
+ * list) and when. Throws CrmError "audit_failed" if the row cannot be written, so callers never
+ * return customer data that was not audited.
+ */
+export function auditCrmAccess(db: Db, actor: { id: number }, action: CrmAuditAction, memberId: number | null, now: Date = new Date()) {
+  try {
+    db.prepare("INSERT INTO crm_access_audit (staff_user_id, action, member_id, created_at) VALUES (?, ?, ?, ?)")
+      .run(actor.id, action, action === "list" ? null : memberId, now.toISOString());
+  } catch {
+    throw new CrmError("บันทึกประวัติการเข้าดูข้อมูลลูกค้าไม่สำเร็จ จึงไม่แสดงข้อมูล กรุณาลองใหม่หรือแจ้งผู้ดูแลระบบ", "audit_failed");
+  }
+}
+
+export const CONTACT_LOG_RETENTION_MONTHS = 12;
+
+/** The moment 12 calendar months before `now` (UTC). Contact logs created before it are purged. */
+export function contactLogRetentionStart(now: Date = new Date()): string {
+  const d = new Date(now.getTime());
+  const day = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() - CONTACT_LOG_RETENTION_MONTHS);
+  const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(day, lastDay));
+  return d.toISOString();
+}
+
+/**
+ * Deletes contact log entries older than 12 months. The do-not-contact status is stored in
+ * member_do_not_contact and is not touched. Returns the number of deleted rows.
+ */
+export function purgeExpiredCrmContactLogs(db: Db, now: Date = new Date()): number {
+  const r = db.prepare("DELETE FROM member_contact_logs WHERE created_at < ?").run(contactLogRetentionStart(now));
+  return Number(r.changes);
 }
 
 export const CRM_LABELS = ["new30", "never", "lapsed"] as const;
@@ -44,11 +92,17 @@ export const CONTACT_NOTE_MAX = 200;
 /**
  * NLIGHT_CRM_SINCE: bills created before this moment are ignored by CRM (alpha/test bills).
  * Accepts an ISO date ("2027-03-01", read as 00:00 Bangkok time) or an ISO date-time with zone.
- * Empty = no cutoff. An invalid value fails closed with an error instead of silently counting everything.
+ * Required: an empty or unset value fails closed with CrmError "missing_cutoff" so alpha/test bills can
+ * never be counted by accident. Tests and demos set it explicitly. An invalid value also fails closed.
  */
-export function crmSinceCutoff(raw: string | undefined = process.env.NLIGHT_CRM_SINCE): string | null {
+export function crmSinceCutoff(raw: string | undefined = process.env.NLIGHT_CRM_SINCE): string {
   const v = (raw ?? "").trim();
-  if (!v) return null;
+  if (!v) {
+    throw new CrmError(
+      "ยังไม่ได้ตั้งค่า NLIGHT_CRM_SINCE หน้าประวัติลูกค้าจึงยังไม่เปิดใช้ กรุณาตั้งเป็นวันเริ่มนับบิลจริง เช่น 2027-03-01",
+      "missing_cutoff",
+    );
+  }
   let iso: string;
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) iso = `${v}T00:00:00+07:00`;
   else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(v)) iso = v;
@@ -96,7 +150,7 @@ export type CrmListResult = {
   /** True when the list is a contact list (never bought / lapsed) that hides do-not-contact members. */
   contactList: boolean;
   hiddenDoNotContact: number;
-  cutoff: string | null;
+  cutoff: string;
 };
 
 type RawRow = {
@@ -130,8 +184,8 @@ const BILL_FACTS = `
   FROM sales s
   WHERE s.customer_member_id IS NOT NULL`;
 
-function customerRows(db: Db, opts: { now: Date; cutoff: string | null; periodFrom: string | null }): RawRow[] {
-  const cutoff = opts.cutoff ?? "";
+function customerRows(db: Db, opts: { now: Date; cutoff: string; periodFrom: string | null }): RawRow[] {
+  const cutoff = opts.cutoff;
   const periodFrom = opts.periodFrom ?? "";
   return db
     .prepare(
@@ -146,7 +200,7 @@ function customerRows(db: Db, opts: { now: Date; cutoff: string | null; periodFr
          COALESCE((SELECT SUM(c.total_satang - c.refunded_satang) FROM counted c
                    WHERE c.customer_member_id = m.id AND c.created_at >= ?), 0) AS net_spend_satang,
          (SELECT mc.marketing_opt_in FROM member_consents mc WHERE mc.member_id = m.id ORDER BY mc.id DESC LIMIT 1) AS marketing_opt_in,
-         EXISTS (SELECT 1 FROM member_contact_logs cl WHERE cl.member_id = m.id AND cl.do_not_contact = 1) AS do_not_contact
+         EXISTS (SELECT 1 FROM member_do_not_contact dnc WHERE dnc.member_id = m.id) AS do_not_contact
        FROM members m
        ORDER BY m.id`,
     )
@@ -194,13 +248,14 @@ function periodStart(period: CrmPeriod, now: Date): string | null {
 /** Manager customer list with stackable labels, a Member/BO selector, search and pagination. */
 export function listCrmCustomers(
   db: Db,
-  actor: { role: Role } | null | undefined,
+  actor: CrmActor,
   query: CrmListQuery = {},
   now: Date = new Date(),
   cutoffRaw?: string,
 ): CrmListResult {
   assertCrmManager(actor);
   const cutoff = crmSinceCutoff(cutoffRaw);
+  purgeExpiredCrmContactLogs(db, now);
   const labels = CRM_LABELS.filter((l) => (query.labels ?? []).includes(l));
   const tier: CrmTierFilter = query.tier === "MEMBER" || query.tier === "BO" ? query.tier : "all";
   const period: CrmPeriod = query.period === "30" || query.period === "90" || query.period === "365" ? query.period : "all";
@@ -239,6 +294,7 @@ export function listCrmCustomers(
   const wanted = Math.floor(Number(query.page ?? 1)) || 1;
   const page = Math.min(Math.max(1, wanted), pages);
   const slice = rows.slice((page - 1) * CRM_PAGE_SIZE, page * CRM_PAGE_SIZE).map((x) => x.row);
+  auditCrmAccess(db, actor, "list", null, now);
   return { rows: slice, total, page, pages, pageSize: CRM_PAGE_SIZE, labels, tier, period, q, contactList, hiddenDoNotContact, cutoff };
 }
 
@@ -265,13 +321,13 @@ export type CrmCustomerDetail = {
   customer: CrmCustomerRow & { sponsor_code: string | null };
   bills: CrmBill[];
   contacts: CrmContactLog[];
-  cutoff: string | null;
+  cutoff: string;
 };
 
 /** Manager customer detail: profile summary, recent bills (latest 20) and the contact log. */
 export function getCrmCustomer(
   db: Db,
-  actor: { role: Role } | null | undefined,
+  actor: CrmActor,
   memberId: number,
   now: Date = new Date(),
   cutoffRaw?: string,
@@ -279,6 +335,7 @@ export function getCrmCustomer(
   assertCrmManager(actor);
   if (!Number.isSafeInteger(memberId) || memberId < 1) return null;
   const cutoff = crmSinceCutoff(cutoffRaw);
+  purgeExpiredCrmContactLogs(db, now);
   const raw = customerRows(db, { now, cutoff, periodFrom: null }).find((r) => r.id === memberId);
   if (!raw) return null;
   const sponsor = db
@@ -325,6 +382,7 @@ export function getCrmCustomer(
        WHERE cl.member_id = ? ORDER BY cl.id DESC LIMIT 50`,
     )
     .all(memberId) as CrmContactLog[];
+  auditCrmAccess(db, actor, "view", memberId, now);
   return {
     customer: { ...toRow(raw, now), sponsor_code: sponsor?.member_code ? formatMemberCode(sponsor.member_code) : null },
     bills,
@@ -340,7 +398,7 @@ export function getCrmCustomer(
  */
 export function addCrmContactLog(
   db: Db,
-  actor: { id: number; role: Role } | null | undefined,
+  actor: CrmActor,
   input: { memberId: number; contactType: string; channel: string; outcome: string; note?: string | null },
   now: Date = new Date(),
 ): { id: number; doNotContact: boolean } {
@@ -357,10 +415,14 @@ export function addCrmContactLog(
   if ([...note].length > CONTACT_NOTE_MAX) {
     throw new CrmError(`หมายเหตุยาวเกิน ${CONTACT_NOTE_MAX} ตัวอักษร`, "note_too_long");
   }
+  purgeExpiredCrmContactLogs(db, now);
   return tx(db, () => {
+    const staffId = actor.id;
     const m = db.prepare("SELECT id FROM members WHERE id = ?").get(memberId) as { id: number } | undefined;
     if (!m) throw new CrmError("ไม่พบสมาชิก", "no_member");
-    if (contactType === "promotion") {
+    // Recording that a customer asked not to be contacted is always allowed, whatever the contact
+    // type and whether or not the member opted in to marketing.
+    if (contactType === "promotion" && outcome !== "do_not_contact") {
       const consent = db
         .prepare("SELECT marketing_opt_in FROM member_consents WHERE member_id = ? ORDER BY id DESC LIMIT 1")
         .get(memberId) as { marketing_opt_in: number } | undefined;
@@ -368,7 +430,7 @@ export function addCrmContactLog(
         throw new CrmError("สมาชิกนี้ไม่ได้ยินยอมรับข่าวสารการตลาด บันทึกได้เฉพาะการติดต่อเรื่องบริการ", "no_marketing_consent");
       }
       const dnc = db
-        .prepare("SELECT 1 AS x FROM member_contact_logs WHERE member_id = ? AND do_not_contact = 1 LIMIT 1")
+        .prepare("SELECT 1 AS x FROM member_do_not_contact WHERE member_id = ? LIMIT 1")
         .get(memberId);
       if (dnc) throw new CrmError("สมาชิกนี้ขอไม่ให้ติดต่อ บันทึกการติดต่อโปรโมชันไม่ได้", "do_not_contact");
     }
@@ -377,7 +439,11 @@ export function addCrmContactLog(
         `INSERT INTO member_contact_logs (member_id, staff_user_id, contact_type, channel, outcome, note, do_not_contact, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(memberId, actor!.id, contactType, channel, outcome, note || null, outcome === "do_not_contact" ? 1 : 0, now.toISOString());
+      .run(memberId, staffId, contactType, channel, outcome, note || null, outcome === "do_not_contact" ? 1 : 0, now.toISOString());
+    if (outcome === "do_not_contact") {
+      db.prepare("INSERT OR IGNORE INTO member_do_not_contact (member_id, staff_user_id, created_at) VALUES (?, ?, ?)")
+        .run(memberId, staffId, now.toISOString());
+    }
     return { id: Number(lastInsertRowid), doNotContact: outcome === "do_not_contact" };
   });
 }
