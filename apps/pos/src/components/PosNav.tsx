@@ -11,6 +11,7 @@ export function PosNav({ user }: { user: StaffUser }) {
     { href: "/members", label: "สมาชิก" },
     { href: "/shifts", label: "กะขาย" },
     ...(staffPinKey() ? [{ href: "/staff-pin", label: "PIN เครื่องขาย" }] : []),
+    ...(user.role === "manager" ? [{ href: "/customers", label: "ประวัติลูกค้า" }] : []),
     ...(user.role === "manager" ? [{ href: "/reports", label: "สรุปยอด" }] : []),
   ];
   return (
